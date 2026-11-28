@@ -1,0 +1,6 @@
+/* ADMIN > KOMUNIKASI — pratinjau surat (kop, isi yang bisa diedit, tanda tangan) */
+.surat .isi:focus{box-shadow:0 0 0 2px var(--nm-accent);border-radius:6px}
+.surat table td{background:transparent;color:#000}
+.surat .tak-cetak{justify-content:flex-end}
+.surat{overflow:hidden}
+@media print{.tak-cetak{display:none!important}}

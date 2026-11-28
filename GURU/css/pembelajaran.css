@@ -1,0 +1,5 @@
+/* GURU > PEMBELAJARAN — kotak subbab (Tujuan Pembelajaran), input KKTP */
+.kotak-sub{padding:14px 16px;margin-bottom:16px;border-radius:16px;box-shadow:var(--nm-in-s)}
+.kotak-sub h4{margin:0 0 10px;font-size:14.5px}
+.kotak-sub textarea{padding:10px 14px}
+.jml.low{border-radius:8px}

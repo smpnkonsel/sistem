@@ -1,0 +1,16 @@
+/* ORANG TUA > ANAK SAYA — pesan dari sekolah, kartu ringkasan anak */
+.pesan-ortu{padding:10px 14px;margin:8px 0;border-radius:14px;box-shadow:var(--nm-in-s)}
+.pesan-ortu small{display:block;opacity:.7;margin-bottom:4px}
+#ds .stat b.low{color:var(--nm-warn)}
+
+/* Kartu anak di Beranda: 2 kolom, anak ke-3 dst. turun ke baris berikutnya */
+.ortu-anak{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0 0 16px}
+.ortu-anak>.card{margin:0;min-width:0}
+.ortu-anak>.card:only-child{grid-column:1/-1}           /* satu anak: selebar penuh */
+#ds .ortu-anak .grid{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}   /* 3 kotak statistik muat di setengah lebar */
+.ortu-anak .ortu-head h3{font-size:1rem}
+
+/* Layar kecil: satu kolom */
+@media(max-width:760px){
+ .ortu-anak{grid-template-columns:1fr}
+}

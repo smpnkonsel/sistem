@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  // ===== BLOK SAGU: GABUNGKAN ke rules proyek Anda. Jangan hapus aturan aplikasi lain. =====
+  // Ringkasan hak akses guru disalin admin ke sagu_users/{uid} (kelasAkses, pasangan, mapelAkses, waliKelas, binaanNis)
+  // oleh fungsi syncAkses() di aplikasi, sehingga server bisa menolak akses di luar penugasan.
+  // Orang tua memakai role "wali_murid" (nama peran di database tidak diubah agar akun lama tetap berfungsi).
+  function sok(){return request.auth!=null;}
+  function sme(){return get(/databases/$(db)/documents/sagu_users/$(request.auth.uid)).data;}
+  function sakt(){return sok()&&exists(/databases/$(db)/documents/sagu_users/$(request.auth.uid))&&sme().get('aktif',true)!=false;}
+  function sadm(){return sakt()&&sme().role=='admin_sekolah';}
+  function sguru(){return sakt()&&sme().role=='guru';}
+  function sl(k){return sme().get(k,[]);}
+  function swm(){return sakt()&&sme().role=='wali_murid';}
+  function sanak(d){return swm()&&d.get('nis','')!=''&&d.get('nis','') in sl('anakNis');}
+  function sown(d){return sguru()&&d.get('guruId','')==request.auth.uid;}
+  function swali(d){return sguru()&&d.get('kelas','') in sl('waliKelas');}
+  function sbina(d){return sguru()&&d.get('nis','')!=''&&d.get('nis','') in sl('binaanNis');}
+  // Guru boleh menulis hanya untuk kelas+mapel yang ditugaskan (atau kelas/siswa binaan bila tanpa mapel).
+  function sbolehTulis(d){return sguru()&&d.get('guruId','')==request.auth.uid&&(d.get('mapel','')!=''
+    ?(d.get('kelas','')+'|'+d.get('mapel','')) in sl('pasangan')
+    :(d.get('kelas','') in sl('kelasAkses')||d.get('nis','')!=''&&d.get('nis','') in sl('binaanNis')));}
+  function snilaiOk(c,d){return c!='sagu_nilai'||(d.nilai is number&&d.nilai>=0&&d.nilai<=100);}
+  // Presensi: model lama = satu dokumen per siswa (status di tingkat atas); model baru = satu dokumen per pertemuan kelas
+  // (status ada di dalam daftar "rows"). Dulu hanya model lama yang lolos karena d.status dibaca langsung.
+  function spresOk(c,d){return c!='sagu_presensi'||d.get('status','') in ['Hadir','Izin','Sakit','Alpa']||d.get('rows',null) is list;}
+  // Pendaftaran mandiri orang tua: diizinkan admin (sagu_sekolah/publik.daftarOrtu = true).
+  function daftarBuka(){return exists(/databases/$(db)/documents/sagu_sekolah/publik)&&get(/databases/$(db)/documents/sagu_sekolah/publik).data.get('daftarOrtu',false)==true;}
+  // Akun orang tua langsung aktif HANYA bila No. KK (nokk) ada di indeks sagu_kk/{nokk} dan
+  // daftar anak di profil (anakNis) persis sama dengan isi indeks tersebut (diisi admin lewat Data Siswa).
+  function daftarOk(d){return sok()&&d.get('uid','')==request.auth.uid&&d.role=='wali_murid'&&d.aktif==true&&daftarBuka()
+    &&d.keys().hasOnly(['uid','role','nama','email','aktif','foto','nokk','anak','anakNis','daftarMandiri','dibuat'])
+    &&d.get('nokk','') is string&&d.nokk.matches('^[0-9]{16}$')
+    &&exists(/databases/$(db)/documents/sagu_kk/$(d.nokk))
+    &&d.anakNis.size()>0&&d.anak.size()==d.anakNis.size()
+    &&d.anakNis.toSet()==get(/databases/$(db)/documents/sagu_kk/$(d.nokk)).data.get('anak',{}).keys().toSet();}
+
+  match /sagu_users/{u}{
+   allow read: if sadm()||(sakt()&&u==request.auth.uid);
+   allow create: if sadm()||(sok()&&u==request.auth.uid&&request.resource.data.role=='admin_sekolah'&&!exists(/databases/$(db)/documents/sagu_setup/done))||(u==request.auth.uid&&daftarOk(request.resource.data));
+   allow delete: if sadm();
+   // guru/orang tua hanya boleh mengubah HP dan foto profilnya sendiri
+   allow update: if sadm()||(sakt()&&u==request.auth.uid&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hp','foto']));
+  }
+  match /sagu_setup/{id}{
+   allow read: if true;
+   allow create: if sok()&&!exists(/databases/$(db)/documents/sagu_setup/done);
+  }
+  // Indeks No. KK -> daftar anak { anak: { [nis]: nama } }. Orang tua yang sedang mendaftar hanya bisa get (satu dokumen),
+  // TIDAK bisa list. Hanya admin yang menulis (otomatis dari Impor Siswa / tombol Sinkron indeks KK).
+  match /sagu_kk/{nokk}{
+   allow get: if sok();
+   allow list: if false;
+   allow write: if sadm();
+  }
+  // Profil sekolah + sagu_sekolah/publik (tema tampilan, izin pendaftaran orang tua) dibaca publik. Hanya admin yang menulis.
+  match /sagu_sekolah/{id}{
+   allow read: if true;
+   allow write: if sadm();
+  }
+  // Antrean pendaftaran mandiri orang tua yang belum cocok otomatis: dibuat oleh pendaftar, dikelola admin.
+  match /sagu_pendaftaran/{id}{
+   allow create: if sok()&&id==request.auth.uid&&daftarBuka();
+   allow read,update,delete: if sadm();
+  }
+  // Data guru (berisi sandi awal) khusus admin; guru hanya boleh menandai sandinya sudah diganti.
+  match /sagu_guru/{id}{
+   allow read,create,delete: if sadm();
+   allow update: if sadm()||(sguru()&&sme().get('guruDocId','')==id&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sandi','sandiDiganti']));
+  }
+  // Siswa: admin semua; guru hanya kelas yang ditugaskan/diwalikan atau siswa binaan; orang tua hanya anaknya.
+  match /sagu_siswa/{id}{
+   allow read: if sadm()||(sguru()&&(resource.data.get('kelas','') in sl('kelasAkses')||sbina(resource.data)))||sanak(resource.data);
+   allow write: if sadm();
+  }
+  // KKTP & bobot nilai per mapel+tingkat (id "mapel__tingkat"): dibaca semua pengguna aktif; diubah admin atau guru pengampu mapel tsb.
+  match /sagu_kktp/{id}{
+   allow read: if sakt();
+   allow create: if sadm()||(sguru()&&request.resource.data.get('mapel','') in sl('mapelAkses'));
+   allow update: if sadm()||(sguru()&&resource.data.get('mapel','') in sl('mapelAkses')&&request.resource.data.get('mapel','')==resource.data.get('mapel',''));
+   allow delete: if sadm();
+  }
+  // Rapor: wali kelas menyusun (draf/diperiksa), admin menerbitkan. (Orang tua tidak lagi memakai Rapor Digital; baca terbit tetap diizinkan.)
+  match /sagu_rapor/{id}{
+   allow read: if sadm()||swali(resource.data)||(sanak(resource.data)&&resource.data.status=='terbit');
+   allow create: if sadm()||(swali(request.resource.data)&&request.resource.data.status=='draf');
+   allow update: if sadm()||(swali(resource.data)&&resource.data.status!='terbit'&&request.resource.data.status in ['draf','diperiksa']&&request.resource.data.kelas==resource.data.kelas);
+   allow delete: if sadm();
+  }
+  // RCHK (7 kebiasaan): DIISI wali siswa (siswa binaan). Wali kelas dan admin hanya membaca kemajuan.
+  match /sagu_rchk/{id}{
+   allow read: if sadm()||swali(resource.data)||sbina(resource.data);
+   allow create: if sadm()||sbina(request.resource.data);
+   allow update: if sadm()||(sbina(resource.data)&&sbina(request.resource.data));
+   allow delete: if sadm();
+  }
+  // Pesan (notifikasi) ke orang tua: admin dan guru mengirim; orang tua membaca pesan anaknya.
+  // Surat resmi dibuat admin; orang tua membaca surat anaknya.
+  match /sagu_surat/{id}{
+   allow read: if sadm()||sanak(resource.data);
+   allow write: if sadm();
+  }
+  // Surat untuk siswa (keterangan aktif/lulus/pindah, dll.): hanya admin (membuat, melihat arsip, mencetak).
+  match /sagu_surat_siswa/{id}{
+   allow read, write: if sadm();
+  }
+  // Kelas, mapel, kalender, jadwal, pengaturan: terbuka untuk pengguna aktif, ubah hanya admin.
+  match /{c}/{id}{
+   allow read: if c in ['sagu_kelas','sagu_mapel','sagu_kalender','sagu_jadwal','sagu_pengaturan']&&sakt();
+   allow write: if c in ['sagu_kelas','sagu_mapel','sagu_kalender','sagu_jadwal','sagu_pengaturan','sagu_presensiguru']&&sadm();
+   allow read: if c=='sagu_presensiguru'&&sadm();
+// penugasan: guru membaca miliknya; orang tua hanya membaca penugasan "wali_siswa" untuk anaknya; hanya admin yang menulis
+allow read: if c=='sagu_penugasan'&&(sadm()||sown(resource.data)||(sanak(resource.data)&&resource.data.get('jenis','')=='wali_siswa'));
+allow write: if c=='sagu_penugasan'&&sadm();
+   // Piket dan draf jadwal (admin). Jurnal dari jadwal kini dihitung langsung dari Jadwal (tanpa koleksi jurnal_tugas).
+   allow read: if c=='sagu_piket'&&sakt();
+   allow write: if c in ['sagu_piket','sagu_jadwal_draf']&&sadm();
+   allow read: if c=='sagu_jadwal_draf'&&sadm();
+   // aktivitas (tidak dipakai lagi oleh aplikasi; aturan dipertahankan agar data lama tetap bisa dibaca admin)
+   allow create: if c=='sagu_aktivitas'&&sakt()&&request.resource.data.guruId==request.auth.uid;
+   allow read,delete: if c=='sagu_aktivitas'&&sadm();
+   // Data akademik. Dibaca: admin, pemilik, wali kelas kelas tsb, wali siswa siswa tsb; orang tua: presensi, pelanggaran, pesan anaknya.
+   allow read: if c in ['sagu_presensi','sagu_nilai','sagu_jurnal','sagu_tp','sagu_materi','sagu_pelanggaran','sagu_catatan','sagu_remedial','sagu_pengayaan','sagu_pesan','sagu_evaluasi']
+     &&(sadm()||sown(resource.data)||swali(resource.data)||sbina(resource.data)||(c in ['sagu_presensi','sagu_pelanggaran','sagu_pesan']&&sanak(resource.data)));
+   allow create: if c in ['sagu_presensi','sagu_nilai','sagu_jurnal','sagu_pelanggaran','sagu_catatan','sagu_remedial','sagu_pengayaan','sagu_pesan']
+     &&(sadm()||sbolehTulis(request.resource.data))&&snilaiOk(c,request.resource.data)&&spresOk(c,request.resource.data);
+   allow update: if c in ['sagu_presensi','sagu_nilai','sagu_jurnal','sagu_pelanggaran','sagu_catatan','sagu_remedial','sagu_pengayaan','sagu_pesan']
+     &&(sadm()||(sown(resource.data)&&sbolehTulis(request.resource.data)))&&snilaiOk(c,request.resource.data)&&spresOk(c,request.resource.data);
+   allow delete: if c in ['sagu_presensi','sagu_nilai','sagu_jurnal','sagu_pelanggaran','sagu_catatan','sagu_remedial','sagu_pengayaan','sagu_pesan']
+     &&(sadm()||sown(resource.data));
+   // Materi & Tujuan Pembelajaran: data perencanaan milik guru (tingkat, bukan kelas), jadi cukup dicek pemiliknya.
+   allow create: if c in ['sagu_materi','sagu_tp','sagu_evaluasi']&&(sadm()||(sguru()&&request.resource.data.get('guruId','')==request.auth.uid));
+   allow update: if c in ['sagu_materi','sagu_tp','sagu_evaluasi']&&(sadm()||(sown(resource.data)&&request.resource.data.get('guruId','')==request.auth.uid));
+   allow delete: if c in ['sagu_materi','sagu_tp','sagu_evaluasi']&&(sadm()||sown(resource.data));
+  }
+  // ===== AKHIR BLOK SAGU =====
+ }
+}

@@ -1,0 +1,4 @@
+/* ADMIN > LAPORAN — leger lebar: judul kolom mapel tidak terpotong, ringkasan keputusan */
+#hasil table th{white-space:normal;min-width:70px}
+#hasil .stat b{font-size:26px}
+@media print{#hasil .stat{display:inline-block;margin-right:10px}}

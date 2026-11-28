@@ -1,0 +1,37 @@
+/* =====================================================
+   tema.css — variasi tampilan yang dikendalikan Admin > Pengaturan Aplikasi
+   (atribut data-gaya / data-huruf / data-sudut dipasang oleh assets/js/tema.js).
+   Warna aksen dan mode gelap ada di style.css (variabel --nm-*).
+===================================================== */
+:root{--nm-kartu:#FFFFFF;--r-kartu:24px;--r-ctrl:14px}
+:root[data-t=dark]{--nm-kartu:#2A3142}
+
+/* ---- ukuran huruf ---- */
+:root[data-huruf=kecil] body{font-size:13.5px}
+:root[data-huruf=besar] body{font-size:16.5px}
+:root[data-huruf=kecil] table{font-size:12.5px}
+:root[data-huruf=besar] table{font-size:15.5px}
+
+/* ---- sudut tegas ---- */
+:root[data-sudut=tajam]{--r-kartu:6px;--r-ctrl:5px}
+:root[data-sudut=tajam] .card,:root[data-sudut=tajam] .modal form,:root[data-sudut=tajam] .stat,
+:root[data-sudut=tajam] #side a.prof{border-radius:6px}
+:root[data-sudut=tajam] .btn,:root[data-sudut=tajam] .btn2,:root[data-sudut=tajam] #top button,
+:root[data-sudut=tajam] input,:root[data-sudut=tajam] select,:root[data-sudut=tajam] textarea,
+:root[data-sudut=tajam] #toast,:root[data-sudut=tajam] #side a,:root[data-sudut=tajam] #side summary{border-radius:5px}
+:root[data-sudut=tajam] th:first-child,:root[data-sudut=tajam] th:last-child{border-radius:0}
+
+/* ---- gaya datar (tanpa bayangan timbul) ---- */
+:root[data-gaya=datar]{
+ --nm-out:0 1px 3px rgba(20,30,50,.16),0 0 0 1px var(--nm-garis);
+ --nm-out-s:0 1px 2px rgba(20,30,50,.12),0 0 0 1px var(--nm-garis);
+ --nm-in-s:inset 0 0 0 1px var(--nm-garis)}
+:root[data-gaya=datar] .card,:root[data-gaya=datar] .modal form,:root[data-gaya=datar] #toast,
+:root[data-gaya=datar] .dk .tbl{background:var(--nm-kartu);box-shadow:var(--nm-out)}
+:root[data-gaya=datar] #side{box-shadow:1px 0 0 var(--nm-garis)}
+:root[data-gaya=datar] #top{box-shadow:0 1px 0 var(--nm-garis)}
+:root[data-gaya=datar] .stat::before{box-shadow:none;border:1px solid var(--nm-garis)}
+:root[data-gaya=datar] #side a.on{background:color-mix(in srgb,var(--nm-accent) 12%,transparent);box-shadow:none}
+:root[data-gaya=datar] #side a:hover{box-shadow:none;background:color-mix(in srgb,var(--nm-accent) 8%,transparent)}
+:root[data-gaya=datar] .btn:hover,:root[data-gaya=datar] .btn2:hover,:root[data-gaya=datar] #top button:hover{box-shadow:var(--nm-out);filter:brightness(.97)}
+:root[data-gaya=datar] input,:root[data-gaya=datar] select,:root[data-gaya=datar] textarea{background:var(--nm-bg)}

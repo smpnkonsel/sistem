@@ -1,0 +1,89 @@
+/* login.css - tampilan kaca biru "timbul" (3D statis) untuk halaman Masuk Admin & Guru (login.html).
+   Muat di login.html:  <link rel="stylesheet" href="assets/css/login.css">   dan  <body class="lg-page">
+   Semua aturan dibatasi di body.lg-page agar tidak mengganggu halaman lain. */
+
+/* ===== Latar & variabel ===== */
+body.lg-page{--lg-bg1:#eef2fb;--lg-bg2:#dfe7f7;--lg-card:linear-gradient(150deg,rgba(255,255,255,.85),rgba(226,234,250,.7));--lg-tile:#dfe8fb;--lg-field2:#eaf0fc;--lg-text:#0f1b3d;--lg-muted:#6b7794;--lg-blue:#2f6bff;--lg-blue2:#1b3fd1;--lg-hi:rgba(255,255,255,.95);--lg-light:rgba(255,255,255,.9);--lg-sh:rgba(100,122,182,.5);--lg-edge:rgba(165,184,232,.9);--lg-err:#d6324a;box-sizing:border-box;margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom));background:linear-gradient(160deg,var(--lg-bg1),var(--lg-bg2));font-family:Poppins,system-ui,sans-serif;overflow-x:hidden;position:relative}
+
+/* bola kaca biru dekoratif */
+body.lg-page::before,body.lg-page::after{content:"";position:fixed;z-index:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 32% 28%,#fff 0,#c3d4ff 16%,#7499f7 52%,#3356c8 100%);box-shadow:0 40px 60px -20px rgba(40,70,170,.5)}
+body.lg-page::before{width:260px;height:260px;right:-90px;top:6%;opacity:.9}
+body.lg-page::after{width:300px;height:300px;left:-140px;bottom:-110px;opacity:.6}
+
+/* mode gelap */
+@media (prefers-color-scheme:dark){
+ html:not([data-theme="light"]) body.lg-page{--lg-bg1:#0e1426;--lg-bg2:#141c36;--lg-card:linear-gradient(150deg,rgba(44,58,104,.9),rgba(26,36,68,.85));--lg-tile:#232f5a;--lg-field2:#1b2548;--lg-text:#eef2ff;--lg-muted:#8c98bb;--lg-hi:rgba(255,255,255,.1);--lg-light:rgba(255,255,255,.05);--lg-sh:rgba(0,0,0,.6);--lg-edge:rgba(8,12,28,.9)}
+ html:not([data-theme="light"]) body.lg-page input:not([type=checkbox]){background:linear-gradient(180deg,#26335f,var(--lg-field2))}
+ html:not([data-theme="light"]) body.lg-page #lg{background:linear-gradient(150deg,#2c3a68,var(--lg-tile))}
+}
+
+/* ===== Dasar mandiri (agar tidak butuh login.css) ===== */
+body.lg-page *,body.lg-page *::before,body.lg-page *::after{box-sizing:border-box}
+body.lg-page h1,body.lg-page h2,body.lg-page p{margin:0;font-family:inherit}
+body.lg-page form{display:grid;gap:14px}
+body.lg-page button,body.lg-page input{font-family:inherit;-webkit-tap-highlight-color:transparent}
+body.lg-page label{cursor:text}
+body.lg-page .fld{cursor:auto}
+
+/* ===== Kartu utama ===== */
+body.lg-page .lg{position:relative;z-index:1;box-sizing:border-box;width:min(100%,400px);margin:0 auto 10px;padding:30px 26px 28px;border:1px solid var(--lg-hi);border-radius:36px;background:var(--lg-card);box-shadow:-10px -10px 24px var(--lg-light),0 10px 0 -2px var(--lg-edge),0 34px 50px -14px var(--lg-sh),inset 2px 2px 0 var(--lg-hi),inset -2px -3px 6px rgba(120,140,190,.18);color:var(--lg-text);font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+body.lg-page .lg [hidden]{display:none!important}
+
+/* ===== Kepala: logo, judul ===== */
+body.lg-page .lg-head{margin-bottom:22px;text-align:center}
+body.lg-page #lg{display:grid;place-items:center;width:104px;height:104px;margin:0 auto 20px;border-radius:34px;background:linear-gradient(150deg,#fff,var(--lg-tile));box-shadow:-6px -6px 14px var(--lg-light),0 7px 0 var(--lg-edge),0 24px 32px -10px var(--lg-sh),inset 0 2px 0 #fff,inset 0 -5px 10px rgba(120,140,190,.2);font:800 36px Poppins,sans-serif;color:var(--lg-blue)}
+body.lg-page #lg img,body.lg-page #lg svg{width:64px;height:64px;object-fit:contain;filter:drop-shadow(0 6px 3px rgba(20,50,170,.35))}
+/* logo bawaan bila #lg masih kosong */
+body.lg-page #lg:empty::before{content:"";width:64px;height:64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234a82ff'/%3E%3Cstop offset='1' stop-color='%231b2fb8'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239fe0ff'/%3E%3Cstop offset='1' stop-color='%232f6bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M36 4c10 6 12 15 6 22-4 5-12 6-12 13 0 4 3 6 6 8-9 0-16-5-16-12 0-9 12-12 14-19 1-4 0-8 2-12z' fill='url(%23a)'/%3E%3Cpath d='M28 20c-8 5-14 12-9 20 3 5 9 7 14 7-6-3-8-8-5-13 3-6 6-8 0-14z' fill='url(%23b)'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 6px 3px rgba(20,50,170,.35))}
+body.lg-page .lg-title{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em;color:var(--lg-text);text-shadow:0 1px 0 var(--lg-hi),0 3px 4px rgba(120,140,190,.35)}
+body.lg-page #nm{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--lg-blue)}
+body.lg-page .lg-sub{margin:6px 0 0;font-size:12.5px;letter-spacing:.06em;color:var(--lg-muted)}
+body.lg-page #muat{margin:0 0 14px;text-align:center;color:var(--lg-muted)}
+
+/* ===== Form (masuk #f dan pengaturan awal #fa) ===== */
+body.lg-page .card{margin:0;padding:0;border:0;background:none;box-shadow:none}
+body.lg-page .card small{font-size:12.5px;line-height:1.55;color:var(--lg-muted)}
+body.lg-page .card h2{margin:0;font-size:19px;font-weight:700;text-align:center;color:var(--lg-text);text-shadow:0 1px 0 var(--lg-hi),0 3px 4px rgba(120,140,190,.3)}
+body.lg-page .fld{position:relative;display:block;margin:0}
+body.lg-page .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.lg-page .ic{position:absolute;left:16px;top:50%;width:19px;height:19px;color:var(--lg-muted);pointer-events:none;transform:translateY(-50%)}
+
+/* kolom isian bertimbul */
+body.lg-page input:not([type=checkbox]){box-sizing:border-box;width:100%;height:52px;margin:0 0 4px;padding:0 48px 0 46px;border:1px solid var(--lg-hi);border-radius:18px;background:linear-gradient(180deg,#fff,var(--lg-field2));box-shadow:0 4px 0 var(--lg-edge),0 12px 16px -8px var(--lg-sh),inset 0 1px 0 #fff;font:500 14px Poppins,sans-serif;color:var(--lg-text);outline:none;transition:border-color .2s,box-shadow .2s}
+body.lg-page input:not([type=checkbox])::placeholder{color:var(--lg-muted)}
+body.lg-page input:not([type=checkbox]):focus{border-color:var(--lg-blue);box-shadow:0 4px 0 var(--lg-edge),0 0 0 4px rgba(47,107,255,.2),inset 0 1px 0 #fff}
+
+/* form Pengaturan Awal: label di atas isian, tanpa ikon */
+body.lg-page #fa{gap:12px!important}
+body.lg-page #fa label{display:block;font-size:12.5px;font-weight:600;color:var(--lg-muted)}
+body.lg-page #fa input{margin-top:6px;padding:0 16px}
+
+/* tombol lihat/sembunyikan kata sandi */
+body.lg-page .eye{position:absolute;right:8px;top:calc(50% - 2px);display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:none;box-shadow:none;color:var(--lg-muted);cursor:pointer;transform:translateY(-50%)}
+body.lg-page .eye svg{width:19px;height:19px}
+body.lg-page .eye .cr{display:none}
+body.lg-page .eye.on .cr{display:inline}
+body.lg-page .eye.on{color:var(--lg-blue)}
+
+/* pesan galat */
+body.lg-page .bahaya{margin:0;font-size:12.5px;text-align:center;color:var(--lg-err)}
+body.lg-page .bahaya:empty{display:none}
+
+/* ===== Tombol utama 3D ===== */
+body.lg-page .btn{position:relative;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;height:56px;margin-bottom:7px;padding:0 56px;border:0;border-radius:28px;background:linear-gradient(180deg,#5f92ff,var(--lg-blue2));box-shadow:0 7px 0 #1531a3,0 22px 26px -8px rgba(30,60,200,.6),inset 0 2px 0 rgba(255,255,255,.5);font:700 16px Poppins,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(10,30,140,.5);cursor:pointer;transition:transform .08s,box-shadow .08s,filter .2s}
+body.lg-page .btn::after{content:"";position:absolute;right:10px;top:50%;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:rgba(255,255,255,.22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/18px no-repeat;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+body.lg-page .btn:hover{filter:brightness(1.06)}
+body.lg-page .btn:active{transform:translateY(5px);box-shadow:0 2px 0 #1531a3,0 8px 12px -6px rgba(30,60,200,.6),inset 0 2px 0 rgba(255,255,255,.4)}
+body.lg-page .btn:disabled{opacity:.7;cursor:wait}
+
+/* ===== Fokus keyboard ===== */
+body.lg-page .eye:focus-visible,body.lg-page .btn:focus-visible{outline:3px solid var(--lg-blue);outline-offset:2px}
+
+/* ===== Kaki halaman ===== */
+body.lg-page .lg-foot{margin:22px 0 0;font-size:12px;text-align:center;color:var(--lg-muted)}
+
+/* ===== Layar sempit ===== */
+@media (max-width:380px){
+ body.lg-page .lg{padding:26px 18px 24px;border-radius:30px}
+ body.lg-page .lg-title{font-size:23px}
+}

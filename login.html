@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masuk Admin &amp; Guru</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/tema.css">
+<link rel="stylesheet" href="assets/css/login.css">
+</head>
+<body class="lg-page">
+<!-- HALAMAN MASUK KHUSUS ADMIN & GURU (login.js). Orang tua: login-ortu.html -->
+<main class="lg">
+ <div class="lg-head"><span id="lg"></span><h1 class="lg-title">Masuk Admin &amp; Guru</h1><p id="nm">Aplikasi Sekolah</p><p class="lg-sub">Kelola data dan pembelajaran sekolah</p></div>
+ <p id="muat"><small>Memuat…</small></p>
+
+ <form class="card" id="f" hidden style="display:grid;gap:14px"><small style="text-align:center">Masuk dengan akun yang diberikan admin sekolah.</small>
+  <label class="fld"><span class="sr">Email</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><input id="em" type="email" required autocomplete="username" placeholder="Email"></label>
+  <label class="fld"><span class="sr">Kata sandi</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="pw" type="password" required autocomplete="current-password" placeholder="Kata sandi"><button type="button" class="eye" id="eye" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="cr" d="M4 4l16 16"/></svg></button></label>
+
+  <p id="er" class="bahaya" style="margin:0"></p><button class="btn" id="bt">Masuk</button></form>
+
+ <form class="card" id="fa" hidden style="display:grid;gap:14px"><h2 style="margin:0">Pengaturan Awal</h2><small>Sekolah ini belum punya admin. Isi identitas sekolah dan buat akun admin pertama. Setelah ini, formulir ini tidak bisa dipakai lagi.</small>
+  <label>Nama sekolah<input name="sekolah" required value="SMP Negeri 20 Konawe Selatan"></label><label>NPSN<input name="npsn" value="40401903"></label>
+  <label>Nama admin<input name="nama" required></label><label>Email<input name="email" type="email" required autocomplete="email"></label>
+  <label>Kata sandi (min. 6 karakter)<input name="pw" type="password" required minlength="6" autocomplete="new-password"></label><label>Ulangi kata sandi<input name="pw2" type="password" required minlength="6" autocomplete="new-password"></label>
+  <p id="er3" class="bahaya" style="margin:0"></p><button class="btn" id="ba">Buat akun admin</button></form>
+
+ <p class="lg-foot">SMP Negeri 20 Konawe Selatan</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/js/cache.js"></script><script src="assets/js/firebase-config.js"></script><script src="assets/js/tema.js"></script><script src="assets/js/auth.js"></script><script src="assets/js/login.js"></script>
+<script>
+/* tombol lihat/sembunyikan kata sandi (tidak mengubah alur login) */
+(function(){var b=document.getElementById('eye'),i=document.getElementById('pw');if(!b||!i)return;
+ b.addEventListener('click',function(){var t=i.type==='password';i.type=t?'text':'password';b.classList.toggle('on',t);
+  b.setAttribute('aria-label',t?'Sembunyikan kata sandi':'Tampilkan kata sandi');b.title=b.getAttribute('aria-label')});})();
+</script>
+</body>
+</html>

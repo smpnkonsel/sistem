@@ -1,0 +1,5 @@
+/* ADMIN > PENGATURAN — formulir bertumpuk, pilihan warna aksen, pratinjau kop */
+.fm{max-width:640px}
+#pk{max-width:760px}
+.fm input[type=radio]{margin-right:2px}
+pre{max-height:240px;overflow:auto}

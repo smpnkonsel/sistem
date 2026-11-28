@@ -1,0 +1,3 @@
+/* GURU > PENILAIAN — kolom nilai sempit, judul kolom bab boleh turun baris */
+input.nl{width:90px}
+#hasil th{white-space:normal;min-width:64px}

@@ -1,0 +1,12 @@
+{
+ "name": "uji-aplikasi-sekolah",
+ "private": true,
+ "description": "Uji otomatis (Firestore tiruan + jsdom): galat halaman, navigasi menu, cache, CRUD",
+ "scripts": {
+  "test": "node run.js .. pages && node run.js .. spa && node run.js .. unit && node run.js .. ui && node run.js .. cap && node run.js .. periode && node run.js .. sinkron && node run.js .. depan && node run.js .. jurnal && node run.js .. hemat",
+  "test:cepat": "node run.js .. unit && node run.js .. ui"
+ },
+ "devDependencies": {
+  "jsdom": "^24.1.3"
+ }
+}

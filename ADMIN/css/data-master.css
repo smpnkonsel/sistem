@@ -1,0 +1,65 @@
+/* =====================================================
+   ADMIN > DATA MASTER — gaya khusus bagian ini
+   (Data Kelas .dk, bilah impor Excel #impor-bar, jendela konfirmasi impor,
+    Penugasan Terpadu, Daftar Penugasan Mengajar .pg-*, Penugasan Wali Siswa .pw-*)
+===================================================== */
+/* ---- bilah impor (Data Guru / Data Siswa) ---- */
+#impor-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+#impor-bar .info{flex:1 1 220px;font-size:.85rem;opacity:.75}
+#impor-bar button{min-height:38px;padding:6px 14px;cursor:pointer;border:0;border-radius:14px;background:var(--nm-bg);color:var(--nm-text);font-weight:600;box-shadow:var(--nm-out-s)}
+#impor-bar button:hover{box-shadow:var(--nm-in-s)}
+#impor-bar #imp-btn{color:var(--nm-accent)}
+.imp-lat{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.imp-kot{background:var(--nm-bg);color:var(--nm-text);border-radius:16px;padding:22px;width:min(460px,100%);max-height:86vh;overflow:auto;font-family:Poppins,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.imp-kot h3{margin:0 0 8px;font-size:1.1rem}
+.imp-kot p{margin:0 0 12px;font-size:.9rem;white-space:pre-line}
+.imp-kot ul{margin:0 0 12px;padding-left:18px;font-size:.8rem;max-height:160px;overflow:auto}
+.imp-kot .tb{display:flex;justify-content:flex-end;gap:10px}
+.imp-kot button{min-height:38px;padding:6px 16px;cursor:pointer;border:0;border-radius:14px;background:var(--nm-bg);color:var(--nm-text);box-shadow:var(--nm-out-s);font-weight:600}
+#imp-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3100;background:var(--nm-bg);color:var(--nm-text);padding:14px 22px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font:500 .92rem Poppins,sans-serif;max-width:min(420px,90vw);text-align:center}
+#imp-toast.err{color:var(--nm-warn)}#imp-toast.ok{color:var(--nm-ok)}
+
+/* ---- Data Kelas ---- */
+.dk{max-width:none;padding:0;font-family:Poppins,sans-serif}
+.dk h1{margin:0 0 4px;font-size:22px}
+.dk .sub{margin:0;opacity:.7;font-size:.9rem}
+.dk .bar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.dk .bar .sp{flex:1 1 auto}
+.dk button{min-height:38px;padding:6px 16px;cursor:pointer;border:0;border-radius:14px;background:var(--nm-bg);color:var(--nm-text);font-weight:600;box-shadow:var(--nm-out-s)}
+.dk button:hover{box-shadow:var(--nm-in-s)}.dk #dk-tambah{color:var(--nm-accent)}.dk button.bahaya{color:var(--nm-warn)}
+.dk button:focus-visible{outline:2px solid var(--nm-accent);outline-offset:2px}
+.dk .bar input{min-width:220px;flex:0 1 260px}
+.dk .warn{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--nm-kuning) 16%,var(--nm-bg));color:var(--nm-kuning);font-size:.88rem}
+.dk .tbl{overflow-x:auto;background:var(--nm-bg);border-radius:24px;box-shadow:9px 9px 20px var(--nm-dark),-9px -9px 20px var(--nm-light);padding:14px 18px}
+.dk table{width:100%;border-collapse:collapse}
+.dk th,.dk td{padding:11px 14px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--nm-garis)}
+.dk td.n{font-variant-numeric:tabular-nums}.dk td.kosong{text-align:center;opacity:.7;padding:30px}
+.dk td.aksi{display:flex;flex-wrap:wrap;gap:8px}
+.dk select{min-height:38px;min-width:min(220px,100%);max-width:100%}
+.dk .catatan{margin-top:14px;font-size:.8rem;opacity:.65}
+@media(max-width:680px){
+ .dk table,.dk tbody,.dk tr,.dk td{display:block;width:100%}.dk thead{display:none}
+ .dk tr{margin-bottom:14px;padding:10px 14px;border:1px solid var(--nm-garis);border-radius:14px}
+ .dk td{border:0;padding:4px 0}
+ .dk td.aksi{display:flex;padding-top:8px}
+ .dk td[data-l]:not([data-l=""])::before{content:attr(data-l);display:inline-block;min-width:110px;font-size:.8rem;opacity:.65}
+ .dk td.nm{font-weight:600;font-size:1.05rem}.dk td.nm::before{display:none}
+ .dk select,.dk .bar input{width:100%;flex:1 1 100%}
+ .dk .tbl{padding:8px 10px}}
+
+/* ---- Daftar Penugasan Mengajar (.pg) & Penugasan Wali Siswa (.pw) ---- */
+.pg-grid,.pw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px;align-items:start}
+.pg-kartu,.pw-kartu{border-radius:14px;background:var(--nm-bg,#eef0f6);box-shadow:5px 5px 12px rgba(0,0,0,.12),-5px -5px 12px rgba(255,255,255,.6);overflow:hidden}
+.pg-kartu summary,.pw-kartu summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none}
+.pg-kartu summary::-webkit-details-marker,.pw-kartu summary::-webkit-details-marker{display:none}
+.pg-kartu summary::after,.pw-kartu summary::after{content:"▾";margin-left:auto;transition:transform .2s;opacity:.6}
+.pg-kartu[open] summary::after,.pw-kartu[open] summary::after{transform:rotate(180deg)}
+.pg-kartu summary:focus-visible,.pw-kartu summary:focus-visible{outline:2px solid var(--nm-accent);outline-offset:-2px}
+.pg-jml,.pw-jml{font-size:.85em;opacity:.7;white-space:nowrap}
+.pg-isi,.pw-isi{padding:0 16px 14px;border-top:1px solid rgba(128,128,128,.2)}
+.pg-kelas,.pw-kelas{margin:12px 0}
+.pg-kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:4px}
+.pg-kol b{font-size:.9em}
+.pg-kol ul,.pw-kelas ul{margin:4px 0 0;padding-left:18px}
+.pw-kelas small{opacity:.7}
+.pg-grid .kosong,.pw-grid .kosong{grid-column:1/-1;text-align:center;opacity:.7}

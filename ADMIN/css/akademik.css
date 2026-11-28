@@ -1,0 +1,17 @@
+/* ADMIN > AKADEMIK — editor jadwal banyak sekaligus (gaya .jrow dasar ada di assets/css/style.css) */
+.jrow .pil-banyak{width:100%}.jrow .pil-banyak>summary{min-width:0}
+
+/* ADMIN > AKADEMIK — Susun jadwal otomatis: pengaturan waktu sekolah per hari */
+.wkt-tbl th,.wkt-tbl td{text-align:left;white-space:nowrap;vertical-align:middle}
+.wkt-tbl td.ctr{text-align:center}
+.wkt-tbl input[type=time]{width:112px}
+.wkt-tbl input[type=number]{width:76px}
+.wkt-tbl input.wkt-pn{width:100%;min-width:200px}
+.wkt-tbl input[type=checkbox]{width:auto}
+.wkt-tbl tr.mati{opacity:.45}
+.wkt-ist{align-items:center;gap:8px 16px;margin:4px 0}
+.wkt-ist input{width:76px}
+
+/* Layar sangat sempit (320px): kolom isian tidak boleh lebih lebar dari layar */
+#main .alat label{max-width:100%;min-width:0}
+#main .alat label input,#main .alat label select{max-width:100%;box-sizing:border-box}

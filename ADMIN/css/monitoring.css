@@ -1,0 +1,4 @@
+/* ADMIN > MONITORING — tabel lebar boleh digulir; kolom nilai rata kanan */
+#hasil table td{vertical-align:top}
+#hasil h3 small{font-weight:400;color:var(--nm-muted)}
+@media print{.tab{display:none}}

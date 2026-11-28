@@ -1,0 +1,132 @@
+/* =====================================================
+   sidebar.css
+   Gaya khusus sidebar (profil + garis kuning) dan bilah atas (logo + nama sekolah).
+   Ubah tampilan sidebar di file ini saja.
+   Dimuat otomatis oleh sidebar-nav.js, tidak perlu ditambah ke tiap halaman.
+===================================================== */
+
+/* ---------- Warna & ukuran (ubah di sini) ---------- */
+:root{
+ --garis-1:#f5b800;      /* kuning garis pemisah, ujung kiri */
+ --garis-2:#ffd54a;      /* kuning garis pemisah, ujung kanan */
+ --garis-tebal:5px;      /* tebal garis pemisah */
+ --foto-ukuran:92px;     /* ukuran foto profil */
+ --logo-tinggi:38px;     /* tinggi logo di bilah atas */
+ --keluar-bg:#2f7de1;    /* warna tombol Keluar */
+ --keluar-hover:#1f66c4; /* warna tombol Keluar saat disentuh */
+ --keluar-teks:#fff;     /* warna tulisan tombol Keluar */
+}
+
+/* ---------- SIDEBAR: profil ---------- */
+#side .brand{display:none!important}   /* judul/nama sekolah di sidebar disembunyikan */
+
+#side .prof{
+ display:flex!important;flex-direction:column;align-items:center;
+ text-align:center;gap:4px;text-decoration:none;
+ background:none!important;box-shadow:none!important;
+ border:0!important;border-radius:0!important;
+ padding:22px 12px 14px!important;margin:0!important}
+
+#side .prof .ava-xl{
+ width:var(--foto-ukuran);height:var(--foto-ukuran);
+ font-size:38px;margin-bottom:8px}
+
+#side .prof .pn{font-size:16px;font-weight:700;line-height:1.25;word-break:break-word}
+#side .prof small{font-size:12.5px;opacity:.7}
+
+/* ---------- SIDEBAR: garis pemisah ---------- */
+#side .prof-sep{
+ height:var(--garis-tebal);border-radius:var(--garis-tebal);
+ background:linear-gradient(90deg,var(--garis-1),var(--garis-2));
+ margin:6px 16px 14px}
+
+/* ---------- BILAH ATAS: logo + nama sekolah ---------- */
+#top{display:flex!important;align-items:center;gap:10px}
+#top #tl{display:flex;align-items:center;flex:none}
+#top #tl:empty{display:none}
+#top #tl img{height:var(--logo-tinggi);width:auto;max-width:56px;object-fit:contain;border-radius:8px}
+#top .tn{
+ display:block!important;font-size:16px;font-weight:700;line-height:1.2;
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#top .sp{flex:1}
+
+/* =====================================================
+   SIDEBAR: footer tetap di bawah (Tentang Aplikasi + Keluar)
+   Menu di atasnya yang bergulir, footer tidak ikut naik.
+===================================================== */
+#side{display:flex!important;flex-direction:column;overflow:hidden!important}
+#side .side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:8px}
+#side .foot{flex:none;padding:8px 0 12px;border-top:1px solid rgba(128,128,128,.25)}
+#side .foot a{display:block;padding-left:10px;cursor:pointer}
+
+/* tombol Keluar: biru, hanya tombol ini */
+#side .foot #out{
+ margin:8px 14px 0;padding:10px 14px!important;text-align:center;font-weight:700;
+ background:var(--keluar-bg)!important;color:var(--keluar-teks)!important;
+ border-radius:12px;box-shadow:0 3px 8px rgba(47,125,225,.35)}
+#side .foot #out:hover{background:var(--keluar-hover)!important}
+
+/* =====================================================
+   MODAL TENTANG APLIKASI
+===================================================== */
+body.modal-open{overflow:hidden}
+.modal-tentang{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.60);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+.modal-tentang.show{display:flex}
+.modal-tentang-box{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#f7faff;color:#0f2559;border:2px solid #cfe0ff;border-radius:26px;position:relative;box-shadow:0 25px 60px rgba(0,0,0,.35);animation:modalMasuk .22s ease}
+@keyframes modalMasuk{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* header */
+.mt-head{position:relative;overflow:hidden;color:#fff;text-align:center;padding:30px 22px 62px;
+ background:radial-gradient(120% 90% at 100% 0%,#1550c8 0%,transparent 60%),linear-gradient(135deg,#061c5c 0%,#0a2f8f 60%,#0b3fae 100%)}
+.mt-head::before{content:'';position:absolute;left:-10%;right:-10%;bottom:6px;height:44px;background:#1565e8;border-radius:50% 50% 0 0/100% 100% 0 0}
+.mt-head::after{content:'';position:absolute;left:-10%;right:-10%;bottom:-1px;height:42px;background:#f7faff;border-radius:50% 50% 0 0/100% 100% 0 0}
+.tutup-modal{position:absolute;right:16px;top:16px;z-index:3;width:42px;height:42px;display:grid;place-items:center;border:2px solid #2f86ff;border-radius:50%;background:rgba(6,28,92,.55);color:#fff;cursor:pointer;padding:0}
+.tutup-modal:hover{background:rgba(47,134,255,.35)}
+.mt-brand{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:16px;padding-right:34px;margin-bottom:16px}
+.logo-tentang{width:96px;height:96px;object-fit:contain;flex:none;padding:8px;background:#fff;border:3px solid #ffd21f;border-radius:50%;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.mt-garis-v{width:2px;align-self:stretch;min-height:64px;background:rgba(255,255,255,.55);border-radius:2px;flex:none}
+.mt-judul{text-align:left}
+.mt-judul h2{margin:0;font-size:clamp(28px,8vw,42px);line-height:1.05;font-weight:800;color:#fff}
+.mt-judul h2 span{color:#ffd21f}
+.mt-judul h3{margin:6px 0 0;font-size:clamp(13px,3.6vw,17px);font-weight:700;color:#fff}
+.mt-head p{position:relative;z-index:2;margin:0 auto;max-width:400px;font-size:13px;line-height:1.7;color:#eaf1ff}
+
+/* isi */
+.modal-tentang-body{padding:6px 24px 22px}
+.mt-sec{display:flex;align-items:center;gap:0;margin:8px 0}
+.mt-sec::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,#6f9cf0,#cfe0ff)}
+.mt-pill{display:inline-flex;align-items:center;gap:10px;padding:9px 30px 9px 12px;color:#fff;font-weight:800;font-size:15px;background:linear-gradient(90deg,#0a3fae,#1565e8);border-radius:18px 28px 28px 18px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.mt-row{display:flex;align-items:center;gap:14px;padding:10px 4px;border-bottom:1px solid #dbe6fa}
+.mt-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mt-ic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-biru{background:#1565e8}.ic-ungu{background:#6d3fc7}.ic-hijau{background:#1fa24a}
+.mt-label{flex:1;font-size:15px;color:#0f2559}
+.mt-val{font-size:15px;padding:7px 18px;border-radius:14px}
+.val-biru{background:#dbe7ff;color:#0a2a9c}.val-ungu{background:#e4dcff;color:#3b1d8f}.val-hijau{background:#d6f5e0;color:#0d5a28}
+
+/* pengembang */
+.developer-tentang{display:flex;align-items:center;gap:16px;padding:16px;background:#eaf1ff;border:1.5px solid #c9daf8;border-radius:18px}
+.foto-dev{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none;border:3px solid #fff;box-shadow:0 2px 8px rgba(10,42,120,.25)}
+.mt-garis-dev{background:#b9cdf3;min-height:80px}
+.dev-info{min-width:0}
+.developer-tentang strong{display:block;font-size:16px;line-height:1.45;color:#0a1f5c}
+.developer-tentang p{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:#1d3470}
+.developer-tentang p svg{width:18px;height:18px;flex:none;fill:none;stroke:#1565e8;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* footer modal */
+.modal-tentang-footer{display:flex;align-items:center;gap:14px;padding:16px 22px;background:#e6eefc;border-radius:0 0 24px 24px;font-size:13px;color:#0f2559}
+.modal-tentang-footer::before,.modal-tentang-footer::after{content:'';flex:1;height:1.5px;background:#aac0ee}
+
+@media (max-width:500px){
+ .mt-head{padding:26px 16px 58px}
+ .mt-brand{gap:12px;padding-right:28px}
+ .logo-tentang{width:70px;height:70px;padding:6px;border-width:2px}
+ .mt-garis-v{min-height:52px}
+ .modal-tentang-body{padding:6px 16px 20px}
+ .mt-pill{font-size:14px}
+ .mt-val{padding:6px 12px;font-size:14px}
+ .foto-dev{width:68px;height:68px}
+ .developer-tentang{gap:12px;padding:12px}
+ .developer-tentang strong{font-size:14px}
+ .developer-tentang p{font-size:13px}
+}
