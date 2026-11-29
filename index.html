@@ -3,8 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Selamat Datang | Aplikasi Sekolah</title>
-<meta name="description" content="Pintu masuk aplikasi sekolah untuk admin, guru, dan orang tua.">
+<title>ADM SMPN20KONSEL – Aplikasi Administrasi Guru &amp; Sekolah SMP Negeri 20 Konawe Selatan</title>
+<meta name="description" content="ADM SMPN20KONSEL adalah aplikasi administrasi SMP Negeri 20 Konawe Selatan untuk admin, guru, dan orang tua: presensi, nilai, jurnal, jadwal, dan perkembangan siswa.">
+<meta name="keywords" content="ADM SMPN20KONSEL, SMPN 20 Konawe Selatan, SMP Negeri 20 Konawe Selatan, aplikasi administrasi guru, presensi, nilai, jurnal mengajar, Sabulakoa">
+<meta name="author" content="SMP Negeri 20 Konawe Selatan">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://smpnkonsel.github.io/sistem/">
+<meta name="google-site-verification" content="ISI-KODE-DARI-SEARCH-CONSOLE">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ADM SMPN20KONSEL">
+<meta property="og:title" content="ADM SMPN20KONSEL – SMP Negeri 20 Konawe Selatan">
+<meta property="og:description" content="Aplikasi administrasi sekolah untuk admin, guru, dan orang tua SMP Negeri 20 Konawe Selatan.">
+<meta property="og:url" content="https://smpnkonsel.github.io/sistem/">
+<meta property="og:locale" content="id_ID">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="ADM SMPN20KONSEL – SMP Negeri 20 Konawe Selatan">
+<meta name="twitter:description" content="Aplikasi administrasi sekolah untuk admin, guru, dan orang tua.">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "ADM SMPN20KONSEL",
+      "alternateName": ["ADM SMPN 20 Konsel", "ADM SMPN20 KONSEL", "Aplikasi ADM SMP Negeri 20 Konawe Selatan"],
+      "url": "https://smpnkonsel.github.io/sistem/",
+      "inLanguage": "id"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "ADM SMPN20KONSEL",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "url": "https://smpnkonsel.github.io/sistem/",
+      "description": "Aplikasi administrasi guru dan sekolah SMP Negeri 20 Konawe Selatan: presensi, nilai, jurnal, jadwal, dan portal orang tua.",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "IDR"}
+    },
+    {
+      "@type": "School",
+      "name": "SMP Negeri 20 Konawe Selatan",
+      "alternateName": "SMPN 20 Konsel",
+      "url": "https://smpnkonsel.github.io/sistem/",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Jl. Sabulakoa - Landono, Desa Sabulakoa",
+        "addressLocality": "Sabulakoa",
+        "addressRegion": "Sulawesi Tenggara",
+        "postalCode": "93373",
+        "addressCountry": "ID"
+      }
+    }
+  ]
+}
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -36,7 +90,8 @@ main{position:relative;z-index:1;width:100%;max-width:980px;display:grid;gap:cla
 .logo{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;background:var(--card);
  box-shadow:var(--shadow),0 10px 0 -4px rgba(59,99,240,.18);margin-bottom:6px}
 .logo svg{width:44px;height:44px}
-h1{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.eyebrow{font-weight:600;color:var(--muted);font-size:.95rem;letter-spacing:.02em}
+h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;word-break:break-word}
 .sch{font-weight:600;color:var(--brand);font-size:clamp(.95rem,2vw,1.1rem)}
 .sub{color:var(--muted);font-size:.95rem;line-height:1.6}
 
@@ -66,7 +121,6 @@ h1{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:800;line-height:1.15;letter-
 .foot{color:var(--muted);font-size:.82rem;text-align:center;line-height:1.7}
 .foot b{color:var(--ink);font-weight:600}
 
-/* satu momen masuk saat halaman dibuka */
 @keyframes naik{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .head,.pintu,.foot{animation:naik .7s cubic-bezier(.2,.7,.2,1) both}
 .guru{animation-delay:.12s}.ortu{animation-delay:.22s}.foot{animation-delay:.34s}
@@ -87,9 +141,10 @@ h1{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:800;line-height:1.15;letter-
   <div class="logo" aria-hidden="true">
    <svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="g" x1="10" y1="6" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#7b97ff"/><stop offset="1" stop-color="#2447d6"/></linearGradient></defs><path d="M27 4c1 9 9 11 9 20 0 9-6 17-14 17-6 0-10-4-10-9 0-7 7-9 9-15 1-4 4-7 6-13z" fill="url(#g)"/></svg>
   </div>
-  <h1>Selamat datang</h1>
+  <div class="eyebrow">Selamat datang di</div>
+  <h1>ADM SMPN20KONSEL</h1>
   <div class="sch" id="nm">SMP Negeri 20 Konawe Selatan</div>
-  <p class="sub">Pilih pintu masuk sesuai peran Anda. Satu aplikasi untuk data, pembelajaran, dan perkembangan siswa.</p>
+  <p class="sub">Aplikasi administrasi sekolah. Pilih pintu masuk sesuai peran Anda: satu aplikasi untuk data, pembelajaran, dan perkembangan siswa.</p>
  </header>
 
  <section class="grid" aria-label="Pilih jenis akun">
@@ -118,14 +173,15 @@ h1{font-size:clamp(1.7rem,4.6vw,2.7rem);font-weight:800;line-height:1.15;letter-
 
  <footer class="foot">
   <b id="nm2">SMP Negeri 20 Konawe Selatan</b><br>
+  Jl. Sabulakoa - Landono, Desa Sabulakoa, Kec. Sabulakoa, Kab. Konawe Selatan<br>
   Lupa kata sandi atau belum punya akun guru? Hubungi admin sekolah.
  </footer>
 </main>
 
 <script>
-/* Nama sekolah dibaca dari cache lokal (diisi saat login/dashboard sebelumnya): 0 read Firestore. */
+/* Nama sekolah dibaca dari cache lokal: 0 read Firestore. Judul tab sengaja TIDAK diubah agar tetap konsisten untuk Google. */
 try{var d=JSON.parse(localStorage.getItem('sekolah')||'null');
- if(d&&d.nama){document.getElementById('nm').textContent=d.nama;document.getElementById('nm2').textContent=d.nama;document.title='Selamat Datang | '+d.nama}}catch(_){}
+ if(d&&d.nama){document.getElementById('nm').textContent=d.nama;document.getElementById('nm2').textContent=d.nama}}catch(_){}
 </script>
 </body>
 </html>

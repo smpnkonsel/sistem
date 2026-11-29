@@ -31,8 +31,25 @@ const ortuAmbil=(kunci,fn)=>{
  return ORTU.c.get(kunci)};
 const ortuDoc=(kol,nis)=>ortuAmbil(kol+':'+nis,async()=>(await fs.collection(kol).where('nis','==',String(nis)).get()).docs.map(d=>({id:d.id,...d.data()})));
 const ortuLibur=()=>ortuAmbil('libur',()=>hariLibur());
-const ortuPresensi=nis=>ortuAmbil('presensiOk:'+nis,async()=>{const [lb,p]=await Promise.all([ortuLibur(),ortuDoc('presensi',nis)]);
- return p.filter(x=>!lb(x.tanggal)).sort((x,y)=>String(y.tanggal||'').localeCompare(String(x.tanggal||''))||(+y.pertemuan||0)-(+x.pertemuan||0))});
+
+/* PRESENSI: ada dua format di Firestore (lihat ratakanPresensi di util.js).
+   lama = satu dokumen per siswa (field nis di level atas)  -> where('nis','==',...)
+   baru = satu dokumen per PERTEMUAN kelas (rows[] berisi seluruh siswa) -> TIDAK dibaca orang tua
+          (Rules tidak bisa memastikan orang tua hanya melihat anaknya dari dokumen gabungan).
+   Sebagai gantinya guru juga menulis ringkasan per siswa per bulan di koleksi presensi_siswa
+   (id "nis_YYYY-MM", field nis di level atas, isi data{kunciPertemuan:{tanggal,mapel,pertemuan,status,...}}).
+   Orang tua membaca 1 dokumen per anak per bulan lewat where('nis','==',...), memakai aturan sanak() yang sama. */
+const ortuPresensiRingkas=nis=>ortuAmbil('presensiRingkas:'+nis,async()=>{
+ const s=await fs.collection('presensi_siswa').where('nis','==',String(nis)).get(),out=[];
+ s.docs.forEach(d=>{const x=d.data();Object.values(x.data||{}).forEach(r=>out.push({nis:x.nis,nama:x.nama,...r,kelas:r.kelas||x.kelas}))});
+ return out});
+const ortuPresensi=nis=>ortuAmbil('presensiOk:'+nis,async()=>{
+ const [lb,lama,baru]=await Promise.all([ortuLibur(),ortuDoc('presensi',nis),ortuPresensiRingkas(nis)]);
+ const k=p=>`${p.tanggal}|${p.kelas}|${p.mapel}|${+p.pertemuan||1}`,ada=new Set(baru.map(k));
+ return [...baru,...lama.filter(p=>!ada.has(k(p)))]
+  .filter(x=>!lb(x.tanggal))
+  .sort((x,y)=>String(y.tanggal||'').localeCompare(String(x.tanggal||''))||(+y.pertemuan||0)-(+x.pertemuan||0))});
+
 const ortuWali=kelas=>ortuAmbil('kelas:'+kelas,async()=>{if(!kelas)return'';const s=await fs.collection('kelas').where('nama','==',kelas).limit(1).get();return s.empty?'':(s.docs[0].data().wali||'')});
 // Wali siswa dibaca terpisah: bila data penugasan tidak bisa dibaca, halaman tetap tampil
 const ortuWaliSiswa=nis=>ortuAmbil('ws:'+nis,async()=>{try{
@@ -171,6 +188,47 @@ async function ortuDetailAnak(nis){
    +`<small>Menu Kehadiran dan Pelanggaran akan membuka ${ox(a.nama)} terlebih dahulu.</small>`}
  catch(e){const d=m.querySelector('#dd');if(d)d.innerHTML='<p class=bahaya>Gagal memuat detail: '+ox(e.message)+'</p>'}}
 
+/* ---------- Unduh surat sebagai PDF ---------- */
+// Pustaka html2pdf baru dimuat saat tombol "Unduh PDF" pertama kali ditekan
+const ORTU_PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js';
+let ortuPdfJanji=null;
+const ortuPdfLib=()=>window.html2pdf?Promise.resolve():ortuPdfJanji||(ortuPdfJanji=new Promise((ok,gagal)=>{
+ const s=document.createElement('script');s.src=ORTU_PDF_LIB;
+ s.onload=ok;s.onerror=()=>{s.remove();ortuPdfJanji=null;gagal(new Error('pembuat PDF tidak bisa dimuat, periksa koneksi internet'))};
+ document.head.appendChild(s)}));
+const ortuNamaPdf=x=>['Surat',x.perihal,x.nama||ortuAnakLabel(x),x.tanggal].filter(Boolean).join('_').replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,120)+'.pdf';
+// Logo/ttd/stempel dari Google Drive harus diubah menjadi data URL agar bisa disalin ke PDF
+const ortuIdDrive=u=>/^https:\/\/(drive|lh3)\.google(usercontent)?\.com\//.test(u)?(u.match(/(?:\/d\/|[?&]id=)([\w-]{10,})/)||[])[1]:'';
+const ortuDataUrl=async u=>{
+ const id=ortuIdDrive(u),r=await fetch(id?`https://lh3.googleusercontent.com/d/${id}=w1000`:u,{referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('HTTP '+r.status);
+ const b=await r.blob();if(!b.type.startsWith('image/'))throw Error('bukan gambar');
+ return new Promise((ok,gagal)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>gagal(f.error);f.readAsDataURL(b)})};
+// HTML diurai tanpa memuat gambar dulu, jadi onerror bawaan kop/ttd tidak sempat menyembunyikan gambar
+async function ortuTanamGambar(html){
+ const d=new DOMParser().parseFromString(html,'text/html');let gagal=0;
+ await Promise.all([...d.images].map(async g=>{
+  const u=g.getAttribute('src')||'';if(!u||u.startsWith('data:'))return;
+  try{g.setAttribute('src',await ortuDataUrl(new URL(u,location.href).href))}
+  catch(e){gagal++;console.warn('Gambar surat gagal dimuat:',u,e&&e.message||e)}}));
+ return{html:d.body.innerHTML,gagal}}
+async function ortuUnduhSurat(x,tombol){
+ const teks=tombol.innerHTML;tombol.disabled=true;tombol.textContent='Menyiapkan...';
+ try{
+  await ortuPdfLib();
+  const {html,gagal}=await ortuTanamGambar(htmlSurat(x));
+  const el=document.createElement('div');el.style.cssText='background:#fff;color:#000';el.innerHTML=html;
+  await window.html2pdf().set({
+   margin:15,filename:ortuNamaPdf(x),
+   image:{type:'jpeg',quality:.98},
+   html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+   pagebreak:{mode:['css','legacy'],avoid:['tr','img']}
+  }).from(el).save();
+  if(gagal)toast(`PDF terunduh, tetapi ${gagal} gambar (logo/tanda tangan/stempel) gagal dimuat`,false)}
+ catch(e){toast('Gagal mengunduh PDF: '+((e&&e.message)||e),false)}
+ finally{tombol.disabled=false;tombol.innerHTML=teks}}
+
 const OrtuAnakSaya={
 
 /* ---------- Beranda ---------- */
@@ -305,7 +363,7 @@ async jadwal(){
   async surat(){
    suratData=(await suratAnak()).filter(x=>!fa||String(x.nis)==fa);
    const L=suratData.slice(0,lim.surat);
-   return`<div class=card><h3>Surat dari sekolah</h3>${filterAnak()}${L.length?ortuTb(['Tanggal','Nama siswa','Perihal',''],L.map(x=>`<tr><td>${ox(otgl(x.tanggal))}</td><td>${ox(ortuAnakLabel(x))}</td><td>${ox(x.perihal)}</td><td style="white-space:nowrap"><button class=btn2 data-s="${ox(x.id)}">Buka</button> <button class=btn2 data-p="${ox(x.id)}">Cetak</button></td></tr>`))+ortuMore('surat',suratData.length-lim.surat):ortuKosong('file','Belum ada surat dari sekolah.')}</div>`},
+   return`<div class=card><h3>Surat dari sekolah</h3>${filterAnak()}${L.length?ortuTb(['Tanggal','Nama siswa','Perihal',''],L.map(x=>`<tr><td>${ox(otgl(x.tanggal))}</td><td>${ox(ortuAnakLabel(x))}</td><td>${ox(x.perihal)}</td><td style="white-space:nowrap"><button class=btn2 data-s="${ox(x.id)}">Buka</button> <button class=btn2 data-p="${ox(x.id)}">Unduh PDF</button></td></tr>`))+ortuMore('surat',suratData.length-lim.surat):ortuKosong('file','Belum ada surat dari sekolah.')}</div>`},
   async kalender(){
    const kal=await ortuKalender(),hari=hariIni(),sel=lama?kal:kal.filter(k=>(k.sampai||k.tanggal)>=hari);
    return`<div class=card><h3>Kalender akademik</h3><p><button class=btn2 id=lm>${lama?'Sembunyikan kegiatan yang sudah lewat':'Tampilkan kegiatan yang sudah lewat'}</button></p>${sel.length?ortuTb(['Tanggal','Jenis','Keterangan'],sel.map(k=>ortuBarisKal(k,(k.sampai||k.tanggal)<hari,hari))):ortuKosong('cal','Belum ada kegiatan mendatang.')}</div>`}};
@@ -324,9 +382,9 @@ async jadwal(){
   const id=b.dataset.s||b.dataset.p;if(!id)return;
   const x=suratData.find(z=>String(z.id)==String(id));if(!x)return toast('Surat tidak ditemukan. Coba muat ulang.',false);
   try{
-   if(b.dataset.p)return cetakHtml(htmlSurat(x));
-   const m=bukaModal(`<div class="bt-head"><h3>Surat</h3><div><button class=btn id=sc>Cetak</button> <button class=btn2 id=sx>Tutup</button></div></div>${htmlSurat(x)}`,860);
-   m.querySelector('#sx').onclick=tutupModal;m.querySelector('#sc').onclick=()=>cetakHtml(htmlSurat(x))}
+   if(b.dataset.p)return ortuUnduhSurat(x,b);
+   const m=bukaModal(`<div class="bt-head"><h3>Surat</h3><div><button class=btn id=sc>Unduh PDF</button> <button class=btn2 id=sx>Tutup</button></div></div>${htmlSurat(x)}`,860);
+   m.querySelector('#sx').onclick=tutupModal;m.querySelector('#sc').onclick=e=>ortuUnduhSurat(x,e.currentTarget)}
   catch(err){toast('Gagal membuka surat: '+err.message,false)}};
  buka(tab)}
 };

@@ -14,15 +14,19 @@ function bulanAwal(BT){const v=hariIni().slice(0,7);return(BT.find(b=>b.v==v)||B
 
 const GuruWaliSiswa={
 
-/* ---------- Siswa Binaan ---------- */
+/* ---------- Siswa Binaan ----------
+   PERBAIKAN: data dibaca PER NIS (bacaNis / presensiRingkas di util.js). Aturan Firestore menolak pembacaan
+   seluruh koleksi oleh guru yang bukan pembuat datanya; DB.list lalu mengembalikan kosong tanpa galat. */
 async binaan(){
  SCOPE='binaan';shell('Siswa Binaan','<button class=btn2 onclick=print()>Cetak</button>');Q('hasil').innerHTML='Memuat data siswa binaan...';
- try{const [sis,nil,pre0,pel,cat,mi,lb]=await Promise.all([siswaSemua(),DB.list('nilai'),DB.list('presensi').then(ratakanPresensi),DB.list('pelanggaran'),DB.list('catatan'),infoMapel(),hariLibur()]);
-  const d={nil,pre:pre0.filter(p=>!lb(p.tanggal)),pel,cat,mi},bh=AKTIF.batasHadir||75,bp=AKTIF.batasPoin||50;
+ try{const nisB=ME.binaan.map(b=>String(b.nis)),
+   gab=async f=>(await Promise.all(nisB.map(n=>f(n).catch(e=>{console.warn('Gagal membaca data NIS '+n+':',e);return[]})))).flat();
+  const [sis,nil,pre0,pel,cat,mi]=await Promise.all([siswaSemua(),gab(n=>bacaNis('nilai',n)),gab(presensiRingkas),gab(n=>bacaNis('pelanggaran',n)),gab(n=>bacaNis('catatan',n)),infoMapel()]);
+  const d={nil,pre:pre0,pel,cat,mi},bh=AKTIF.batasHadir||75,bp=AKTIF.batasPoin||50;
   const daftar=ME.binaan.map(b=>sis.find(s=>String(s.nis)==b.nis)||{nis:b.nis,nama:b.nama,kelas:b.kelas});
   Q('hasil').innerHTML=tabel(['No','NIS','Nama','Kelas','Kehadiran','Rata-rata nilai','Mapel belum tuntas','Poin','Catatan',''],daftar.map((s,i)=>{const r=ringkasSiswa(s,d);
    return`<tr><td>${i+1}</td><td>${esc(s.nis)}</td><td>${esc(s.nama)}</td><td>${esc(s.kelas)}</td><td${r.hadir!=null&&r.hadir<bh?' class=low':''}>${r.hadir==null?'-':r.hadir+'%'}</td><td>${r.rata==null?'-':fx(r.rata)}</td><td>${r.belum.length?esc(r.belum.join(', ')):'-'}</td><td${r.poin>=bp?' class=low':''}>${r.poin}</td><td>${r.catatan}</td><td><a class=btn2 href="laporan.html?nis=${encodeURIComponent(s.nis)}">Laporan</a> <a class=btn2 href="pembinaan.html">Catatan</a></td></tr>`}))
-   +'<p><small>Daftar siswa binaan mengikuti Penugasan Terpadu dari admin. Isi RCHK harian di menu <a href="rchk-isi.html">Isi RCHK</a>.</small></p>'}
+   +'<p><small>Daftar siswa binaan mengikuti Penugasan Terpadu dari admin. Kehadiran dihitung dari ringkasan presensi per siswa. Isi RCHK harian di menu <a href="rchk-isi.html">Isi RCHK</a>.</small></p>'}
  catch(e){Q('hasil').innerHTML='Gagal memuat data.';toast('Gagal memuat: '+e.message,false)}},
 
 pembinaan(){SCOPE='binaan';return Page({t:'Pembinaan & Konsultasi Siswa Binaan',col:'catatan',f:[['tanggal','Tanggal','date'],['nis','Siswa binaan','select','@binaan'],['jenis','Jenis','select',['Pembinaan','Konsultasi','Tindak lanjut','Perkembangan akademik','Perkembangan nonakademik']],['catatan','Catatan','textarea'],['guru','Dicatat oleh','ro']]})},

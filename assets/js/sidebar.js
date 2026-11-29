@@ -11,7 +11,7 @@ const MENU={admin_sekolah:[['Dashboard',[['dashboard-admin.html','Dashboard Seko
 ['Akademik',[[A+'akademik/susun-jadwal.html','Menyusun Jadwal pembelajaran'],[A+'akademik/piket.html','Menyusun Jadwal Piket'],[A+'akademik/jadwal.html','Jadwal Pelajaran'],[A+'akademik/kalender.html','Kalender Akademik'],[A+'akademik/rapor.html','Rapor (Penerbitan)']]],
 ['Monitoring',[[A+'monitoring/monitoring-nilai.html','Monitoring Nilai'],[A+'monitoring/monitoring-jurnal.html','Monitoring Jurnal'],[A+'monitoring/monitoring-rchk.html','Monitoring RCHK']]],
 ['Laporan',[[A+'laporan/leger-nilai.html','Leger Nilai'],[A+'laporan/rekap-presensi.html','Rekap Presensi'],[A+'laporan/laporan-siswa.html','Laporan Siswa'],[A+'laporan/grafik.html','Grafik Sekolah']]],
-['Komunikasi',[[A+'komunikasi/notifikasi.html','Notifikasi'],[A+'komunikasi/surat.html','Surat']]],
+['Komunikasi',[[A+'komunikasi/notifikasi.html','Notifikasi'],[A+'komunikasi/surat.html','Surat'],[A+'komunikasi/arsip.html','Arsip']]],
 ['Pengaturan',[[A+'pengaturan/profil-saya.html','Profil Saya'],[A+'pengaturan/profil-sekolah.html','Profil Sekolah'],[A+'pengaturan/akun-guru.html','Akun Guru'],[A+'pengaturan/akun-orang-tua.html','Akun Orang Tua'],[A+'pengaturan/aplikasi.html','Pengaturan Aplikasi'],[A+'pengaturan/pemeliharaan.html','Pemeliharaan Data']]]],
 guru:[['Dashboard',[['dashboard-guru.html','Dashboard Guru']]],
 ['Pembelajaran',[[G+'pembelajaran/kelas.html','Kelas yang Diampu'],[G+'pembelajaran/mapel.html','Mata Pelajaran'],[G+'pembelajaran/materi.html','Materi'],[G+'pembelajaran/tujuan.html','Tujuan Pembelajaran'],[G+'pembelajaran/jurnal.html','Jurnal'],[G+'pembelajaran/evaluasi.html','Evaluasi Ketercapaian TP']]],

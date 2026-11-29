@@ -4,8 +4,14 @@
    Remedial & Pengayaan berdasarkan nilai per BAB / LM (LM 1 = BAB 1, dst.), bukan kode TP.
    Nilai BAB = (rata-rata TG x bobot formatif + UH x bobot sumatif) / (bobot formatif + bobot sumatif)
    KKTP & bobot per tingkat diambil dari menu Mata Pelajaran (cfg). Nilai yang belum diinput tidak dianggap nol.
+   Data nilai dibaca sama seperti halaman Penilaian: koleksi 'nilai' { kelas, mapel, jenis, tp, nis, nama, nilai },
+   Formatif tp "LM n - TG m", Sumatif tp "UH n"; konfigurasi LM/TG dari localStorage gn:kolom:... dan data nilai.
+   Nilai remedial yang berstatus Selesai dipakai di Nilai Akhir (halaman Penilaian) sebagai pengganti UH BAB itu,
+   paling tinggi KKTP; nilai asli di koleksi 'nilai' tidak diubah.
+   PERBAIKAN: dokumen yang disimpan dari formulir bertipe siswa kini membawa field `nis` (selain siswaId, nama, kelas)
+   agar guru wali dapat membacanya lewat query terfilter nis (aturan Firestore tidak mengizinkan baca seluruh koleksi).
    MANDIRI: tidak bergantung pada pembelajaran.js. Dibungkus IIFE, hanya window.GuruPembinaan yang global.
-   Memakai global dari file bersama: Q, DB, ME, esc, tabel, toast, tingkat, urutKelas, tglID, hariIni, exportCSV, cfg, infoMapel.
+   Memakai global dari file bersama: Q, DB, ME, esc, tabel, toast, tingkat, urutKelas, tglID, hariIni, exportCSV, cfg, infoMapel, samaSiswa.
 ===================================================== */
 window.GuruPembinaan=(()=>{
 
@@ -32,28 +38,34 @@ const PEL={
 /* ---------- nilai & rekap per BAB ---------- */
 const _angka=v=>{if(v==null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
 
-/* Konfigurasi LM/TG dari Input Nilai: adm_nilai_kolom_MAPEL_TINGKAT, contoh lm:[2,3,1] (jumlah TG tiap LM) */
-const _konfigBab=(mapel,tk)=>{
- for(const key of [`adm_nilai_kolom_${encodeURIComponent(mapel)}_${encodeURIComponent(tk)}`,`adm_nilai_kolom_${mapel}_${tk}`]){
-  try{const raw=localStorage.getItem(key);if(!raw)continue;const d=JSON.parse(raw),lm=Array.isArray(d)?d:d&&d.lm;
-   if(Array.isArray(lm)&&lm.length)return lm.map((x,i)=>({bab:i+1,jumlahTG:Math.max(0,Number(typeof x==='object'?(x.jumlahTG??x.tg??x.jumlah??0):x)||0)})).filter(x=>x.jumlahTG>0)}
+/* Konfigurasi LM/TG: gabungan (1) pengaturan kolom di Input Nilai (localStorage gn:kolom:UID:MAPELID:TINGKAT,
+   berisi lm:[2,3,1] = jumlah TG tiap LM) dan (2) kolom yang sudah berisi nilai di data (agar benar di perangkat lain). */
+const _konfigBab=(mapel,tk,nilai)=>{
+ const lm=[],mid=(typeof Rel!=='undefined'&&Rel.mapelId&&Rel.mapelId(mapel))||mapel,uid=(ME&&ME.uid)||'x';
+ for(const key of [`gn:kolom:${uid}:${encodeURIComponent(mid)}:${encodeURIComponent(tk)}`,`gn:kolom:${uid}:${encodeURIComponent(mapel)}:${encodeURIComponent(tk)}`]){
+  try{const raw=localStorage.getItem(key);if(!raw)continue;const d=JSON.parse(raw);
+   if(d&&Array.isArray(d.lm)){d.lm.forEach((n,i)=>{lm[i]=Math.max(lm[i]||0,Math.max(0,parseInt(n,10)||0))});break}}
   catch(e){console.warn('Gagal membaca konfigurasi LM:',e)}}
- return[]};
+ nilai.forEach(n=>{if(n.mapel!==mapel||n.jenis!=='Formatif'||tingkat(n.kelas)!==tk)return;
+  const m=String(n.tp||'').match(/^LM (\d+) - TG (\d+)$/);
+  if(m){const l=+m[1],t=+m[2];if(l>=1&&l<=20)lm[l-1]=Math.max(lm[l-1]||0,t)}});
+ return Array.from(lm,(x,i)=>({bab:i+1,jumlahTG:x||0})).filter(x=>x.jumlahTG>0)};
 
 /* Nilai satu BAB untuk satu siswa; null bila data belum lengkap */
 const _nilaiBab=(s,mapel,lm,c,nilai)=>{
- const mine=nilai.filter(x=>String(x.siswaId)===String(s.id)&&(!x.kelas||x.kelas===s.kelas)&&(!x.mapel||x.mapel===mapel)),tugas=[];
- for(let tg=1;tg<=lm.jumlahTG;tg++){const rec=mine.find(x=>x.judul===`LM ${lm.bab} - TG ${tg}`&&x.jenis==='Formatif'),n=_angka(rec&&rec.nilai);if(n!==null)tugas.push(n)}
- const uh=_angka((mine.find(x=>x.judul===`UH ${lm.bab}`&&x.jenis==='Sumatif')||{}).nilai),kom=[];
+ const mine=nilai.filter(x=>x.mapel===mapel&&x.kelas===s.kelas&&samaSiswa(x,s)),tugas=[];
+ for(let tg=1;tg<=lm.jumlahTG;tg++){const rec=mine.find(x=>x.jenis==='Formatif'&&x.tp===`LM ${lm.bab} - TG ${tg}`),n=_angka(rec&&rec.nilai);if(n!==null)tugas.push(n)}
+ const uh=_angka((mine.find(x=>x.jenis==='Sumatif'&&x.tp===`UH ${lm.bab}`)||{}).nilai),kom=[];
  if(c.bf>0){if(!tugas.length)return null;kom.push({n:tugas.reduce((a,b)=>a+b,0)/tugas.length,b:c.bf})}
  if(c.bs>0){if(uh===null)return null;kom.push({n:uh,b:c.bs})}
  const tb=kom.reduce((a,b)=>a+b.b,0);if(!tb)return null;
  return{nilai:kom.reduce((a,b)=>a+b.n*b.b,0)/tb,rataTG:tugas.length?tugas.reduce((a,b)=>a+b,0)/tugas.length:null,nilaiUH:uh}};
 
-/* Rekap seluruh siswa di kelas yang diampu, per mapel dan BAB. KKTP/bobot/jumlah TG dihitung per tingkat. */
+/* Rekap seluruh siswa di kelas yang diampu, per mapel dan BAB. KKTP/bobot/jumlah TG dihitung per tingkat.
+   Dua list (siswa, nilai) lewat DB.list ber-cache; tidak ada baca tambahan. */
 async function rekapBab(){
  const mi=await infoMapel(),[sis,nilai]=await Promise.all([DB.list('siswa'),DB.list('nilai')]),hasil=[],konf={};
- ME.pairs.forEach(p=>{const[k,m]=p.split('|'),tk=tingkat(k),c=cfg(mi,m,tk),kf=_konfigBab(m,tk);
+ ME.pairs.forEach(p=>{const[k,m]=p.split('|'),tk=tingkat(k),c=cfg(mi,m,tk),kf=_konfigBab(m,tk,nilai);
   konf[m+'|'+tk]={mapel:m,tingkat:tk,kktp:+c.kktp||75,bf:+c.bf||0,bs:+c.bs||0,konfigurasi:kf};
   sis.filter(s=>s.kelas==k).forEach(s=>kf.forEach(lm=>{const r=_nilaiBab(s,m,lm,{bf:+c.bf||0,bs:+c.bs||0},nilai);
    if(r)hasil.push({s,mapel:m,kelas:k,tingkat:tk,bab:lm.bab,kktp:+c.kktp||75,...r})}))});
@@ -122,7 +134,7 @@ function crudGuru(o){
   Q('sv').onclick=async()=>{const d={};
    for(const f of o.f){const e=el(f.k);if(!e)continue;let v=e.value;if(f.t==='number')v=v===''?'':+v;else v=String(v).trim();
     if(f.r&&(v===''||v==null))return toast(`${f.l} wajib diisi.`,false);d[f.k]=v}
-   if(has('siswa')){const s=S.find(x=>String(x.id)===String(el(has('siswa').k).value));if(!s)return toast('Pilih siswa.',false);d.siswaId=s.id;d.nama=s.nama;d.kelas=s.kelas}
+   if(has('siswa')){const s=S.find(x=>String(x.id)===String(el(has('siswa').k).value));if(!s)return toast('Pilih siswa.',false);d.siswaId=s.id;d.nama=s.nama;d.kelas=s.kelas;d.nis=String(s.nis||'')}   // nis: agar guru wali bisa membaca lewat query terfilter nis
    if(o.valid){const m=o.valid(d);if(m)return toast(m,false)}
    const bt=Q('sv');bt.disabled=true;
    try{if(r)await DB.update(o.col,r.id,d);else await DB.add(o.col,{...d,...dasarGuru(),dibuat:Date.now()});fm.style.display='none';toast('Tersimpan');muat()}
@@ -143,7 +155,7 @@ const _daftarBab=(RK,pilih,judul,kosong,kelasBtn)=>{
  if(!RK)return'<div class=card style="margin-bottom:14px">Data nilai belum dapat dimuat.</div>';
  const ring=Object.values(RK.konf).sort((a,b)=>a.mapel.localeCompare(b.mapel,'id')||urutTk(a.tingkat,b.tingkat)).map(x=>`${x.mapel} ${x.tingkat}: KKTP ${x.kktp} · formatif ${x.bf}% · sumatif ${x.bs}%`).join(' | ');
  const blok=Object.values(RK.konf).sort((a,b)=>a.mapel.localeCompare(b.mapel,'id')||urutTk(a.tingkat,b.tingkat)).map(x=>{
-  if(!x.konfigurasi.length)return`<div><b>${esc(x.mapel)} ${esc(x.tingkat)}</b> <small>belum ada konfigurasi LM di Input Nilai.</small></div>`;
+  if(!x.konfigurasi.length)return`<div><b>${esc(x.mapel)} ${esc(x.tingkat)}</b> <small>belum ada nilai LM/TG untuk mapel ini.</small></div>`;
   return x.konfigurasi.map(lm=>{const L=RK.hasil.filter(h=>h.mapel===x.mapel&&h.tingkat===x.tingkat&&h.bab===lm.bab&&pilih(h));
    return`<div style="margin:8px 0;padding:9px 11px;border:1px solid var(--line,#ccc);border-radius:9px"><b>${esc(x.mapel)} ${esc(x.tingkat)} · BAB ${lm.bab}</b> <small>(${L.length} siswa)</small><div style="margin-top:6px">`+
    (L.length?L.map(h=>`<button type=button class="btn2 ${kelasBtn}" style="margin:2px" data-pre="${esc(h.s.id)}|${esc(h.mapel)}|${h.bab}" data-n="${h.nilai.toFixed(1)}">${esc(h.s.nama)} · ${esc(h.kelas)} (${h.nilai.toFixed(1)})</button>`).join(''):esc(kosong))+'</div></div>'}).join('')}).join('');
@@ -174,6 +186,7 @@ async sikap(){
 /* ---------- Remedial: siswa di bawah KKTP per BAB ---------- */
 async remedial(){
  crudGuru({t:'Remedial',col:'remedial',rekap:1,
+  ket:'Nilai asli tidak diubah. Remedial berstatus Selesai dipakai di Nilai Akhir sebagai pengganti UH BAB yang sama bila lebih tinggi, paling tinggi sebesar KKTP.',
   f:[{k:'kelas',l:'Kelas',t:'kelas'},{k:'nama',l:'Siswa',t:'siswa'},{k:'mapel',l:'Mapel',t:'mapel'},{k:'bab',l:'BAB yang diremedial',t:'bab',r:1},{k:'nilaiAwal',l:'Nilai awal BAB',t:'number'},{k:'jadwal',l:'Tanggal remedial',t:'date',d:hariIni},{k:'nilai',l:'Nilai setelah remedial',t:'number'},{k:'status',l:'Status',t:'select',o:['Belum','Selesai']}],
   cols:[['nama','Siswa'],['kelas','Kelas'],['mapel','Mapel'],['bab','BAB'],['nilaiAwal','Nilai awal'],['jadwal','Tanggal',r=>esc(r.jadwal?tglID(r.jadwal,1):'-')],['nilai','Nilai remedial'],['status','Status',r=>`<b>${esc(r.status||'Belum')}</b>`]],
   sort:(a,b)=>String(b.jadwal||'').localeCompare(String(a.jadwal||'')),

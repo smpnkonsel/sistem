@@ -41,17 +41,51 @@ async rekapNilai(){
  Q('xl').onclick=()=>H&&exportXLS('rekap-nilai',H,R,'Rekap Nilai '+TA()+' '+SEM());
  Q('go').onclick();Q('kl').onchange=()=>Q('go').onclick()},
 
-async laporanSiswa(){const [K]=await KM(),mi=await infoMapel(),all=await siswaSemua(),qn=new URLSearchParams(location.search).get('nis');
+/* ---------- Laporan Siswa ----------
+   Data dibaca per NIS (presensiRingkas / bacaNis di util.js), karena aturan Firestore hanya mengizinkan
+   pembacaan terfilter nis atau guruId. Kehadiran dari presensi_siswa. */
+async laporanSiswa(){
+ const qn=new URLSearchParams(location.search).get('nis');
+ if(qn&&(ME.binaan||[]).some(b=>String(b.nis)==String(qn)))SCOPE='binaan';
+ const [K]=await KM(),mi=await infoMapel(),all=await siswaSemua(),
+  kunci=s=>String(s.nis||s.nama);
  shell('Laporan Siswa',`${sel('kl','Kelas',K)}<label>Siswa<select id=sw></select></label><button class=btn id=go>Tampilkan</button><button class=btn2 onclick=print()>Cetak</button>`);
- const isi=()=>Q('sw').innerHTML=all.filter(s=>s.kelas==Q('kl').value).sort(byNama).map(s=>`<option>${esc(s.nama)}</option>`).join('');Q('kl').onchange=isi;
- const awal=qn&&all.find(s=>String(s.nis)==qn);if(awal)Q('kl').value=awal.kelas;isi();if(awal)Q('sw').value=awal.nama;
- Q('go').onclick=async()=>{const kl=Q('kl').value,nm=Q('sw').value,me=x=>x.kelas==kl&&x.nama==nm,s=all.find(me)||{};
-  const nl=(await DB.list('nilai')).filter(me),pr=await presensiEfektif(me),ct=(await DB.list('catatan')).filter(me),pl=(await DB.list('pelanggaran')).filter(me);
-  const mp=[...new Set(nl.map(n=>n.mapel))].sort(),c=t=>pr.filter(p=>p.status==t).length,poin=pl.reduce((a,p)=>a+ +p.poin,0);
-  Q('hasil').innerHTML=`<h3>${esc(nm)} — ${esc(kl)} ${s.nis?'(NIS '+esc(s.nis)+')':''}</h3>`+tabel(['Mapel','Nilai akhir','Predikat','Status'],mp.map(m=>{const cf=cfg(mi,m,kl),f=akhir(nl.filter(n=>n.mapel==m),cf);return f==null?'':`<tr><td>${esc(m)}</td><td>${fx(f)}</td><td>${pred(f,cf.kktp)}</td><td${f<cf.kktp?' class=low':''}>${f>=cf.kktp?'Tuntas':'Belum tuntas'}</td></tr>`}))
-  +`<h3 style="margin-top:22px">Kehadiran: ${pct(c('Hadir'),pr.length)}%</h3><p>Hadir ${c('Hadir')}, Izin ${c('Izin')}, Sakit ${c('Sakit')}, Alpa ${c('Alpa')} dari ${pr.length} pertemuan.</p>`
-  +`<h3>Catatan sikap</h3>`+tabel(['Tanggal','Jenis','Catatan'],ct.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jenis)}</td><td>${esc(x.catatan)}</td></tr>`))
-  +`<h3 style="margin-top:22px">Pelanggaran (total ${poin} poin)</h3>`+tabel(['Tanggal','Jenis','Poin'],pl.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jenis)}</td><td>${esc(x.poin)}</td></tr>`))}
+ const isi=()=>{Q('sw').innerHTML=all.filter(s=>s.kelas==Q('kl').value).sort(byNama)
+  .map(s=>`<option value="${esc(kunci(s))}">${esc(s.nama)}</option>`).join('')};
+ Q('kl').onchange=isi;
+ const awal=qn&&all.find(s=>String(s.nis)==qn);
+ if(awal)Q('kl').value=awal.kelas;
+ isi();
+ if(awal)Q('sw').value=kunci(awal);
+
+ Q('go').onclick=async()=>{
+  const kl=Q('kl').value,
+   s=all.find(x=>x.kelas==kl&&kunci(x)==Q('sw').value);
+  if(!s){Q('hasil').innerHTML='Siswa tidak ditemukan.';return}
+  const nm=s.nama;
+  Q('hasil').innerHTML='Memuat...';
+  const aman=async(f,nama)=>{try{return await f()}catch(e){console.warn('Gagal membaca '+nama+':',e);return null}};
+  const [nl0,pr0,ct0,pl0]=await Promise.all([
+   aman(()=>bacaNis('nilai',s.nis),'nilai'),aman(()=>presensiRingkas(s.nis),'presensi'),
+   aman(()=>bacaNis('catatan',s.nis),'catatan'),aman(()=>bacaNis('pelanggaran',s.nis),'pelanggaran')]);
+  const nl=nl0||[],pr=pr0||[],ct=ct0||[],pl=pl0||[],gagal=[['nilai',nl0],['kehadiran',pr0],['catatan',ct0],['pelanggaran',pl0]].filter(x=>x[1]===null).map(x=>x[0]);
+  const mp=[...new Set(nl.map(n=>n.mapel))].sort(),
+   c=t=>pr.filter(p=>p.status==t).length,
+   poin=pl.reduce((a,p)=>a+ +p.poin,0);
+  Q('hasil').innerHTML=
+   (gagal.length?`<p class=bahaya>Tidak dapat dibaca (ditolak server): ${esc(gagal.join(', '))}.</p>`:'')+
+   `<h3>${esc(nm)} — ${esc(kl)} ${s.nis?'(NIS '+esc(s.nis)+')':''}</h3>`+
+   tabel(['Mapel','Nilai akhir','Predikat','Status'],mp.map(m=>{
+    const cf=cfg(mi,m,kl),f=akhir(nl.filter(n=>n.mapel==m),cf);
+    return f==null?'':`<tr><td>${esc(m)}</td><td>${fx(f)}</td><td>${pred(f,cf.kktp)}</td><td${f<cf.kktp?' class=low':''}>${f>=cf.kktp?'Tuntas':'Belum tuntas'}</td></tr>`}))+
+   `<h3 style="margin-top:22px">Kehadiran: ${pr.length?pct(c('Hadir'),pr.length)+'%':'-'}</h3>`+
+   `<p>${pr.length
+     ?`Hadir ${c('Hadir')}, Izin ${c('Izin')}, Sakit ${c('Sakit')}, Alpa ${c('Alpa')} dari ${pr.length} pertemuan.`
+     :'Belum ada data presensi untuk siswa ini.'}</p>`+
+   `<h3>Catatan sikap</h3>`+
+   tabel(['Tanggal','Jenis','Catatan'],ct.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jenis)}</td><td>${esc(x.catatan)}</td></tr>`))+
+   `<h3 style="margin-top:22px">Pelanggaran (total ${poin} poin)</h3>`+
+   tabel(['Tanggal','Jenis','Poin'],pl.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jenis)}</td><td>${esc(x.poin)}</td></tr>`))};
  if(awal)Q('go').click()},
 
 grafik(){return Grafik()}

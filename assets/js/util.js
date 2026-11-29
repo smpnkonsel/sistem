@@ -100,3 +100,19 @@ const mapelDariKelas=k=>[...new Set((ME.pairs||[]).filter(p=>p.split('|')[0]==k)
 const dasarGuru=()=>({guruId:ME.uid,guru:ME.nama,ta:TA(),sem:SEM()});
 // Satu catatan milik siswa ini? Memakai NIS bila ada (tahan ganti nama, nama kembar, dan pindah kelas); nama hanya untuk data lama tanpa NIS.
 const samaSiswa=(x,s)=>(x.nis&&s.nis)?String(x.nis)===String(s.nis):(x.nama==s.nama&&(!x.kelas||!s.kelas||x.kelas==s.kelas));
+
+/* ---------- Baca data siswa PER NIS (untuk guru wali / laporan siswa) ----------
+   Aturan Firestore hanya mengizinkan guru membaca dengan filter nis (atau guruId), bukan seluruh koleksi;
+   DB.list tanpa filter mengembalikan kosong bagi guru yang bukan pembuat datanya. */
+async function bacaNis(col,nis){
+ if(!nis)return[];
+ const s=await fs.collection(col).where('nis','==',String(nis)).get();
+ return s.docs.map(d=>({id:d.id,...d.data()}))}
+// Kehadiran dari presensi_siswa (satu dokumen per siswa per bulan), hari libur sudah dibuang.
+// Hasil: baris per pertemuan {tanggal,pid,kelas,mapel,kok?,mapelJadwal?,pertemuan,status,nis,nama}.
+async function presensiRingkas(nis){
+ if(!nis)return[];
+ const [snap,lb]=await Promise.all([fs.collection('presensi_siswa').where('nis','==',String(nis)).get(),hariLibur()]),out=[];
+ snap.forEach(d=>{const x=d.data();Object.values(x.data||{}).forEach(e=>{
+  if(e&&e.tanggal&&!lb(e.tanggal))out.push({...e,nis:x.nis,nama:x.nama})})});
+ return out}

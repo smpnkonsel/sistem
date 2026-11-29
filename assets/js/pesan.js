@@ -10,7 +10,7 @@ function kirimPesanUI(o){
   <form class="fm" id="pf" style="max-width:none">
    <label>Pengirim<input value="${esc(o.dari)}" readonly></label>
    <label>Isi pesan<textarea name="pesan" rows="4" required maxlength="800" placeholder="Tulis pesan untuk orang tua..."></textarea></label>
-   <div><b>Tujuan</b><div class="alat" style="margin:6px 0"><label class="ck"><input type="radio" name="tj" value="kelas" checked>Per kelas</label><label class="ck"><input type="radio" name="tj" value="siswa">Siswa tertentu</label><label class="ck"><input type="radio" name="tj" value="semua">${esc(o.labelSemua||'Semua orang tua')} (${S.length})</label></div>
+   <div><b>Tujuan</b><div class="alat tj-grup" style="margin:6px 0"><label class="ck"><input type="radio" name="tj" value="kelas" checked>Per kelas</label><label class="ck"><input type="radio" name="tj" value="siswa">Siswa tertentu</label><label class="ck"><input type="radio" name="tj" value="semua">${esc(o.labelSemua||'Semua orang tua')} (${S.length})</label></div>
     <div id="tk" class="daftar-centang">${kls.map(k=>`<label class="ck"><input type="checkbox" value="${esc(k)}">${esc(k)} <small>(${S.filter(s=>s.kelas==k).length})</small></label>`).join('')||'Belum ada kelas.'}</div>
     <div id="ts" hidden><div class="alat"><input id="pq" placeholder="Cari nama atau NIS..."></div><div class="daftar-centang" id="tl"></div></div></div>
    <div class="alat"><button class="btn">Kirim</button></div></form>`,760);

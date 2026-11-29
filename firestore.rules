@@ -104,6 +104,15 @@ service cloud.firestore {
   match /sagu_surat_siswa/{id}{
    allow read, write: if sadm();
   }
+  // RINGKASAN PRESENSI PER SISWA PER BULAN (id "nis_YYYY-MM"; field nis di tingkat atas).
+  // Presensi model baru adalah satu dokumen per pertemuan kelas (rows berisi seluruh siswa), sehingga orang tua tidak bisa
+  // dibatasi hanya ke anaknya. Karena itu guru juga menulis ringkasan per siswa ini, dan orang tua / wali siswa membacanya
+  // lewat where('nis','==',...) dengan aturan yang sama seperti koleksi lain (sanak / sbina).
+  match /sagu_presensi_siswa/{id}{
+   allow read: if sadm()||sanak(resource.data)||sbina(resource.data);
+   allow create, update: if sadm()||(sguru()&&request.resource.data.get('kelas','') in sl('kelasAkses')&&request.resource.data.get('nis','')!='');
+   allow delete: if sadm();
+  }
   // Kelas, mapel, kalender, jadwal, pengaturan: terbuka untuk pengguna aktif, ubah hanya admin.
   match /{c}/{id}{
    allow read: if c in ['sagu_kelas','sagu_mapel','sagu_kalender','sagu_jadwal','sagu_pengaturan']&&sakt();

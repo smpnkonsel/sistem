@@ -7,6 +7,14 @@
                  KKTP dan bobot diatur per mapel + tingkat
                  (Pembelajaran > Mata Pelajaran).
 
+   REMEDIAL: nilai remedial (koleksi 'remedial', status Selesai)
+   menggantikan UH BAB yang sama bila lebih tinggi, dibatasi
+   paling tinggi KKTP. Nilai asli di koleksi 'nilai' TIDAK diubah;
+   penggantian hanya terjadi di memori. Halaman Nilai Akhir dan
+   Analisis Ketuntasan punya filter Tampilan: "Nilai asli" atau
+   "Nilai setelah remedial" (hanya sel yang diremedial berubah,
+   tidak ada kolom tambahan).
+
    Model data (TIDAK berubah, data lama tetap terbaca):
      koleksi 'nilai' : { kelas, mapel, jenis, tp, nis, nama, nilai }
      id              : sid('n', TA(), SEM(), kelas, mapel, jenis,
@@ -25,16 +33,19 @@
                 di memori, SIMPAN MANUAL (satu kali tulis untuk
                 semua perubahan), peringatan jika meninggalkan
                 halaman sebelum disimpan
-   - Rekap    : kolom mengikuti Input + statistik kolom
+   - Rekap    : kolom mengikuti Input + statistik kolom (nilai asli)
    - Nilai Akhir : kolom mengikuti Input + Nilai Akhir, Predikat,
-                Keterangan
-   - Ketuntasan : per kelas, per penilaian, siswa belum tuntas
+                Keterangan; filter Tampilan (asli / setelah remedial)
+   - Ketuntasan : per kelas, per penilaian, siswa belum tuntas;
+                filter Tampilan (asli / setelah remedial)
    - Rekap & Nilai Akhir: laporan PDF / Excel / Word, kop
      Profil Sekolah, kertas LEGAL (8,5 x 14 inci) LANSKAP
 
    Hemat kuota Firestore:
-   - Cache (memori + sessionStorage, ber-TTL) untuk nilai
-     dan siswa per kelas
+   - Cache (memori + sessionStorage, ber-TTL) untuk nilai,
+     siswa per kelas, dan remedial (DB.list)
+   - Remedial hanya dibaca bila tampilan "setelah remedial" dipakai
+   - Ganti filter Tampilan di Nilai Akhir = hitung ulang di memori
    - Simpan = SATU batch (simpanBanyak) hanya untuk sel yang
      berubah; cache di-patch lokal tanpa baca ulang
 ===================================================== */
@@ -61,6 +72,13 @@ const labelKolom = k => {
 const GN_nilai = paksa => DB.list('nilai', { paksa });
 
 const GN_siswaKelas = kl => siswaKelas(kl);
+
+// Remedial: satu list (ber-cache). Bila tidak bisa dibaca, anggap kosong
+// agar halaman nilai tetap jalan.
+const GN_remedial = async () => {
+  try { return await DB.list('remedial'); }
+  catch (e) { return []; }
+};
 
 
 /* =====================================================
@@ -120,6 +138,50 @@ const GN_tanggal = () => {
 
 // Praktik per-ke (Praktik 1, 2, ...) hanya jika termasuk PER_BAB.
 const GN_praktikPerKe = () => PER_BAB.includes('Praktik');
+
+/* ---------- remedial -> nilai akhir (tanpa mengubah data asli) ---------- */
+
+const GN_nomorBab = v => {
+  const m = String(v || '').match(/\d+/);
+  return m ? +m[0] : null;
+};
+
+/* rows : nilai satu siswa (koleksi 'nilai', sudah difilter kelas+mapel)
+   rem  : seluruh dokumen remedial
+   Mengembalikan { rows (salinan bila ada penggantian), info [teks] }.
+   Aturan: hanya status Selesai; menggantikan UH BAB yang sama bila lebih
+   tinggi; nilai remedial dibatasi paling tinggi KKTP. */
+const GN_terapkanRemedial = (rows, s, rem, kktp, mp) => {
+
+  const mine = (rem || []).filter(r =>
+    r.status === 'Selesai' && r.mapel === mp && String(r.siswaId) === String(s.id)
+  );
+
+  if (!mine.length) return { rows, info: [] };
+
+  let out = rows;
+  const info = [];
+
+  mine.forEach(r => {
+
+    const b = GN_nomorBab(r.bab), v = GN_angka(r.nilai);
+    if (b == null || v == null) return;
+
+    const pakai = Math.min(v, kktp);
+    const i = out.findIndex(n => n.jenis === 'Sumatif' && (n.tp || '') === 'UH ' + b);
+    if (i < 0) return;
+
+    const asli = GN_angka(out[i].nilai);
+
+    if (asli != null && pakai > asli) {
+      if (out === rows) out = rows.slice();
+      out[i] = { ...out[i], nilai: pakai };
+      info.push(`BAB ${b}: ${GN_bulat1(asli)}→${GN_bulat1(pakai)}`);
+    }
+  });
+
+  return { rows: out, info };
+};
 
 /* ---------- konfigurasi kolom (dipakai Input, Rekap, Nilai Akhir) ---------- */
 
@@ -273,7 +335,6 @@ const GN_praktikAktif = (c, recs) =>
 async function GN_dataKop() {
 
   // Kop diambil dari Admin > Pengaturan > Profil Sekolah (SEKOLAH, sudah dimuat saat halaman dibuka: 0 read tambahan).
-  // Dulu membaca koleksi 'wkprofil' dan fungsi wkp() yang tidak ada, sehingga kop laporan selalu kosong.
   const p = SEKOLAH || {};
   const dinas = String(p.kopDinas || '').split('\n').map(x => x.trim()).filter(Boolean);
 
@@ -303,7 +364,10 @@ async function GN_dataKop() {
 
 /* Parameter:
    judul, mapel, kelas, header, rows (nilai polos), foot, kktp,
-   ringkasan, jenis ('pdf'|'excel'|'word'), preview, win */
+   ringkasan, jenis ('pdf'|'excel'|'word'), preview, win
+
+   Tata letak memakai <table> (bukan grid/flex) dan ukuran pt,
+   agar tampil benar di Word, Excel, dan WPS. */
 async function GN_dokumenLaporan({
   judul, mapel, kelas, header, rows, foot = [], kktp = null, ringkasan = '',
   jenis, preview = false, win = null
@@ -314,24 +378,27 @@ async function GN_dokumenLaporan({
   const guruNama = (ME && (ME.nama || ME.name || ME.namaGuru)) || '';
   const guruNip = (ME && (ME.nip || ME.NIP || ME.nipGuru)) || '-';
 
-  const logoL = p.logoKiri
-    ? `<img src="${gesc(p.logoKiri)}" class="logo" alt="Logo kiri">` : '<span></span>';
-  const logoR = p.logoKanan
-    ? `<img src="${gesc(p.logoKanan)}" class="logo" alt="Logo kanan">` : '<span></span>';
-
-  // Ukuran huruf menyesuaikan jumlah kolom.
   const jumlahKolom = header.length;
-  const fs = jumlahKolom > 28 ? 8 : jumlahKolom > 22 ? 9 : jumlahKolom > 16 ? 10 : 11.5;
+
+  // Ukuran huruf (pt) menyesuaikan jumlah kolom.
+  const fs = jumlahKolom > 28 ? 6.5 : jumlahKolom > 22 ? 7.5 : jumlahKolom > 16 ? 8.5 : 10;
+
+  // Logo: atribut width/height eksplisit agar terbaca Word/WPS/Excel.
+  const logoL = p.logoKiri
+    ? `<img src="${gesc(p.logoKiri)}" width="72" height="72" alt="">` : '';
+  const logoR = p.logoKanan
+    ? `<img src="${gesc(p.logoKanan)}" width="72" height="72" alt="">` : '';
 
   const kolom = header.map(x => `<th>${gesc(x)}</th>`).join('');
 
   const sel = (x, idx) => {
     const teks = GN_fmt(x);
-    let kelasCss = '';
-    if (typeof x === 'number' && kktp != null && idx >= 2 && x < kktp) kelasCss = ' class="rendah"';
-    else if (teks === 'Tuntas') kelasCss = ' class="tuntas"';
-    else if (teks === 'Belum tuntas') kelasCss = ' class="belum"';
-    return `<td${kelasCss}>${gesc(teks)}</td>`;
+    let st = '';
+    if (typeof x === 'number' && kktp != null && idx >= 2 && x < kktp) st = ' style="color:#b00020;font-weight:bold"';
+    else if (teks === 'Tuntas') st = ' style="color:#146c2e;font-weight:bold"';
+    else if (teks === 'Belum tuntas') st = ' style="color:#b00020;font-weight:bold"';
+    else if (idx === 1) st = ' style="text-align:left"';
+    return `<td${st}>${gesc(teks)}</td>`;
   };
 
   const isi = rows.map(r =>
@@ -340,119 +407,117 @@ async function GN_dokumenLaporan({
 
   const kaki = foot.map(r => {
     const [label, ...sisa] = r;
-    return `<tr class="stat"><td colspan="2">${gesc(label)}</td>` +
+    return `<tr style="background:#eef2f7;font-weight:bold">` +
+      `<td colspan="2" style="text-align:right">${gesc(label)}</td>` +
       sisa.map(x => `<td>${gesc(GN_fmt(x) || '–')}</td>`).join('') + '</tr>';
   }).join('');
 
+  const infoSel = [
+    `<b>Kelas</b>: ${gesc(kelas)}`,
+    `<b>Tahun Pelajaran</b>: ${gesc(p.tahun)}`,
+    `<b>Semester</b>: ${gesc(p.semester)}`,
+    kktp != null ? `<b>KKTP</b>: ${gesc(kktp)}` : '',
+    `<b>Jumlah Siswa</b>: ${rows.length}`,
+    ringkasan ? gesc(ringkasan) : '',
+    `<b>Tanggal Cetak</b>: ${GN_tanggal()}`
+  ].filter(Boolean).map(x => `<td style="border:none;padding:3pt 8pt">${x}</td>`).join('');
+
+  const lokasiTtd = gesc(p.kecamatan || p.kab || '') +
+    (p.kecamatan || p.kab ? ', ' : '') + GN_tanggal();
+
+  const kopExcel = jenis === 'excel' ? `
+<!--[if gte mso 9]><xml>
+<x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+<x:Name>Nilai</x:Name>
+<x:WorksheetOptions><x:Print><x:ValidPrinterInfo/><x:PaperSizeIndex>5</x:PaperSizeIndex></x:Print></x:WorksheetOptions>
+</x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
+</xml><![endif]-->` : '';
+
   const html = `<!DOCTYPE html>
 <html lang="id" xmlns:o="urn:schemas-microsoft-com:office:office"
-  xmlns:w="urn:schemas-microsoft-com:office:word">
+  xmlns:w="urn:schemas-microsoft-com:office:word"
+  xmlns:x="urn:schemas-microsoft-com:office:excel">
 <head>
 <meta charset="UTF-8">
 <title>${gesc(judul)}</title>
+${kopExcel}
 <style>
-@page{size:${GN_KERTAS.lebarMm}mm ${GN_KERTAS.tinggiMm}mm;margin:10mm 12mm}
+@page{size:${GN_KERTAS.lebarMm}mm ${GN_KERTAS.tinggiMm}mm;margin:10mm 12mm;
+  mso-page-orientation:landscape}
 @page WordSection1{size:14in 8.5in;mso-page-orientation:landscape;
   margin:0.4in 0.5in 0.4in 0.5in}
 div.WordSection1{page:WordSection1}
-*{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{font-family:'Segoe UI',Arial,Helvetica,sans-serif;color:#1a1a1a;
-  margin:0;font-size:${fs}px;line-height:1.35}
+body{font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;margin:0;
+  font-size:${fs}pt}
 ${preview ? 'body{padding:10mm 12mm;background:#fff}' : ''}
-
-.kop{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;
-  gap:12px;border-bottom:3px double #1a1a1a;padding-bottom:10px}
-.logo{width:72px;height:72px;object-fit:contain}
-.kop .logo:last-child{justify-self:end}
-.identitas{text-align:center;line-height:1.3;color:#111}
-.identitas .instansi{margin:0;font-size:14px;font-weight:700;text-transform:uppercase}
-.identitas h2{font-size:20px;margin:2px 0 3px;text-transform:uppercase;font-weight:700}
-.identitas .alamat{margin:2px 0 0;font-size:11px;font-weight:600}
-
-.judul{text-align:center;margin:14px 0 8px}
-.judul h3{margin:0 0 3px;font-size:15px;text-transform:uppercase;letter-spacing:.8px}
-.judul div{font-size:12.5px;font-weight:600;color:#333}
-
-.info{display:flex;flex-wrap:wrap;gap:6px 40px;margin:8px 0 6px;
-  padding:7px 12px;background:#f3f6fa;border:1px solid #d5dde8;
-  border-radius:6px;font-size:11.5px}
-.info span b{display:inline-block;min-width:92px}
-
-table{width:100%;border-collapse:collapse;margin-top:6px}
+table{border-collapse:collapse}
+p{margin:0}
+.data{width:100%;margin-top:6pt}
+.data th,.data td{border:.5pt solid #444;padding:3pt 2pt;text-align:center;
+  vertical-align:middle;font-size:${fs}pt}
+.data th{background:#dfe7f1;font-weight:bold}
 thead{display:table-header-group}
-tfoot{display:table-footer-group}
-th,td{border:1px solid #444;padding:4px 3px;text-align:center;vertical-align:middle}
-th{background:#dfe7f1;font-weight:700;font-size:${Math.max(fs - 0.5, 7.5)}px}
-td:first-child,th:first-child{width:30px}
-td:nth-child(2){text-align:left;padding-left:7px;min-width:150px;white-space:normal}
-th:nth-child(2){min-width:150px}
-tbody tr:nth-child(even){background:#f8fafc}
 tr{page-break-inside:avoid}
-td.rendah{color:#b00020;font-weight:700}
-td.tuntas{color:#146c2e;font-weight:700}
-td.belum{color:#b00020;font-weight:700}
-tr.stat td{background:#eef2f7;font-weight:700}
-tr.stat td:first-child{text-align:right;padding-right:8px}
-
-.ttd{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:22px;
-  page-break-inside:avoid;font-size:12px}
-.ttd>div{text-align:center;line-height:1.5}
-.ttd .nama{margin-top:58px;font-weight:700;text-decoration:underline}
-.ttd .nip{font-size:11px}
 @media print{body{margin:0}}
 </style>
 </head>
 <body>
 <div class="WordSection1">
-<div class="kop">
-  ${logoL}
-  <div class="identitas">
-    ${p.pemda ? `<p class="instansi">${gesc(p.pemda)}</p>` : ''}
-    ${p.dinas ? `<p class="instansi">${gesc(p.dinas)}</p>` : ''}
-    <h2>${gesc(p.sekolah || 'Nama Sekolah')}</h2>
-    ${p.alamat
-      ? `<p class="alamat">${gesc(p.alamat)}</p>`
-      : `<p class="alamat">${gesc([p.jenjang, p.npsn ? 'NPSN ' + p.npsn : '', p.kab, p.provinsi].filter(Boolean).join(' · '))}</p>`}
-  </div>
-  ${logoR}
-</div>
 
-<div class="judul">
-  <h3>${gesc(judul)}</h3>
-  <div>${gesc(mapel || '')}</div>
-</div>
+<table width="100%" style="width:100%;border-bottom:3pt double #1a1a1a">
+  <tr>
+    <td width="90" align="center" style="width:90px;border:none;text-align:center">${logoL}</td>
+    <td align="center" style="border:none;text-align:center">
+      ${p.pemda ? `<p style="font-size:12pt;font-weight:bold;text-transform:uppercase">${gesc(p.pemda)}</p>` : ''}
+      ${p.dinas ? `<p style="font-size:12pt;font-weight:bold;text-transform:uppercase">${gesc(p.dinas)}</p>` : ''}
+      <p style="font-size:16pt;font-weight:bold;text-transform:uppercase">${gesc(p.sekolah || 'Nama Sekolah')}</p>
+      <p style="font-size:9pt;font-weight:bold">${p.alamat
+        ? gesc(p.alamat)
+        : gesc([p.jenjang, p.npsn ? 'NPSN ' + p.npsn : '', p.kab, p.provinsi].filter(Boolean).join(' · '))}</p>
+    </td>
+    <td width="90" align="center" style="width:90px;border:none;text-align:center">${logoR}</td>
+  </tr>
+</table>
 
-<div class="info">
-  <span><b>Kelas</b>: ${gesc(kelas)}</span>
-  <span><b>Tahun Pelajaran</b>: ${gesc(p.tahun)}</span>
-  <span><b>Semester</b>: ${gesc(p.semester)}</span>
-  ${kktp != null ? `<span><b>KKTP</b>: ${gesc(kktp)}</span>` : ''}
-  <span><b>Jumlah Siswa</b>: ${rows.length}</span>
-  ${ringkasan ? `<span>${gesc(ringkasan)}</span>` : ''}
-  <span><b>Tanggal Cetak</b>: ${GN_tanggal()}</span>
-</div>
+<p align="center" style="text-align:center;margin-top:10pt;font-size:13pt;
+  font-weight:bold;text-transform:uppercase">${gesc(judul)}</p>
+<p align="center" style="text-align:center;font-size:10.5pt;font-weight:bold;
+  margin-bottom:6pt">${gesc(mapel || '')}</p>
 
-<table>
+<table width="100%" style="width:100%;background:#f3f6fa;border:.5pt solid #d5dde8;
+  margin-bottom:4pt;font-size:9.5pt">
+  <tr>${infoSel}</tr>
+</table>
+
+<table class="data" width="100%" border="1" cellspacing="0" cellpadding="3">
+<colgroup>
+  <col width="30"><col width="170">
+</colgroup>
 <thead><tr>${kolom}</tr></thead>
 <tbody>${isi}${kaki}</tbody>
 </table>
 
-<div class="ttd">
-  <div>
-    Mengetahui,<br>
-    Kepala Sekolah
-    <div class="nama">${gesc(p.kepsek || '')}</div>
-    <div class="nip">NIP. ${gesc(p.nipKepsek || '-')}</div>
-  </div>
+<br>
+<table width="100%" style="width:100%;font-size:10pt">
+  <tr>
+    <td width="50%" align="center" style="width:50%;border:none;text-align:center">
+      <p>Mengetahui,</p>
+      <p>Kepala Sekolah</p>
+      <p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p>
+      <p style="font-weight:bold;text-decoration:underline">${gesc(p.kepsek || '')}</p>
+      <p>NIP. ${gesc(p.nipKepsek || '-')}</p>
+    </td>
+    <td width="50%" align="center" style="width:50%;border:none;text-align:center">
+      <p>${lokasiTtd}</p>
+      <p>Guru Mata Pelajaran</p>
+      <p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p>
+      <p style="font-weight:bold;text-decoration:underline">${gesc(guruNama)}</p>
+      <p>NIP. ${gesc(guruNip)}</p>
+    </td>
+  </tr>
+</table>
 
-  <div>
-    ${gesc(p.kecamatan || p.kab || '')}${p.kecamatan || p.kab ? ', ' : ''}${GN_tanggal()}<br>
-    Guru Mata Pelajaran
-    <div class="nama">${gesc(guruNama)}</div>
-    <div class="nip">NIP. ${gesc(guruNip)}</div>
-  </div>
-</div>
 </div>
 </body>
 </html>`;
@@ -460,7 +525,8 @@ tr.stat td:first-child{text-align:right;padding-right:8px}
   if (preview) return html;
 
   const namaFile = 'laporan-nilai-' +
-    String(kelas || 'kelas').replace(/\s+/g, '-').toLowerCase();
+    String(kelas || 'kelas').replace(/\s+/g, '-').toLowerCase() +
+    (/Nilai Asli/i.test(judul) ? '-asli' : /Setelah Remedial/i.test(judul) ? '-setelah-remedial' : '');
 
   if (jenis === 'pdf') {
 
@@ -487,6 +553,11 @@ tr.stat td:first-child{text-align:right;padding-right:8px}
 
 /* =====================================================
    REKAP & NILAI AKHIR (satu fungsi, mode 'rekap' / 'akhir')
+   Mode 'akhir' punya filter Tampilan:
+     asli = nilai asli, nilai akhir tanpa remedial
+     rem  = hanya sel UH yang diremedial berubah (Selesai,
+            maks. KKTP); nilai akhir dihitung dari nilai tersebut
+   Kolom tabel sama di kedua tampilan (tanpa kolom Remedial).
 ===================================================== */
 
 async function GN_halaman(mode) {
@@ -494,13 +565,26 @@ async function GN_halaman(mode) {
   const [K, M] = await KM(), mi = await infoMapel();
 
   const judul = mode === 'rekap' ? 'REKAP NILAI' : 'DAFTAR NILAI AKHIR';
-  const judulLaporan = mode === 'rekap' ? 'Rekap Nilai' : 'Daftar Nilai Akhir';
+
+  let tm = 'rem';   // filter Tampilan (hanya dipakai mode 'akhir')
+
+  const judulLaporan = () =>
+    mode === 'rekap' ? 'Rekap Nilai'
+      : tm === 'rem' ? 'Daftar Nilai Akhir (Setelah Remedial)'
+      : 'Daftar Nilai Akhir (Nilai Asli)';
 
   shell(
     mode === 'rekap' ? 'Rekap Nilai' : 'Nilai Akhir',
     `
       ${sel('kl', 'Kelas', K)}
       ${sel('mp', 'Mapel', M)}
+      ${mode === 'akhir' ? `
+        <label>Tampilan
+          <select id=tm>
+            <option value="asli">Nilai asli</option>
+            <option value="rem" selected>Nilai setelah remedial</option>
+          </select>
+        </label>` : ''}
       <button class=btn2 id=pdf>PDF / Cetak</button>
       <button class=btn2 id=xls>Excel</button>
       <button class=btn2 id=doc>Word</button>
@@ -523,13 +607,14 @@ async function GN_halaman(mode) {
     </div>
   `);
 
-  let kl = '', mp = '', c = { kktp: 75 }, sis = [], recs = [], idx = new Map(), cols = [];
+  let kl = '', mp = '', c = { kktp: 75 }, sis = [], recs = [], idx = new Map(), cols = [], rem = [];
   let tabelData = null;
 
   // Satu sumber data untuk layar, laporan, dan CSV.
   const hitung = () => {
 
     const k = GN_angka(c.kktp) ?? 75;
+    const pakaiRem = mode === 'akhir' && tm === 'rem';
     const header = ['No', 'Nama Siswa', ...cols.map(x => x.judul)];
 
     if (mode === 'rekap') header.push('Rata-rata');
@@ -539,14 +624,24 @@ async function GN_halaman(mode) {
 
     const rows = sis.map((s, i) => {
 
-      const v = cols.map(x => GN_nilaiDari(idx, x, s));
-
       if (mode === 'rekap') {
+        const v = cols.map(x => GN_nilaiDari(idx, x, s));
         const a = v.filter(x => x != null);
         return [i + 1, s.nama, ...v.map(GN_bulat1), a.length ? GN_bulat1(avg(a)) : ''];
       }
 
-      const f = akhir(recs.filter(n => GN_kunciSiswa(n) === GN_kunciSiswa(s)), c);
+      const asli = recs.filter(n => GN_kunciSiswa(n) === GN_kunciSiswa(s));
+
+      // Nilai asli tidak diubah: remedial hanya dipakai di memori.
+      // Hanya sel UH yang diremedial yang nilainya berganti.
+      const t = pakaiRem
+        ? GN_terapkanRemedial(asli, s, rem, k, mp)
+        : { rows: asli, info: [] };
+
+      const idxS = t.rows === asli ? idx : GN_indeks(t.rows);
+      const v = cols.map(x => GN_nilaiDari(idxS, x, s));
+
+      const f = akhir(t.rows, c);
 
       return [
         i + 1, s.nama, ...v.map(GN_bulat1),
@@ -579,7 +674,9 @@ async function GN_halaman(mode) {
       const ada = rows.filter(r => r[2 + cols.length] !== '');
       const tuntas = ada.filter(r => r[2 + cols.length] >= k).length;
 
-      ringkasan = `Tuntas: ${tuntas} · Belum tuntas: ${ada.length - tuntas}`;
+      ringkasan =
+        (pakaiRem ? 'Tampilan: setelah remedial' : 'Tampilan: nilai asli') +
+        ` · Tuntas: ${tuntas} · Belum tuntas: ${ada.length - tuntas}`;
     }
 
     return { header, rows, foot, ringkasan, kktp: k };
@@ -608,6 +705,13 @@ async function GN_halaman(mode) {
       }</tr>`
     );
 
+    const catatan = mode !== 'akhir' ? '' :
+      `Bobot: formatif ${c.bf}%, sumatif ${c.bs}% (praktik dihitung bersama sumatif), ujian ${c.bu}% (rata-rata STS dan SAS). ` +
+      (tm === 'rem'
+        ? 'Tampilan setelah remedial: hanya UH yang diremedial (status Selesai, paling tinggi KKTP) yang nilainya berubah. Nilai asli di database tidak diubah. '
+        : 'Tampilan nilai asli: remedial tidak diperhitungkan. ') +
+      esc(x.ringkasan);
+
     Q('hasil').innerHTML = `
       <div class=alat>
         <div>
@@ -620,9 +724,7 @@ async function GN_halaman(mode) {
 
       <p><small>
         Kolom penilaian mengikuti pengaturan pada halaman Input Nilai.
-        ${mode === 'akhir'
-          ? `Bobot: formatif ${c.bf}%, sumatif ${c.bs}% (praktik dihitung bersama sumatif), ujian ${c.bu}% (rata-rata STS dan SAS). ${esc(x.ringkasan)}`
-          : ''}
+        ${catatan}
       </small></p>
     `;
   };
@@ -632,7 +734,7 @@ async function GN_halaman(mode) {
     const x = tabelData;
 
     const html = await GN_dokumenLaporan({
-      judul: judulLaporan, mapel: mp, kelas: kl,
+      judul: judulLaporan(), mapel: mp, kelas: kl,
       header: x.header, rows: x.rows, foot: x.foot,
       kktp: x.kktp, ringkasan: x.ringkasan, preview: true
     });
@@ -674,6 +776,13 @@ async function GN_halaman(mode) {
     area.appendChild(kertas);
   };
 
+  // Hitung ulang + gambar ulang dari data di memori (tanpa baca Firestore).
+  const segarkan = async () => {
+    tabelData = hitung();
+    gambarLayar();
+    await gambarPratinjau();
+  };
+
   const muat = async () => {
 
     kl = Q('kl').value;
@@ -685,9 +794,13 @@ async function GN_halaman(mode) {
 
       c = cfg(mi, mp, kl);
 
-      const [sa, na] = await Promise.all([GN_siswaKelas(kl), GN_nilai()]);
+      // Remedial hanya dibutuhkan di Nilai Akhir (cache, tanpa baca ulang).
+      const [sa, na, rm] = await Promise.all([
+        GN_siswaKelas(kl), GN_nilai(), mode === 'akhir' ? GN_remedial() : Promise.resolve([])
+      ]);
 
       sis = sa;
+      rem = rm;
       recs = na.filter(n => n.kelas == kl && n.mapel == mp);
       idx = GN_indeks(recs);
 
@@ -695,10 +808,7 @@ async function GN_halaman(mode) {
 
       cols = GN_bangunKolom(konfig, GN_praktikAktif(c, recs), recs);
 
-      tabelData = hitung();
-
-      gambarLayar();
-      await gambarPratinjau();
+      await segarkan();
 
     } catch (e) {
       toast('Gagal memuat data nilai: ' + e.message, false);
@@ -724,7 +834,7 @@ async function GN_halaman(mode) {
     try {
       const x = tabelData;
       await GN_dokumenLaporan({
-        judul: judulLaporan, mapel: mp, kelas: kl,
+        judul: judulLaporan(), mapel: mp, kelas: kl,
         header: x.header, rows: x.rows, foot: x.foot,
         kktp: x.kktp, ringkasan: x.ringkasan, jenis, win: w
       });
@@ -736,6 +846,16 @@ async function GN_halaman(mode) {
 
   Q('kl').onchange = muat;
   Q('mp').onchange = muat;
+
+  if (mode === 'akhir') {
+    Q('tm').onchange = async () => {
+      tm = Q('tm').value === 'asli' ? 'asli' : 'rem';
+      if (!cols.length) return;
+      try { await segarkan(); }
+      catch (e) { toast('Gagal mengganti tampilan: ' + e.message, false); }
+    };
+  }
+
   Q('pdf').onclick = () => ekspor('pdf');
   Q('xls').onclick = () => ekspor('excel');
   Q('doc').onclick = () => ekspor('word');
@@ -744,7 +864,8 @@ async function GN_halaman(mode) {
     if (!tabelData) return;
     const x = tabelData;
     exportCSV(
-      mode === 'rekap' ? 'rekap-nilai' : 'nilai-akhir',
+      mode === 'rekap' ? 'rekap-nilai'
+        : tm === 'rem' ? 'nilai-akhir-setelah-remedial' : 'nilai-akhir-asli',
       x.header,
       [...x.rows, ...x.foot.map(r => ['', ...r])]
     );
@@ -1331,7 +1452,7 @@ const GuruPenilaian = {
 
 
   /* =================================================
-     REKAP NILAI (kolom mengikuti Input)
+     REKAP NILAI (kolom mengikuti Input, nilai asli)
   ================================================= */
 
   rekap() {
@@ -1340,7 +1461,7 @@ const GuruPenilaian = {
 
 
   /* =================================================
-     NILAI AKHIR (kolom mengikuti Input + predikat)
+     NILAI AKHIR (filter: nilai asli / setelah remedial)
   ================================================= */
 
   nilaiAkhir() {
@@ -1350,6 +1471,8 @@ const GuruPenilaian = {
 
   /* =================================================
      ANALISIS KETUNTASAN
+     Filter Tampilan: nilai asli / setelah remedial.
+     Remedial hanya dibaca (cache) bila tampilan remedial dipakai.
   ================================================= */
 
   async ketuntasan() {
@@ -1359,73 +1482,108 @@ const GuruPenilaian = {
     shell(
       'Analisis Ketuntasan',
       `${sel('kl', 'Kelas', K)}${sel('mp', 'Mapel', M)}
+       <label>Tampilan
+         <select id=tm>
+           <option value="asli">Nilai asli</option>
+           <option value="rem" selected>Nilai setelah remedial</option>
+         </select>
+       </label>
        <button class=btn id=go>Tampilkan</button>
        <button class=btn2 onclick=print()>Cetak</button>`
     );
 
-    Q('go').onclick = async () => {
+    let sudahTampil = false;
 
-      const kl = Q('kl').value, mp = Q('mp').value;
-      const k0 = kk(mi, mp, kl);
+    const tampilkan = async () => {
 
-      const [semua] = await Promise.all([
-        GN_nilai(),
-        Promise.all(K.map(GN_siswaKelas))
-      ]);
+      try {
 
-      const na = semua.filter(n => n.mapel == mp);
+        const kl = Q('kl').value, mp = Q('mp').value;
+        const pakaiRem = Q('tm').value === 'rem';
+        const k0 = kk(mi, mp, kl);
 
-      const fin = (s, cl) => akhir(
-        na.filter(n => n.kelas == cl && GN_kunciSiswa(n) === GN_kunciSiswa(s)),
-        cfg(mi, mp, cl)
-      );
+        const [semua, , rem] = await Promise.all([
+          GN_nilai(),
+          Promise.all(K.map(GN_siswaKelas)),
+          pakaiRem ? GN_remedial() : Promise.resolve([])
+        ]);
 
-      // Ketuntasan per kelas.
-      const pk = [];
+        sudahTampil = true;
 
-      for (const cl of K) {
+        const na = semua.filter(n => n.mapel == mp);
 
-        const k = kk(mi, mp, cl);
-        const f = (await GN_siswaKelas(cl)).map(s => fin(s, cl)).filter(x => x != null);
-        const t = f.filter(x => x >= k).length;
+        // Nilai satu siswa; pada tampilan remedial hanya UH yang diremedial berubah.
+        const barisSiswa = (s, cl) => {
+          const r = na.filter(n => n.kelas == cl && GN_kunciSiswa(n) === GN_kunciSiswa(s));
+          return pakaiRem ? GN_terapkanRemedial(r, s, rem, kk(mi, mp, cl), mp).rows : r;
+        };
 
-        pk.push(
-          `<tr><td>${esc(cl)}</td><td>${k}</td><td>${f.length}</td>` +
-          `<td>${t}</td><td>${BAR(pct(t, f.length))}</td></tr>`
-        );
+        const fin = (s, cl) => akhir(barisSiswa(s, cl), cfg(mi, mp, cl));
+
+        // Ketuntasan per kelas.
+        const pk = [];
+
+        for (const cl of K) {
+
+          const k = kk(mi, mp, cl);
+          const f = (await GN_siswaKelas(cl)).map(s => fin(s, cl)).filter(x => x != null);
+          const t = f.filter(x => x >= k).length;
+
+          pk.push(
+            `<tr><td>${esc(cl)}</td><td>${k}</td><td>${f.length}</td>` +
+            `<td>${t}</td><td>${BAR(pct(t, f.length))}</td></tr>`
+          );
+        }
+
+        const siswaKl = await GN_siswaKelas(kl);
+
+        // Per jenis nilai & kolom (LM/TG/UH/...) pada kelas terpilih.
+        const dasar = pakaiRem
+          ? siswaKl.flatMap(s => barisSiswa(s, kl))
+          : na.filter(n => n.kelas == kl);
+
+        const g = {};
+
+        dasar.forEach(n => {
+          const key = kolomNilai(n);
+          (g[key] = g[key] || []).push(+n.nilai);
+        });
+
+        const pt = Object.keys(g).sort(urutKolom).map(t => {
+          const a = g[t], cc = a.filter(x => x >= k0).length;
+          return `<tr><td>${esc(labelKolom(t))}</td><td>${a.length}</td>` +
+            `<td>${cc}</td><td>${BAR(pct(cc, a.length))}</td></tr>`;
+        });
+
+        // Siswa belum tuntas.
+        const bt = siswaKl
+          .map(s => [s, fin(s, kl)])
+          .filter(([, f]) => f != null && f < k0)
+          .map(([s, f]) =>
+            `<tr><td>${esc(s.nama)}</td><td class=low>${fx(f)}</td>` +
+            `<td><a class=btn2 href="../pembinaan/remedial.html">Ke Remedial</a></td></tr>`
+          );
+
+        Q('hasil').innerHTML =
+          `<h3>Ketuntasan per kelas (${esc(mp)})</h3>` +
+          tabel(['Kelas', 'KKTP', 'Dinilai', 'Tuntas', 'Persentase'], pk) +
+          `<p><small>${pakaiRem
+            ? 'Tampilan setelah remedial: UH yang diremedial (status Selesai, paling tinggi KKTP) memakai nilai remedial.'
+            : 'Tampilan nilai asli: remedial tidak diperhitungkan.'}</small></p>` +
+          `<h3 style="margin-top:22px">Per jenis nilai &amp; kolom — ${esc(kl)} (KKTP ${k0})</h3>` +
+          tabel(['Penilaian', 'Nilai masuk', 'Tuntas', 'Persentase'], pt) +
+          `<h3 style="margin-top:22px">Siswa belum tuntas — ${esc(kl)}</h3>` +
+          tabel(['Nama', 'Nilai akhir', ''], bt);
+
+      } catch (e) {
+        toast('Gagal memuat ketuntasan: ' + e.message, false);
       }
-
-      // Per jenis nilai & kolom (LM/TG/UH/...) pada kelas terpilih.
-      const g = {};
-
-      na.filter(n => n.kelas == kl).forEach(n => {
-        const key = kolomNilai(n);
-        (g[key] = g[key] || []).push(+n.nilai);
-      });
-
-      const pt = Object.keys(g).sort(urutKolom).map(t => {
-        const a = g[t], cc = a.filter(x => x >= k0).length;
-        return `<tr><td>${esc(labelKolom(t))}</td><td>${a.length}</td>` +
-          `<td>${cc}</td><td>${BAR(pct(cc, a.length))}</td></tr>`;
-      });
-
-      // Siswa belum tuntas.
-      const bt = (await GN_siswaKelas(kl))
-        .map(s => [s, fin(s, kl)])
-        .filter(([, f]) => f != null && f < k0)
-        .map(([s, f]) =>
-          `<tr><td>${esc(s.nama)}</td><td class=low>${fx(f)}</td>` +
-          `<td><a class=btn2 href="../pembinaan/remedial.html">Ke Remedial</a></td></tr>`
-        );
-
-      Q('hasil').innerHTML =
-        `<h3>Ketuntasan per kelas (${esc(mp)})</h3>` +
-        tabel(['Kelas', 'KKTP', 'Dinilai', 'Tuntas', 'Persentase'], pk) +
-        `<h3 style="margin-top:22px">Per jenis nilai &amp; kolom — ${esc(kl)} (KKTP ${k0})</h3>` +
-        tabel(['Penilaian', 'Nilai masuk', 'Tuntas', 'Persentase'], pt) +
-        `<h3 style="margin-top:22px">Siswa belum tuntas — ${esc(kl)}</h3>` +
-        tabel(['Nama', 'Nilai akhir', ''], bt);
     };
+
+    Q('go').onclick = tampilkan;
+
+    // Ganti tampilan setelah hasil muncul = hitung ulang dari cache.
+    Q('tm').onchange = () => { if (sudahTampil) tampilkan(); };
   }
 
 };

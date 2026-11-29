@@ -11,6 +11,14 @@
                          kok?, mapelJadwal?,
                          pertemuan, mulai, selesai, nJP,
                          rows: [{k, nis, nama, status}] }
+   - Ringkasan per siswa (dibaca ORANG TUA / wali siswa):
+                 koleksi presensi_siswa, id = "nis_YYYY-MM"
+                 isi = { nis, nama, kelas, bln, ta, sem,
+                         data: { <kunci pertemuan>: {tanggal, pid, kelas,
+                                 mapel, kok?, mapelJadwal?, pertemuan, status} } }
+                 Ditulis bersama presensi (1 dokumen per siswa per bulan,
+                 digabung dengan merge); orang tua cukup membaca 1 dokumen
+                 per anak per bulan.
    - Data lama (satu dokumen per siswa) tetap dibaca dan
      ditampilkan; tidak dihapus / diubah.
 
@@ -35,7 +43,7 @@
    - hariLibur() dibaca sekali per halaman
    - Presensi dibaca sekali per TTL, lalu di-patch lokal
      setelah simpan (tanpa baca ulang)
-   - Simpan = 1 write per pertemuan (bukan 1 per siswa)
+   - Simpan = 1 write per pertemuan + 1 write ringkasan per siswa
    - Simpan dilewati jika tidak ada perubahan
 ===================================================== */
 
@@ -248,6 +256,64 @@ const GP_statusTersimpan = (idx, tg, p, pt) => {
 };
 
 const GP_ratakan = ratakanPresensi;
+
+
+/* =====================================================
+   RINGKASAN PRESENSI PER SISWA (dibaca orang tua / wali siswa)
+
+   Koleksi presensi_siswa, id "nis_YYYY-MM". Satu dokumen per
+   siswa per bulan; tiap pertemuan menjadi satu entri di map `data`
+   (kunci = idPresensi dengan karakter non-alfanumerik jadi "_").
+   Memakai set(..., {merge:true}) sehingga idempoten: menyimpan
+   ulang pertemuan yang sama hanya menimpa entrinya sendiri.
+   Mengembalikan jumlah dokumen siswa yang ditulis.
+===================================================== */
+
+const GP_kunciPertemuan = (tanggal, pid) =>
+  idPresensi(tanggal, pid).replace(/[^A-Za-z0-9]+/g, '_');
+
+const GP_simpanRingkasan = async ({ tg, sesi, kl, mp, pt, sis, statusSiswa, mapelAsli, kok }) => {
+
+  const bln = tg.slice(0, 7);
+  const kunciSesi = GP_kunciPertemuan(tg, sesi.pid);
+  const b = fs.batch();
+  let n = 0;
+
+  sis.forEach((s, i) => {
+
+    if (!s.nis) return;                       // tanpa NIS tidak bisa dibaca orang tua
+
+    b.set(
+      fs.collection('presensi_siswa').doc(`${s.nis}_${bln}`),
+      {
+        nis: String(s.nis),
+        nama: s.nama,
+        kelas: kl,
+        bln,
+        ta: TA(),
+        sem: SEM(),
+        data: {
+          [kunciSesi]: {
+            tanggal: tg,
+            pid: String(sesi.pid),
+            kelas: kl,
+            mapel: mapelAsli,
+            ...(kok ? { kok: true, mapelJadwal: mp } : {}),
+            pertemuan: pt,
+            status: statusSiswa[i]
+          }
+        }
+      },
+      { merge: true }
+    );
+
+    n++;
+  });
+
+  if (n) await b.commit();
+
+  return n;
+};
 
 
 /* =====================================================
@@ -977,6 +1043,23 @@ const GuruPresensi = {
             }]);
 
             tandaTersimpan = tanda();
+
+            // Ringkasan per siswa (dibaca orang tua / wali siswa).
+            // Dipisah: kegagalan di sini tidak membatalkan presensi yang sudah tersimpan.
+            try {
+              await GP_simpanRingkasan({
+                tg, sesi, kl, mp, pt, sis, statusSiswa,
+                mapelAsli: d.mapel,
+                kok: !!d.kok
+              });
+            } catch (e3) {
+              console.warn('[presensi] ringkasan siswa gagal:', e3);
+              toast(
+                'Presensi tersimpan, tetapi salinan untuk orang tua gagal (' +
+                (e3.code || e3.message) + ')',
+                false
+              );
+            }
 
             // Patch cache lokal: tanpa membaca ulang Firestore.
             // Dipisah: kegagalan di sini tidak boleh dianggap gagal simpan.

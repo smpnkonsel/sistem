@@ -11,6 +11,18 @@
    - Data sensitif (sandi awal guru) hanya disimpan di memori oleh cache pusat, tidak pernah di sessionStorage.
    - Struktur koleksi/dokumen, Security Rules, dan konfigurasi Firebase TIDAK diubah.
 ===================================================== */
+/* ---------- Dialog konfirmasi/pemberitahuan di tengah layar (pengganti confirm/alert bawaan) ---------- */
+window.dialogApp=window.dialogApp||function(pesan,o={}){return new Promise(selesai=>{
+ const bahaya=o.bahaya??/hapus|tolak/i.test(pesan),el=document.createElement('dialog'),asal=document.activeElement;
+ el.style.cssText='margin:auto;position:fixed;inset:0;width:min(380px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;border:0;border-radius:16px;padding:24px;background:#fff;color:#1f2937;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;line-height:1.5;font-family:inherit;text-align:center';
+ const tbl='border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;flex:1';
+ el.innerHTML=`<h3 style="margin:0 0 8px;font-size:17px">${o.info?'Pemberitahuan':'Konfirmasi'}</h3><p style="margin:0 0 20px;white-space:pre-line"></p><div style="display:flex;gap:10px">${o.info?'':`<button type=button value=tidak style="${tbl};background:#e5e7eb;color:#1f2937">Batal</button>`}<button type=button value=ya style="${tbl};color:#fff;background:${bahaya?'#dc2626':'#2563eb'}">${o.info?'Mengerti':bahaya?'Ya, lanjutkan':'Ya'}</button></div>`;
+ el.querySelector('p').textContent=pesan;
+ const latar=document.createElement('style');latar.textContent='dialog::backdrop{background:rgba(15,23,42,.55)}';el.appendChild(latar);
+ const tutup=v=>{el.close();el.remove();if(asal&&asal.focus)asal.focus();selesai(v)};
+ el.onclick=e=>{const b=e.target.closest('button');if(b)tutup(b.value=='ya')};
+ el.oncancel=e=>{e.preventDefault();tutup(false)};
+ document.body.appendChild(el);el.showModal();el.querySelector('button').focus()})};
 const DOMAIN_GURU='@smp.belajar.id',DOMAIN_ORTU='@ortu.belajar.id';
 const sandiAcak=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789',a=new Uint32Array(8);crypto.getRandomValues(a);return[...a].map(v=>c[v%c.length]).join('')};
 const emailSintetis=e=>/@(wali|ortu)\.belajar\.id$/i.test(e||'');
@@ -64,7 +76,7 @@ const Periode={
   Q('m4b').onclick=async()=>{
    const t=+LS.get('cadangan_terakhir')||0;
    if(Date.now()-t>60*60*1000){Q('h4').textContent='DITOLAK: belum ada cadangan dalam 1 jam terakhir dari perangkat ini. Unduh cadangan di kartu bawah, lalu ulangi.';return}
-   if(!confirm('Tandai semua data lama tanpa periode dengan '+AKTIF.ta+' / '+AKTIF.sem+' lalu aktifkan filter periode di server? Cadangan sudah diunduh?'))return;
+   if(!await dialogApp('Tandai semua data lama tanpa periode dengan '+AKTIF.ta+' / '+AKTIF.sem+' lalu aktifkan filter periode di server? Cadangan sudah diunduh?'))return;
    kunci(true);
    try{Q('h4').textContent='Menandai dokumen...';const {n,gagal}=await Periode.tandai();
     Q('h4').textContent=n+' dokumen ditandai. Memverifikasi...';const v=await Periode.pindai(),sisa=Object.values(v).reduce((a,x)=>a+x.tanpa,0);
@@ -85,7 +97,7 @@ const Relasi={
   Q('m5b').onclick=async()=>{
    const t=+LS.get('cadangan_terakhir')||0;
    if(Date.now()-t>60*60*1000){Q('h5').textContent='DITOLAK: belum ada cadangan dalam 1 jam terakhir dari perangkat ini. Unduh cadangan di kartu bawah, lalu ulangi.';return}
-   if(!confirm('Lengkapi kelasId/mapelId dan selaraskan nama mapel dengan Data Master? Cadangan sudah diunduh?'))return;
+   if(!await dialogApp('Lengkapi kelasId/mapelId dan selaraskan nama mapel dengan Data Master? Cadangan sudah diunduh?'))return;
    kunci(true);
    try{Q('h5').textContent='Memeriksa...';const l=await Sinkron.periksa();
     if(!l.perbaikan.length){Q('h5').textContent='Tidak ada yang perlu diperbaiki.\n\n'+Sinkron.ringkas(l)}
@@ -159,12 +171,12 @@ akunGuru(){
   // Filter hanya di memori; input tidak dirender ulang sehingga fokus/kursor tetap.
   Q('gq').oninput=e=>{FILTER=e.target.value;clearTimeout(muat.t);muat.t=setTimeout(isiTabel,200)};
   Q('mu').onclick=()=>muat(true);
-  Q('sm').onclick=async()=>{const b=rows.filter(r=>!r.d.aktif);if(!b.length)return toast('Semua guru sudah aktif.');if(!confirm(`Aktifkan ${b.length} akun guru?`))return;
+  Q('sm').onclick=async()=>{const b=rows.filter(r=>!r.d.aktif);if(!b.length)return toast('Semua guru sudah aktif.');if(!await dialogApp(`Aktifkan ${b.length} akun guru?`))return;
    Q('sm').disabled=true;let n=0;
    for(const r of b){try{Object.assign(r.d,await aktifkan(r.ref,r.d));n++}catch(e){toast(galat(e),false);break}}
    toast(n+' akun diaktifkan');Q('sm').disabled=false;isiTabel()};
   Q('gt').onclick=async e=>{const btn=e.target.closest('button[data-id]');if(!btn||btn.disabled)return;const r=rows.find(x=>x.id===btn.dataset.id);if(!r)return;btn.disabled=true;
-   try{Object.assign(r.d,await(r.d.aktif?nonaktifkan(r.ref,r.d):aktifkan(r.ref,r.d)));isiTabel()}catch(x){alert(galat(x));btn.disabled=false}}}
+   try{Object.assign(r.d,await(r.d.aktif?nonaktifkan(r.ref,r.d):aktifkan(r.ref,r.d)));isiTabel()}catch(x){await dialogApp(galat(x),{info:true});btn.disabled=false}}}
  muat()},
 
 /* =====================================================
@@ -208,20 +220,20 @@ async akunOrtu(){
  Q('aq').oninput=tampilAkun;
  Q('mu').onclick=()=>muat(true);
  Q('pd').onclick=async e=>{const s=e.target.dataset.s,x=e.target.dataset.x,p=PD.find(z=>z.id==(s||x));if(!p)return;
-  try{if(s){const sw=(await siswaSemua()).find(z=>String(z.nis)==String(p.nis));if(!sw||!confirm(`Setujui ${p.nama} sebagai orang tua ${sw.nama}?`))return;
+  try{if(s){const sw=(await siswaSemua()).find(z=>String(z.nis)==String(p.nis));if(!sw||!await dialogApp(`Setujui ${p.nama} sebagai orang tua ${sw.nama}?`))return;
     const anak=[{nis:String(sw.nis),nama:sw.nama,kelas:sw.kelas}],uid=p.uid||p.id,data={uid,role:'wali_murid',nama:p.nama,email:p.email,aktif:true,foto:'',anak,anakNis:anak.map(a=>a.nis),daftarMandiri:true,dibuat:Date.now()};
     await fs.collection('users').doc(uid).set(data);
     await fs.collection('pendaftaran').doc(p.id).delete();
     AK=AK.filter(a=>a.uid!=uid);AK.push(data);AK.sort(urut);PD.splice(PD.indexOf(p),1);Memo.set('ortu:akun',AK,10*60*1000);Memo.set('ortu:pend',PD,2*60*1000);
     toast('Pendaftaran disetujui')}
-   else if(confirm('Tolak dan hapus pendaftaran ini?')){await fs.collection('pendaftaran').doc(p.id).delete();PD.splice(PD.indexOf(p),1);toast('Pendaftaran ditolak')}
+   else if(await dialogApp('Tolak dan hapus pendaftaran ini?')){await fs.collection('pendaftaran').doc(p.id).delete();PD.splice(PD.indexOf(p),1);toast('Pendaftaran ditolak')}
    isiPilihAkun();tampilAkun();await tampilPD()}catch(err){toast('Gagal: '+err.message,false)}};
  Q('dp').onclick=async e=>{const t=e.target.dataset.t,h=e.target.dataset.h,r=e.target.dataset.r;
   try{if(t){const a=AK.find(x=>x.uid==t),aktifBaru=a.aktif===false;await fs.collection('users').doc(t).update({aktif:aktifBaru});a.aktif=aktifBaru;toast('Status akun diperbarui');tampilAkun()}
-   if(h&&confirm('Hapus akses akun orang tua ini?')){await fs.collection('users').doc(h).delete();AK.splice(AK.findIndex(x=>x.uid==h),1);toast('Akses dihapus');isiPilihAkun();tampilAkun()}
+   if(h&&await dialogApp('Hapus akses akun orang tua ini?')){await fs.collection('users').doc(h).delete();AK.splice(AK.findIndex(x=>x.uid==h),1);toast('Akses dihapus');isiPilihAkun();tampilAkun()}
    if(r){const a=AK.find(x=>x.uid==r);
     if(!emailSintetis(a.email)){await auth.sendPasswordResetEmail(a.email);toast('Tautan reset sandi dikirim ke '+a.email)}
-    else if(confirm(`Buat username dan sandi baru untuk ${a.nama}? Akun lama tidak dapat dipakai lagi.`)){
+    else if(await dialogApp(`Buat username dan sandi baru untuk ${a.nama}? Akun lama tidak dapat dipakai lagi.`)){
      const k=await buatAkunOrtu(a.nama,a.anak||[],{foto:a.foto,hp:a.hp});await fs.collection('users').doc(a.uid).delete();
      AK.splice(AK.findIndex(x=>x.uid==a.uid),1);AK.push(k.data);AK.sort(urut);
      Q('kr').innerHTML=slip('Kredensial baru untuk',a.nama,k);Q('kr').scrollIntoView();toast('Sandi direset');isiPilihAkun();tampilAkun()}}}
@@ -299,7 +311,7 @@ pemeliharaan(){
   <div class=card><h3>Periksa &amp; selaraskan relasi (ID kelas &amp; mapel)</h3><p>Melengkapi <b>kelasId</b> dan <b>mapelId</b> pada catatan lama (presensi, nilai, jurnal, jadwal, penugasan, materi, TP, KKTP, siswa, dll.) berdasarkan nama yang cocok tepat dengan Data Master, dan menyamakan nama mapel pada catatan dengan nama master berdasarkan ID. Nama yang tidak ada di master dilaporkan, <b>tidak diubah otomatis</b>. Catatan lama, nilai, dan kelas historis tidak diubah.</p><small><b>Wajib:</b> cadangan diunduh paling lama 1 jam sebelumnya. Membaca seluruh dokumen koleksi terkait. Hanya field ID (dan nama mapel yang tidak sama dengan master) yang ditulis. Aman dijalankan ulang.</small><div class=alat><button class=btn2 id=m5a>Periksa saja (hanya baca)</button><button class=btn id=m5b>Lengkapi ID &amp; selaraskan</button><button class=btn2 id=m5c>Lanjutkan sinkronisasi tertunda</button></div><div id=st5><small></small></div><pre id=h5 style="white-space:pre-wrap"></pre></div>
   <div class=card><h3>Unduh cadangan data</h3><p>Mengunduh seluruh data sekolah (siswa, kelas, mapel, jadwal, penugasan, nilai, presensi, jurnal, pesan, dll.) sebagai satu berkas JSON. Data guru yang berisi sandi awal tidak disertakan.</p><small>Membaca seluruh dokumen pada semua koleksi tersebut.</small><div class=alat><button class=btn id=m3>Unduh cadangan</button></div><pre id=h3 style="white-space:pre-wrap"></pre></div>`;
  Periode.pasang();Relasi.pasang();
- Q('m1').onclick=async()=>{if(!confirm('Proses ini membaca seluruh dokumen presensi, nilai, catatan, pelanggaran, remedial, dan pengayaan. Lanjutkan?'))return;
+ Q('m1').onclick=async()=>{if(!await dialogApp('Proses ini membaca seluruh dokumen presensi, nilai, catatan, pelanggaran, remedial, dan pengayaan. Lanjutkan?'))return;
   Q('m1').disabled=true;Q('h1').textContent='Memproses...';
   try{const sis=await DB.list('siswa'),pet=new Map();Memo.set('siswa:all',sis,10*60*1000);   // hasil baca segar disimpan untuk halaman lain
    sis.forEach(s=>{const k=kunciKelas(s.kelas)+'|'+String(s.nama).trim().toLowerCase();pet.set(k,pet.has(k)?null:s)});
@@ -316,7 +328,7 @@ pemeliharaan(){
  Q('m2').onclick=async()=>{Q('m2').disabled=true;
   try{const a=await sinkronKelas(),b=await syncAkses();Memo.del('opts:kelas');Q('h2').textContent=`${a} kelas baru dibuat; hak akses ${b} guru diperbarui.`}   // daftar kelas berubah -> cache dibuang
   catch(e){Q('h2').textContent='Gagal: '+e.message}Q('m2').disabled=false};
- Q('m3').onclick=async()=>{if(!confirm('Cadangan membaca seluruh data sekolah dan dapat memakan banyak kuota baca. Lanjutkan?'))return;
+ Q('m3').onclick=async()=>{if(!await dialogApp('Cadangan membaca seluruh data sekolah dan dapat memakan banyak kuota baca. Lanjutkan?'))return;
   Q('m3').disabled=true;Q('h3').textContent='Membaca data...';
   const KOL=['sekolah','pengaturan','kelas','mapel','siswa','kktp','penugasan','jadwal','kalender','materi','tp','jurnal','presensi','nilai','catatan','pelanggaran','remedial','pengayaan','rapor','rchk','pesan','surat','surat_siswa','evaluasi','piket','jadwal_draf'],out={dibuat:new Date().toISOString(),ta:TA(),sem:SEM()};
   try{for(const c of KOL){Q('h3').textContent='Membaca '+c+'...';out[c]=(await fs.collection(c).get()).docs.map(d=>({id:d.id,...d.data()}))}

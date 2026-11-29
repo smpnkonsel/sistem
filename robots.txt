@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /sistem/login.html
+Sitemap: https://smpnkonsel.github.io/sistem/sitemap.xml

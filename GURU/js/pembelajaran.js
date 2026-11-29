@@ -18,6 +18,18 @@
               (baris muncul setelah jadwalnya dimulai).
               Klik kartu jadwal: reguler -> isi Jurnal Guru Mengajar + Jurnal Kelas sekaligus; kokurikuler -> hanya Jurnal Guru Mengajar.
 ===================================================== */
+/* ---------- Dialog konfirmasi/pemberitahuan di tengah layar (pengganti confirm/alert bawaan) ---------- */
+window.dialogApp=window.dialogApp||function(pesan,o={}){return new Promise(selesai=>{
+ const bahaya=o.bahaya??/hapus|tolak/i.test(pesan),el=document.createElement('dialog'),asal=document.activeElement;
+ el.style.cssText='margin:auto;position:fixed;inset:0;width:min(380px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;border:0;border-radius:16px;padding:24px;background:#fff;color:#1f2937;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;line-height:1.5;font-family:inherit;text-align:center';
+ const tbl='border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;flex:1';
+ el.innerHTML=`<h3 style="margin:0 0 8px;font-size:17px">${o.info?'Pemberitahuan':'Konfirmasi'}</h3><p style="margin:0 0 20px;white-space:pre-line"></p><div style="display:flex;gap:10px">${o.info?'':`<button type=button value=tidak style="${tbl};background:#e5e7eb;color:#1f2937">Batal</button>`}<button type=button value=ya style="${tbl};color:#fff;background:${bahaya?'#dc2626':'#2563eb'}">${o.info?'Mengerti':bahaya?'Ya, lanjutkan':'Ya'}</button></div>`;
+ el.querySelector('p').textContent=pesan;
+ const latar=document.createElement('style');latar.textContent='dialog::backdrop{background:rgba(15,23,42,.55)}';el.appendChild(latar);
+ const tutup=v=>{el.close();el.remove();if(asal&&asal.focus)asal.focus();selesai(v)};
+ el.onclick=e=>{const b=e.target.closest('button');if(b)tutup(b.value=='ya')};
+ el.oncancel=e=>{e.preventDefault();tutup(false)};
+ document.body.appendChild(el);el.showModal();el.querySelector('button').focus()})};
 window.GuruPembelajaran=(()=>{
 
 function mapelTingkat(){const o={};ME.pairs.forEach(p=>{const[k,m]=p.split('|');(o[m]=o[m]||new Set()).add(tingkat(k))});Object.keys(o).forEach(m=>o[m]=[...o[m]].sort(urutTk));return o}
@@ -198,7 +210,7 @@ async materi(){
  Q('hasil').onclick=async e=>{const be=e.target.dataset.e,d=e.target.dataset.d;
   if(be){ed=fromBab(be);draw()}
   if(d){const n=pakai(d);if(n)return toast(`Subbab ini dipakai di ${n} TP/jurnal, tidak bisa dihapus.`,false);
-   if(confirm('Hapus subbab ini?'))try{await DB.remove('materi',d);toast('Dihapus');muat()}catch(x){toast(x.message,false)}}};
+   if(await dialogApp('Hapus subbab ini?'))try{await DB.remove('materi',d);toast('Dihapus');muat()}catch(x){toast(x.message,false)}}};
  Q('ex').onclick=()=>exportCSV('materi',['Mapel','Tingkat','Semester','BAB','Subbab','Tautan','Keterangan'],rows().map(x=>[x.mapel,x.tingkat,x.semester||'',babLabel(x),x.subNama,x.tautan||'',x.ket||'']));
  muat()},
 
@@ -239,7 +251,7 @@ async tujuan(){
    await b.commit();baru=[];ubah={};editTP=false;toast('Tujuan pembelajaran tersimpan');ld()}catch(x){toast('Gagal menyimpan: '+x.message,false)}};
  const hapus=async id=>{const t=T.find(x=>x.id===id);
   if(E.some(x=>x.tpId===id))return toast('TP ini sudah dipakai di Evaluasi, tidak bisa dihapus.',false);
-  if(confirm('Hapus tujuan pembelajaran ini?'))try{await DB.remove('tp',id);delete ubah[id];toast('Dihapus');ld()}catch(x){toast(x.message,false)}};
+  if(await dialogApp('Hapus tujuan pembelajaran ini?'))try{await DB.remove('tp',id);delete ubah[id];toast('Dihapus');ld()}catch(x){toast(x.message,false)}};
  Q('tp').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ts'){if(editTP||!cur().length)return simpan();sync();editTP=true;drawTP();return}
   sync();
@@ -314,7 +326,7 @@ async jurnal(){
    s=>`Peserta didik menyelesaikan soal kontekstual terkait materi ${s} dan menyimpulkan hasilnya secara bersama-sama.`,
    s=>`Peserta didik melakukan tanya jawab dan kuis singkat tentang materi ${s}, lalu merefleksikan pemahamannya.`],
   KEG_NAMA=['Pengamatan dan diskusi','Latihan soal dan presentasi','Ulasan dan pemecahan masalah','Latihan mandiri dan pembahasan','Soal kontekstual dan simpulan','Tanya jawab dan kuis'];
- let tab='mengajar',J=[],M=[],T=[],JD=[],P=[],KD=[],kf='',q='';
+ let tab='mengajar',J=[],M=[],T=[],JD=[],P=[],KD=[],kf='',q='',SK={};
  const KL=[...ME.kelas].sort(urutKelas);
  /* Mapel Kokurikuler (mis. "Kokurikuler Bahasa Indonesia") hanya memerlukan jurnal mengajar, bukan jurnal kelas */
  const kok=m=>/^\s*kokurikuler/i.test(String(m||''));
@@ -349,7 +361,12 @@ async jurnal(){
  const kop=L=>{const r=(l,x)=>`<tr><td style="border:0;padding:1px 0;font-weight:bold;white-space:nowrap">${l}</td><td style="border:0;padding:1px 10px 1px 14px">:</td><td style="border:0;padding:1px 0">${x}</td></tr>`,
    mp=[...new Set(L.map(j=>j.mapel).filter(Boolean))].join(', ')||'-';
   return`<h3 style="text-align:center;margin:0 0 14px">JURNAL MENGAJAR GURU</h3><table style="border:0;border-collapse:collapse;margin-bottom:12px;font-size:13px">`+r('Nama Guru',esc(ME.nama||'-'))+r('Mata Pelajaran',esc(mp))+r('Semester',esc(semNow()))+r('Tahun Pelajaran',esc(TA()||'-'))+'</table>'};
- const ttd=()=>`<table style="width:100%;border:0;border-collapse:collapse;margin-top:28px;font-size:13px"><tr><td style="border:0;text-align:center;width:50%;vertical-align:top">Mengetahui,<br>Kepala Sekolah<br><br><br><br><b><u>..............................</u></b><br>NIP. ..............</td><td style="border:0;text-align:center;width:50%;vertical-align:top">${tglPanjang(hariIni())}<br>Guru Mata Pelajaran<br><br><br><br><b><u>${esc(ME.nama||'..............................')}</u></b><br>NIP. ${esc(ME.nip||'-')}</td></tr></table>`;
+ const ttd=()=>{const s='border:0;padding:0;text-align:left;vertical-align:top',
+   blok=(atas,jabatan,nama,nip)=>`${atas}<br>${jabatan}<br><br><br><br><b><u>${esc(nama||'..............................')}</u></b><br>NIP. ${esc(nip)}`;
+  return`<table style="width:100%;border:0;border-collapse:collapse;margin-top:28px;font-size:13px"><tr>
+   <td style="${s};width:8%"></td>
+   <td style="${s};width:62%">${blok('Mengetahui,','Kepala Sekolah',SK.kepala,SK.nipKepala||'..............')}</td>
+   <td style="${s};width:30%">${blok(tglPanjang(hariIni()),'Guru Mata Pelajaran',ME.nama,ME.nip||'-')}</td></tr></table>`};
 
  /* Jam pelajaran di jadwal 30 hari terakhir (logika sama dengan Monitoring Jurnal admin: assets/js/jurnal-jadwal.js;
     jam libur Kalender Akademik tidak dihitung). Reguler + kokurikuler; penyaringan per jenis dilakukan di barisJurnal. */
@@ -439,7 +456,9 @@ async jurnal(){
   setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.onafterprint=bersih;f.contentWindow.print()}catch(er){bersih();toast('Gagal membuka jendela cetak',false)}},350);
   setTimeout(bersih,120000);toast('Di jendela yang muncul, pilih "Simpan sebagai PDF"')};
 
- const muat=async()=>{[J,M,T,JD,P,KD]=await Promise.all([DB.list('jurnal'),DB.list('materi'),DB.list('tp'),DB.list('jadwal'),DB.list('presensi').catch(()=>[]),DB.list('kalender').catch(()=>[])]);
+ const muat=async()=>{let PR;
+  [J,M,T,JD,P,KD,PR]=await Promise.all([DB.list('jurnal'),DB.list('materi'),DB.list('tp'),DB.list('jadwal'),DB.list('presensi').catch(()=>[]),DB.list('kalender').catch(()=>[]),getDok('sekolah','profil').catch(()=>null)]);
+  SK={...SEKOLAH,...(PR||{})};
   M=M.map(norm);JD=JD.filter(j=>j.guruId==ME.uid);
   J=J.map(r=>r.mapelJadwal?{...r,mapel:r.mapelJadwal}:r); // kokurikuler: tampil & cocok memakai nama mapel di jadwal
   kotakHariIni();gam()};
@@ -554,7 +573,7 @@ async jurnal(){
  Q('wd').onclick=()=>unduh('jurnal-mengajar.doc','application/msword');
  Q('hasil').onclick=async e=>{const bi=e.target.closest('[data-bi]');if(bi){form(null,{t:bi.dataset.t,k:bi.dataset.k,m:bi.dataset.m,j:bi.dataset.j||''});return}
   const id=e.target.dataset.e||e.target.dataset.d;if(!id)return;const j=J.find(x=>x.id==id);
-  if(e.target.dataset.e)form(j);else if(confirm('Hapus jurnal ini?'))try{await DB.remove('jurnal',id);toast('Dihapus');muat()}catch(x){toast(x.message,false)}};
+  if(e.target.dataset.e)form(j);else if(await dialogApp('Hapus jurnal ini?'))try{await DB.remove('jurnal',id);toast('Dihapus');muat()}catch(x){toast(x.message,false)}};
  muat()}
 };
 

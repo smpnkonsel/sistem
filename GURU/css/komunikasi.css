@@ -1,1 +1,55 @@
 /* GURU > KOMUNIKASI — memakai gaya dasar. Tambahkan gaya khusus bagian ini di sini. */
+
+/* ===== Modal "Kirim notifikasi ke orang tua" (hanya #pf) ===== */
+
+/* Form memenuhi lebar modal dan berada di tengah */
+#pf {
+  width: 100%;
+  max-width: none;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Pilihan (radio & checkbox): toggle dan teks sejajar, rata tengah vertikal */
+#pf label.ck {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+#pf label.ck input[type="radio"],
+#pf label.ck input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Grup Tujuan: tersusun ke bawah, rapat ke kiri */
+#pf .tj-grup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Daftar kelas / siswa: satu kolom, jarak seragam */
+#pf .daftar-centang {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* Tombol Kirim di tengah */
+#pf > .alat:last-child {
+  justify-content: center;
+}
