@@ -1,0 +1,13 @@
+{
+  "name": "SAKTI - Sistem Akademik Terpadu dan Informatif",
+  "short_name": "SAKTI",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9eefb",
+  "theme_color": "#3b63f0",
+  "icons": [
+    {"src": "assets/image/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/image/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
