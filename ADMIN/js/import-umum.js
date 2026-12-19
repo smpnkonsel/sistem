@@ -12,6 +12,7 @@ const ImpUmum = (() => {
 
   let timer;
   function toast(pesan, jenis = "") {
+    if (window.SAGUUI) { window.SAGUUI.toast(pesan, jenis !== "error"); return; }
     let el = $("imp-toast");
     if (!el) { el = document.createElement("div"); el.id = "imp-toast"; document.body.appendChild(el); }
     el.textContent = pesan; el.className = jenis; el.style.display = "block";
@@ -19,6 +20,7 @@ const ImpUmum = (() => {
   }
 
   function konfirmasi(judul, pesan, daftar = [], ya = "Lanjutkan") {
+    if (window.SAGUUI) return window.SAGUUI.confirm(pesan + (daftar.length ? "\n\n" + daftar.slice(0,50).join("\n") : ""), {judul, ok:ya});
     return new Promise((selesai) => {
       const lat = document.createElement("div"); lat.className = "imp-lat";
       const kot = document.createElement("div"); kot.className = "imp-kot";

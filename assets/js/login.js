@@ -6,6 +6,9 @@
 (() => {
  const $ = id => document.getElementById(id);
  const rapikan = s => String(s ?? '').replace(/\s+/g, ' ').trim();
+ const DOM_GURU = (window.GuruUmum && GuruUmum.DOMAIN) || '@smp.belajar.id';
+ // Guru masuk memakai NIP (atau username lama); admin memakai email lengkap.
+ const keEmail = v => { v = String(v || '').trim(); return v.includes('@') ? v : v + DOM_GURU; };
  let sibuk = false;      // true selama proses pengaturan awal / saat menunggu hasil masuk, agar pengalihan otomatis tidak ikut jalan
  let siapMasuk = false;  // auto-masuk menunggu pengecekan awal selesai
  let cekJalan = false;   // mencegah muatProfil + pengalihan berjalan dobel
@@ -73,7 +76,7 @@
    const p = await muatProfil(u.uid);
    // Halaman ini khusus admin & guru: akun orang tua harus lewat login-ortu.html.
    if (!PERAN_BOLEH.includes(p.role)) {
-    throw Error('Akun ini adalah akun orang tua/wali. Silakan masuk lewat halaman Login Orang Tua.');
+    throw Error(p.role === 'siswa' ? 'Akun ini adalah akun siswa. Silakan masuk melalui menu Login Siswa.' : 'Akun ini adalah akun orang tua/wali. Silakan masuk lewat halaman Login Orang Tua.');
    }
    location.href = rumah(p.role);
   } catch (e) {
@@ -90,7 +93,7 @@
   e.preventDefault(); $('er').textContent = ''; $('bt').disabled = true; $('bt').textContent = 'Memproses…'; sibuk = true;
   try {
    await siapSesi;
-   await masuk($('em').value.trim(), $('pw').value, false);   // false = sesi per tab
+   await masuk(keEmail($('em').value), $('pw').value, false);   // false = sesi per tab
    sibuk = false;                       // masuk berhasil: izinkan pengalihan
    await cekLogin(auth.currentUser);    // muat profil, cek peran, lalu pindah ke dashboard
   } catch (x) {

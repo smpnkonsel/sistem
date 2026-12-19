@@ -64,3 +64,22 @@ Sebelum memberikan kode akhir:
 * Dokumen tunggal lewat `getDok(koleksi, id)`. Bacaan khusus yang tidak cocok dengan `DB.list` dibungkus `Memo.ambilTTL(kunci, ttl, pemuat, paksa, {deps})`.
 * Penulisan: `DB.add/update/remove` (cache ikut ditambal, `update` dilewati bila tidak ada perubahan). Penulisan langsung (`fs.collection().doc().set`, `batch.commit`) otomatis menandai cache koleksinya kedaluwarsa lewat kait di firebase-config.js; bila halaman menambal cache sendiri, panggil `Memo.sahkan(nama)` / `Memo.ubah(nama, fn)`.
 * Jangan membuat cache baru di berkas bagian. Jangan memakai `onSnapshot` tanpa menyimpan dan memanggil unsubscribe.
+
+## Tahap 8 — Presensi Guru
+Halaman Monitoring Guru menggunakan koleksi `sagu_presensiguru`. Aturan tahap 7 telah memuat izin admin-only untuk baca/tulis pada koleksi tersebut (`sadm()`). Pastikan blok ini tetap ada pada rules aktif:
+
+```firestore
+match /{c}/{id} {
+  allow read: if c == 'sagu_presensiguru' && sadm();
+  allow write: if c == 'sagu_presensiguru' && sadm();
+}
+```
+
+Jangan menambahkan blok duplikat jika aturan tersebut sudah ada. Gabungkan dengan aturan wildcard yang ada dan deploy setelah pemeriksaan.
+
+## Tahap 9 — cache query khusus dan dashboard
+- Query khusus yang sering dibuka ulang (nilai/rapor siswa, daftar tugas/ujian, jurnal terbaru, analitik, monitoring) memakai `Memo.ambilTTL` dengan TTL singkat.
+- Status pengumpulan/jawaban siswa memakai cache memori singkat dan dibuang setelah siswa berhasil mengirim.
+- Cache subkoleksi jawaban tidak dipersistenkan ke `sessionStorage`.
+- Tombol Muat Ulang tetap menjadi jalur untuk meminta data baru.
+- Rincian file dan batasan uji: `LAPORAN_OPTIMASI_FIRESTORE_TAHAP_9.md`.

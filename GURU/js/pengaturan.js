@@ -1,2 +1,2 @@
-/* GURU > PENGATURAN: Profil Saya (foto Google Drive, No. HP, ganti sandi). Nama & NIP diubah admin. */
+/* GURU > PENGATURAN: Profil Saya (nama, NIP, HP, foto, dan ganti sandi). */
 const GuruPengaturan={profil(){return ProfilSaya()}};

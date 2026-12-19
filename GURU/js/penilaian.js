@@ -151,37 +151,7 @@ const GN_nomorBab = v => {
    Mengembalikan { rows (salinan bila ada penggantian), info [teks] }.
    Aturan: hanya status Selesai; menggantikan UH BAB yang sama bila lebih
    tinggi; nilai remedial dibatasi paling tinggi KKTP. */
-const GN_terapkanRemedial = (rows, s, rem, kktp, mp) => {
-
-  const mine = (rem || []).filter(r =>
-    r.status === 'Selesai' && r.mapel === mp && String(r.siswaId) === String(s.id)
-  );
-
-  if (!mine.length) return { rows, info: [] };
-
-  let out = rows;
-  const info = [];
-
-  mine.forEach(r => {
-
-    const b = GN_nomorBab(r.bab), v = GN_angka(r.nilai);
-    if (b == null || v == null) return;
-
-    const pakai = Math.min(v, kktp);
-    const i = out.findIndex(n => n.jenis === 'Sumatif' && (n.tp || '') === 'UH ' + b);
-    if (i < 0) return;
-
-    const asli = GN_angka(out[i].nilai);
-
-    if (asli != null && pakai > asli) {
-      if (out === rows) out = rows.slice();
-      out[i] = { ...out[i], nilai: pakai };
-      info.push(`BAB ${b}: ${GN_bulat1(asli)}→${GN_bulat1(pakai)}`);
-    }
-  });
-
-  return { rows: out, info };
-};
+const GN_terapkanRemedial = (rows, s, rem, kktp, mp) => terapkanRemedialNilai(rows, s, rem, kktp, mp);
 
 /* ---------- konfigurasi kolom (dipakai Input, Rekap, Nilai Akhir) ---------- */
 
@@ -1370,10 +1340,9 @@ const GuruPenilaian = {
 
       try {
 
-        await simpanBanyak('nilai', items);
+        const baru = await simpanBanyak('nilai', items);
 
-        // Patch cache & data lokal: tanpa membaca ulang Firestore.
-        const baru = items.map(x => ({ id: x.id, ...x.d }));
+        // Patch cache & data lokal dengan dokumen lengkap (termasuk ta/sem/guruId): tanpa membaca ulang Firestore.
         const idBaru = new Set(baru.map(x => x.id));
 
         Memo.ubah('nilai', list => [
@@ -1429,19 +1398,22 @@ const GuruPenilaian = {
       modalKonfirmasi().then(ok => {
         if (ok) {
           aktif = false;
-          location.href = a.href;
+          window.SAGURouter?.go(a.href);
         }
       });
     };
 
-    window.addEventListener('beforeunload', sebelumTutup);
-    document.addEventListener('click', jagaTautan, true);
-
-    window.addEventListener('pagehide', () => {
+    const bersihkanPenjagaNavigasi = () => {
       aktif = false;
       window.removeEventListener('beforeunload', sebelumTutup);
       document.removeEventListener('click', jagaTautan, true);
-    }, { once: true });
+      document.removeEventListener('sagu:page-leave', bersihkanPenjagaNavigasi);
+      window.removeEventListener('pagehide', bersihkanPenjagaNavigasi);
+    };
+    window.addEventListener('beforeunload', sebelumTutup);
+    document.addEventListener('click', jagaTautan, true);
+    document.addEventListener('sagu:page-leave', bersihkanPenjagaNavigasi, { once: true });
+    window.addEventListener('pagehide', bersihkanPenjagaNavigasi, { once: true });
 
     /* ---------- mulai ---------- */
 

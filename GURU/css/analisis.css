@@ -1,0 +1,21 @@
+/* GURU > ANALISIS — grafik dan peta penguasaan */
+.ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0 0 14px}
+.ringkas .stat{padding:12px 14px}
+.lencana{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--nm-bg)}
+.lencana.ok{color:var(--nm-ok)}.lencana.warn{color:var(--nm-warn)}.lencana.kuning{color:var(--nm-kuning)}
+.grafik{width:100%;height:auto;max-height:340px}
+.grafik text{fill:var(--nm-muted);font-size:11px;font-family:inherit}
+.grafik .gr{stroke:var(--nm-dark);stroke-width:1;opacity:.6}
+.grafik .gl{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.grafik .kk{stroke:var(--nm-warn);stroke-dasharray:5 4;stroke-width:1.5}
+.bar-h{height:12px;border-radius:9px;background:var(--nm-bg);box-shadow:inset 1px 1px 3px var(--nm-dark);overflow:hidden;min-width:90px}
+.bar-h i{display:block;height:100%;border-radius:9px}
+.peta{border-collapse:separate;border-spacing:3px}
+.peta th{white-space:normal;min-width:70px;font-size:12px}
+.peta td{text-align:center;border-radius:8px;font-weight:600;min-width:54px;padding:6px 4px}
+.t-tuntas{background:#c9f0dc;color:#0f5132}.t-cukup{background:#fff1bf;color:#664d03}.t-rendah{background:#ffd3d0;color:#842029}.t-kosong{background:var(--nm-bg);color:var(--nm-placeholder)}
+:root[data-t=dark] .t-tuntas{background:#1f5a3f;color:#d7f5e5}:root[data-t=dark] .t-cukup{background:#665a1f;color:#fff3c4}:root[data-t=dark] .t-rendah{background:#6b2b2b;color:#ffd9d6}
+.legenda{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;margin:8px 0}
+.legenda span{padding:2px 10px;border-radius:8px}
+.rek{padding:14px 16px;margin-bottom:12px;border-radius:16px;box-shadow:var(--nm-in-s,inset 1px 1px 3px var(--nm-dark))}
+.rek h4{margin:0 0 6px;font-size:14.5px}.rek ul{margin:6px 0 0 18px;padding:0}

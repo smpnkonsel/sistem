@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Verifikasi Kartu | SAGU</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9ECF5;--kartu:#fff;--teks:#0B0F1A;--muted:#4B5368;--garis:#dbe1ee;--biru:#073574;--ok:#1F8A57;--warn:#D9534F;--kuning:#9A6700}
+@media(prefers-color-scheme:dark){:root{--bg:#222836;--kartu:#2A3142;--teks:#E6E9F2;--muted:#9AA4BB;--garis:#3a4258;--biru:#5EA8F5;--ok:#5BD39A;--warn:#F08A86;--kuning:#F2C46D}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--teks);font:15px/1.55 'Poppins',system-ui,sans-serif;display:grid;place-items:center;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.k{width:min(100%,420px);background:var(--kartu);border-radius:22px;box-shadow:0 12px 36px rgba(20,30,60,.16);overflow:hidden}
+.h{background:linear-gradient(105deg,#073574,#1769bd);color:#fff;padding:18px 22px}.h b{font-size:20px;letter-spacing:.04em}.h small{display:block;opacity:.85;font-size:12.5px}
+.b{padding:22px;text-align:center}
+.st{display:inline-block;padding:7px 18px;border-radius:99px;font-weight:700;font-size:14px;margin-bottom:16px}
+.st.ok{background:color-mix(in srgb,var(--ok) 16%,var(--kartu));color:var(--ok)}
+.st.no{background:color-mix(in srgb,var(--warn) 16%,var(--kartu));color:var(--warn)}
+.st.kd{background:color-mix(in srgb,var(--kuning) 16%,var(--kartu));color:var(--kuning)}
+.av{width:92px;height:92px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:38px;font-weight:700;color:var(--biru);background:color-mix(in srgb,var(--biru) 12%,var(--kartu))}
+h1{font-size:20px;margin:0 0 2px;line-height:1.3}.jenis{color:var(--muted);font-size:13px;margin-bottom:16px}
+dl{margin:0;text-align:left;border-top:1px solid var(--garis)}
+dl div{display:flex;justify-content:space-between;gap:14px;padding:10px 2px;border-bottom:1px solid var(--garis)}
+dt{color:var(--muted);font-size:13px}dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.cat{margin:16px 0 0;font-size:11.5px;color:var(--muted)}
+.mm{padding:34px 22px;text-align:center;color:var(--muted)}
+</style></head><body>
+<div class="k"><div class="h"><b>SAGU</b><small>Verifikasi Kartu Identitas</small></div><div class="b" id="isi"><div class="mm">Memeriksa kartu…</div></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="assets/js/cache.js"></script><script src="assets/js/firebase-config.js"></script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function tampil(h){$('isi').innerHTML=h}
+function gagal(msg){tampil('<div class="mm"><div class="st no">Tidak dapat diverifikasi</div><p>'+esc(msg)+'</p></div>')}
+function kedaluwarsa(t){const m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(String(t||'').trim());if(!m)return false;return new Date(+m[3],+m[2]-1,+m[1],23,59,59)<new Date()}
+async function jalan(){
+ const id=new URLSearchParams(location.search).get('id')||'';
+ if(!/^[A-Za-z0-9-]{4,40}$/.test(id))return gagal('Kode kartu tidak valid atau tidak ada pada QR.');
+ if(typeof fs==='undefined')return gagal('Layanan data belum siap. Coba muat ulang.');
+ let d;
+ try{const s=await fs.collection('kartu_publik').doc(id).get();if(!s.exists)return tampil('<div class="mm"><div class="st no">Kartu tidak ditemukan</div><p>Kode <b>'+esc(id)+'</b> tidak terdaftar. Kartu mungkin palsu atau belum didaftarkan.</p></div>');d=s.data()||{}}
+ catch(e){console.error(e);return gagal('Data tidak dapat dibaca. Pastikan koneksi internet aktif.')}
+ const kd=kedaluwarsa(d.berlaku);
+ const st=d.aktif===false?['no','Tidak aktif']:kd?['kd','Kedaluwarsa']:['ok','Kartu valid'];
+ const jenis=d.jenis==='guru'?'Guru':d.jenis==='siswa'?'Siswa':'Warga sekolah';
+ const baris=[[d.jenis==='siswa'?'Kelas':'Jabatan / Mapel',(d.jenis==='siswa'?String(d.info||'').replace(/^Kelas\s+/i,''):d.info)],['Sekolah',d.sekolah],['ID CAS',id],['Berlaku s.d.',d.berlaku]].filter(r=>r[1]);
+ tampil('<div class="st '+st[0]+'">'+st[1]+'</div><div class="av">'+esc((d.nama||'?').trim().charAt(0).toUpperCase())+'</div><h1>'+esc(d.nama)+'</h1><div class="jenis">'+jenis+'</div><dl>'+baris.map(r=>'<div><dt>'+esc(r[0])+'</dt><dd>'+esc(r[1])+'</dd></div>').join('')+'</dl><p class="cat">Data diperbarui saat kartu dicetak atau disinkronkan oleh Admin Sekolah.</p>');
+}
+jalan();
+})();
+</script></body></html>

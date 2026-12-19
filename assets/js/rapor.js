@@ -29,13 +29,13 @@ function ttdKepala(tempat,tgl){const sk=SEKOLAH,t=fotoUrl(sk.ttd),st=fotoUrl(sk.
 
 /* ---------- Susun rapor dari data nilai & presensi seluruh guru ---------- */
 async function susunRapor(kl){
- const [sis,nil0,cat0,mi]=await Promise.all([siswaKelas(kl),DB.list('nilai',{kelas:kl}),DB.list('catatan',{kelas:kl}),infoMapel()]);
+ const [sis,nil0,cat0,mi,rem0]=await Promise.all([siswaKelas(kl),DB.list('nilai',{kelas:kl}),DB.list('catatan',{kelas:kl}),infoMapel(),DB.list('remedial',{kelas:kl})]);
  const nil=nil0.filter(n=>n.kelas==kl),cat=cat0.filter(c=>c.kelas==kl),pr=await presensiEfektif(p=>p.kelas==kl);
  const mapel=[...new Set(nil.map(n=>n.mapel))].sort(),ta=TA(),sem=SEM();
- const ada={};(await fs.collection('rapor').where('kelas','==',kl).get()).docs.forEach(d=>{const x=d.data();if(x.ta==ta&&x.sem==sem)ada[d.id]=x});
+ const ada={};(await Memo.ambilTTL(`rapor:kelas:${kl}:${ta}:${sem}`,30e3,async()=>(await fs.collection('rapor').where('kelas','==',kl).get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['rapor']})).forEach(x=>{if(x.ta==ta&&x.sem==sem)ada[x.id]=x});
  const b=fs.batch();let n=0,lewat=0;
  sis.forEach(s=>{const id=raporId(s.nis,ta,sem),lama=ada[id];if(lama&&lama.status=='terbit'){lewat++;return}
-  const rows=mapel.map(m=>{const c=cfg(mi,m,kl),f=akhir(nil.filter(x=>x.mapel==m&&samaSiswa(x,s)),c);return{mapel:m,nilai:f==null?null:Math.round(f*10)/10,predikat:f==null?'-':pred(f,c.kktp),kktp:c.kktp}});
+  const rows=mapel.map(m=>{const c=cfg(mi,m,kl),asli=nil.filter(x=>x.mapel==m&&samaSiswa(x,s)),efektif=terapkanRemedialNilai(asli,s,rem0,c.kktp,m).rows,f=akhir(efektif,c);return{mapel:m,nilai:f==null?null:Math.round(f*10)/10,predikat:f==null?'-':pred(f,c.kktp),kktp:c.kktp}});
   const me=pr.filter(p=>samaSiswa(p,s)),c=t=>me.filter(p=>p.status==t).length;
   b.set(fs.collection('rapor').doc(id),{nis:String(s.nis),nama:s.nama,kelas:kl,jk:s.jk||'',ta,sem,status:'draf',nilai:rows,
    hadir:{H:c('Hadir'),I:c('Izin'),S:c('Sakit'),A:c('Alpa'),total:me.length},

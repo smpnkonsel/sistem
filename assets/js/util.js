@@ -57,6 +57,17 @@ const urutJenis=j=>{const i=['Formatif','Sumatif','STS','SAS','Praktik','Ujian']
 // Nilai akhir berbobot; kelompok yang belum ada nilainya diabaikan. c = hasil cfg().
 function akhir(rows,c){const w={Formatif:+(c?.bf??30),Sumatif:+(c?.bs??30),Ujian:+(c?.bu??40)};let s=0,t=0;
  BL.forEach(g=>{const a=rows.filter(r=>(GRUP[r.jenis]||r.jenis)==g).map(r=>r.nilai);if(a.length){s+=avg(a)*w[g];t+=w[g]}});return t?s/t:null}
+/* Satu aturan remedial untuk Nilai Akhir dan Rapor: nilai asli tidak ditimpa;
+   remedial selesai mengganti UH pada BAB yang sama hanya bila lebih tinggi, maksimal KKTP. */
+function terapkanRemedialNilai(rows,s,rem,kktp,mapel){
+ let out=rows,info=[];const nis=String(s&&s.nis||''),sidS=String(s&&s.id||'');
+ const mine=(rem||[]).filter(r=>r.status==='Selesai'&&r.mapel===mapel&&((nis&&String(r.nis||'')===nis)||(sidS&&String(r.siswaId||'')===sidS)));
+ for(const r of mine){const m=String(r.bab||'').match(/\d+/),bab=m?Number(m[0]):null,v=r.nilai==null||r.nilai===''?NaN:Number(r.nilai);if(bab==null||!Number.isFinite(v))continue;
+  const i=out.findIndex(n=>n.jenis==='Sumatif'&&(n.tp||'')==='UH '+bab);if(i<0)continue;const asli=Number(out[i].nilai),baru=Math.min(Number(kktp)||75,v);
+  if(Number.isFinite(asli)&&baru>asli){if(out===rows)out=rows.slice();out[i]={...out[i],nilai:baru};info.push(`BAB ${bab}: ${asli}→${baru}`)}
+ }
+ return{rows:out,info};
+}
 // Hari libur dari Kalender Akademik (jenis "Libur", boleh rentang tanggal) + hari Minggu.
 async function hariLibur(){const L=(await DB.list('kalender')).filter(k=>k.jenis=='Libur');
  return t=>{const k=L.find(x=>t>=x.tanggal&&t<=(x.sampai||x.tanggal));return k?(k.ket||'Libur'):new Date(t+'T00:00:00').getDay()==0?'Hari Minggu':null}}
@@ -76,9 +87,9 @@ function ratakanPresensi(list){
  return hasil}
 // kelas (opsional): admin membaca presensi satu kelas saja, bukan seluruh sekolah.
 async function presensiEfektif(f,kelas){const lb=await hariLibur();return ratakanPresensi(await DB.list('presensi',{kelas})).filter(p=>!lb(p.tanggal)&&f(p))}
-async function simpanBanyak(c,items){const b=fs.batch();
- items.forEach(x=>{DB.chk(c,x.d);b.set(fs.collection(c).doc(x.id),{...x.d,guruId:ME.uid,guru:ME.nama,ta:TA(),sem:SEM(),dibuat:Date.now()},{merge:true})});
- await b.commit();DB.log('menyimpan',c)}
+async function simpanBanyak(c,items){const b=fs.batch(),waktu=Date.now(),dok=items.map(x=>({id:x.id,...x.d,guruId:ME.uid,guru:ME.nama,ta:TA(),sem:SEM(),dibuat:waktu,diperbarui:waktu}));
+ items.forEach((x,i)=>{DB.chk(c,x.d);const{ id,...data }=dok[i];b.set(fs.collection(c).doc(id),data,{merge:true})});
+ await b.commit();DB.log('menyimpan',c);return dok}
 // Kunci input dari Pengaturan Aplikasi (mis. saat rapor sedang dikerjakan).
 const dikunci=k=>CTL(k,false)===true||CTL(k,false)==='true';
 const kunciInfo=(nm)=>`<div class="card bahaya">Input ${nm} sedang dikunci oleh admin sekolah (Pengaturan Aplikasi). Hubungi admin bila perlu mengubah data.</div>`;

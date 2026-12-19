@@ -125,25 +125,7 @@ const lapisModal = isi => {
 };
 
 /* mengembalikan Promise<boolean>: true bila "Ya", false bila Batal / Esc / klik latar */
-const konfirmasi = (pesan, { judul = 'Konfirmasi', ya = 'Ya', batal = 'Batal', bahaya = false } = {}) =>
-  new Promise(res => {
-    const o = lapisModal(
-      `<h3 style="margin:0 0 8px">${esc(judul)}</h3>
-       <p style="margin:0 0 18px;white-space:pre-line;line-height:1.5">${esc(pesan)}</p>
-       <div style="display:flex;gap:8px;justify-content:flex-end">
-         <button class=btn2 data-k=0>${esc(batal)}</button>
-         <button class="${bahaya ? 'btn2 bahaya' : 'btn'}" data-k=1>${esc(ya)}</button>
-       </div>`);
-    const tutup = v => { document.removeEventListener('keydown', kb); o.remove(); res(v); };
-    const kb = e => { if (e.key === 'Escape') tutup(false); };
-    o.onclick = e => {
-      if (e.target === o) return tutup(false);
-      const k = e.target.closest('[data-k]');
-      if (k) tutup(k.dataset.k === '1');
-    };
-    document.addEventListener('keydown', kb);
-    o.querySelector('[data-k="1"]').focus();
-  });
+const konfirmasi = (pesan, opsi = {}) => window.SAGUUI ? window.SAGUUI.confirm(pesan, {judul:opsi.judul,ok:opsi.ya,batal:opsi.batal,bahaya:opsi.bahaya}) : Promise.resolve(false);
 
 /* daftar penerima untuk Kirim WA (dipakai bila surat lebih dari satu) */
 const pilihWA = (daftar, kirim) => {
@@ -629,7 +611,7 @@ const AdmKomunikasi = {
 
     Q('m1').onclick = () => AdmKomunikasi.surat(false, 'ortu');
     Q('m2').onclick = () => AdmKomunikasi.surat(false, 'siswa');
-    Q('ba').onclick = () => { location.href = 'arsip.html?mode=' + mode; };
+    Q('ba').onclick = () => { window.SAGURouter?.go(new URL('arsip.html?mode=' + mode, location.href).href); };
 
     const pil = new Set();
     const jenis = () => SET[Q('js').value];

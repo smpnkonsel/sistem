@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Profil Saya</title>
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/tema.css">
+<style>
+.pr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.pr-card{padding:22px 24px 26px;border-radius:24px;background:var(--nm-card);box-shadow:var(--nm-shadow-out,9px 9px 20px rgba(163,177,198,.45),-9px -9px 20px rgba(255,255,255,.7))}
+.pr-title{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:16px;font-weight:700}
+.pr-title::before{content:"";width:10px;height:10px;border-radius:50%;background:#7c4dff;flex:none}
+.pr-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.pr-ava{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;color:#7c4dff;background:var(--nm-card);box-shadow:var(--nm-shadow-out,6px 6px 14px rgba(163,177,198,.45),-6px -6px 14px rgba(255,255,255,.7))}
+.pr-ava{overflow:hidden}
+.pr-ava img{width:100%;height:100%;object-fit:cover}
+.pr-head b{display:block;font-size:18px}
+.pr-head small{color:var(--nm-muted);font-size:14px}
+.pr-form{display:grid;gap:14px}
+.pr-form label{display:grid;gap:6px;font-size:13px;font-weight:700}
+.pr-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pr-form input,.pr-form select{width:100%;box-sizing:border-box;padding:11px 14px;border:0;border-radius:14px;background:var(--nm-card);color:var(--nm-text);font:inherit;font-size:14px;font-weight:600;box-shadow:var(--nm-shadow-in,inset 4px 4px 9px rgba(163,177,198,.45),inset -4px -4px 9px rgba(255,255,255,.7))}
+.pr-form input::placeholder{color:var(--nm-muted);font-weight:500}
+.pr-form input:focus,.pr-form select:focus{outline:2px solid #7c4dff;outline-offset:1px}
+.pr-form input[readonly],.pr-form select:disabled{opacity:.75;cursor:not-allowed}
+.pr-lock input{opacity:.75;cursor:default}
+.pr-note{margin:0;font-size:13px;color:var(--nm-muted)}
+.pr-warn{margin:0 0 16px;padding:12px 14px;border-radius:14px;font-size:14px;box-shadow:var(--nm-shadow-in,inset 4px 4px 9px rgba(163,177,198,.45),inset -4px -4px 9px rgba(255,255,255,.7))}
+.pr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#status-koreksi-siswa{font-size:13px;color:var(--nm-muted)}
+@media(max-width:900px){.pr-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.pr-card{padding:16px}.pr-two{grid-template-columns:1fr}}
+</style>
+</head><body><main id="main"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../assets/js/cache.js"></script>
+<script src="../../assets/js/firebase-config.js"></script>
+<script src="../../assets/js/tema.js"></script>
+<script src="../../assets/js/auth.js"></script>
+<script src="../../assets/js/helper.js"></script>
+<script src="../../assets/js/siswa-umum.js"></script>
+<script src="../../assets/js/util.js"></script>
+<script src="../../assets/js/sidebar.js"></script>
+<script src="../../assets/js/bantuan.js"></script>
+<script>
+Boot(async()=>{
+ if(ME.role!=='siswa')throw Error('Halaman ini khusus siswa.');
+ if(!window.SiswaUmum)throw Error('SiswaUmum belum dimuat. Periksa tag script siswa-umum.js.');
+ const main=Q('main'),izin=!(AKTIF.ctl&&AKTIF.ctl.izinKoreksiSendiri===false);
+ main.innerHTML='<h1>Profil Saya</h1><p>Memuat profil...</p>';
+ let s={},gagal=false;
+ try{const q=await fs.collection('siswa').doc(String(ME.nis)).get();if(q.exists)s=q.data()||{};else gagal=true}
+ catch(e){gagal=true;console.warn(e.message)}
+ const agama=['','Islam','Kristen','Katolik','Hindu','Buddha','Konghucu'];
+ const ro=izin?'':'readonly',dis=izin?'':'disabled';
+ const nama=s.nama||ME.nama||'',kelas=s.kelas||ME.kelas||'-';
+ main.innerHTML=`<h1>Profil Saya</h1>
+ <div class="pr-grid">
+  <section class="pr-card">
+   <h2 class="pr-title">Data akun</h2>
+   ${!izin?'<p class="pr-warn">Pengubahan data diri sedang dinonaktifkan oleh admin sekolah.</p>':''}
+   ${gagal?'<p class="pr-warn">Data siswa belum dapat dimuat. Silakan coba kembali atau hubungi admin.</p>':''}
+   <div class="pr-head"><div class="pr-ava" id="pr-ava">${esc((nama.trim().charAt(0)||'?').toUpperCase())}</div><div><b>${esc(nama)}</b><small>Siswa · Kelas ${esc(kelas)}</small></div></div>
+   <form id="profil-siswa" class="pr-form">
+    <div class="pr-two pr-lock">
+     <label>NIS/NISN<input value="${esc(ME.nis)}" readonly></label>
+     <label>Kelas<input value="${esc(kelas)}" readonly></label>
+    </div>
+    <label class="pr-lock">No. KK<input value="${esc(s.nokk||'-')}" readonly></label>
+    <div class="pr-actions"><button class="btn2" id="ajukan-koreksi" type="button">Ajukan koreksi</button><div id="status-koreksi-siswa"></div></div>
+    <label>Nama lengkap<input name="nama" value="${esc(nama)}" ${ro} required></label>
+    <div class="pr-two">
+     <label>Jenis kelamin<select name="jk" ${dis}><option value="L" ${s.jk==='L'?'selected':''}>Laki-laki</option><option value="P" ${s.jk==='P'?'selected':''}>Perempuan</option></select></label>
+     <label>Agama<select name="agama" ${dis}>${agama.map(v=>`<option value="${v}" ${String(s.agama||'')===v?'selected':''}>${v||'Pilih agama'}</option>`).join('')}</select></label>
+    </div>
+    <label>No. HP<input name="hp" value="${esc(s.hp||ME.hp||'')}" inputmode="tel" ${ro}></label>
+    <label>Tautan foto profil (Google Drive)<input name="foto" value="${esc(ME.foto||'')}" placeholder="https://drive.google.com/file/d/.../view" ${ro}></label>
+    <p class="pr-note">Cara: unggah foto ke Google Drive → Bagikan → Siapa saja yang memiliki link → Salin link.</p>
+    <div class="pr-actions"><button class="btn" id="simpan-profil" type="submit" ${dis}>Simpan biodata</button></div>
+   </form>
+  </section>
+  <section class="pr-card">
+   <h2 class="pr-title">Ganti kata sandi</h2>
+   <form id="pr-form" class="pr-form">
+    <label>Kata sandi lama<input id="lama" type="password" autocomplete="current-password" required></label>
+    <label>Kata sandi baru (min. 8)<input id="baru" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Ulangi kata sandi baru<input id="ulang" type="password" autocomplete="new-password" minlength="8" required></label>
+    <div class="pr-actions"><button class="btn" id="pr-simpan" type="submit">Ganti kata sandi</button></div>
+   </form>
+  </section>
+ </div>`;
+ Q('ajukan-koreksi').onclick=()=>SiswaUmum.bukaFormKoreksi(ME,ME.nis,s);
+ SiswaUmum.tampilkanStatusKoreksi(Q('status-koreksi-siswa'),ME,null);
+ const tampilFoto=u=>{
+  const m=String(u||'').match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/),id=m&&(m[1]||m[2]);
+  const src=id?`https://drive.google.com/thumbnail?id=${id}&sz=w300`:(/^https:/.test(String(u||''))?u:'');
+  if(!src)return;
+  const im=new Image();im.alt='';im.onload=()=>{const el=Q('pr-ava');el.textContent='';el.appendChild(im)};im.src=src;
+ };
+ tampilFoto(ME.foto);
+ Q('profil-siswa').onsubmit=async e=>{e.preventDefault();if(!izin)return;const bt=Q('simpan-profil');bt.disabled=true;
+  try{const v=Object.fromEntries(new FormData(e.target));if(v.foto&&!fotoUrl(v.foto))throw Error('Tautan foto harus berupa alamat https.');
+   await SiswaUmum.sinkronProfil(ME,ME.nis,v);ME.nama=v.nama;ME.jk=v.jk;ME.hp=v.hp;ME.foto=v.foto;
+   tampilFoto(v.foto);toast('Biodata tersimpan. Perubahan pada catatan terkait akan diproses admin.');
+  }catch(x){toast('Gagal menyimpan: '+x.message,false)}bt.disabled=false};
+ Q('pr-form').onsubmit=async e=>{
+  e.preventDefault();const lama=Q('lama').value,baru=Q('baru').value;
+  if(baru!==Q('ulang').value)return toast('Ulangan kata sandi baru tidak sama.',false);
+  if(baru===lama)return toast('Kata sandi baru harus berbeda dari yang lama.',false);
+  const user=firebase.auth().currentUser;Q('pr-simpan').disabled=true;
+  try{await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,lama));await user.updatePassword(baru);Q('pr-form').reset();toast('Kata sandi berhasil diganti.')}
+  catch(err){const salah=['auth/wrong-password','auth/invalid-credential','auth/invalid-login-credentials'].includes(err.code);toast(salah?'Kata sandi lama salah.':err.code==='auth/too-many-requests'?'Terlalu banyak percobaan. Coba lagi nanti.':'Gagal mengganti kata sandi: '+err.message,false)}
+  Q('pr-simpan').disabled=false;
+ };
+});
+</script>
+</body></html>

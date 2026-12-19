@@ -1,12 +1,13 @@
 {
- "name": "uji-aplikasi-sekolah",
- "private": true,
- "description": "Uji otomatis (Firestore tiruan + jsdom): galat halaman, navigasi menu, cache, CRUD",
- "scripts": {
-  "test": "node run.js .. pages && node run.js .. spa && node run.js .. unit && node run.js .. ui && node run.js .. cap && node run.js .. periode && node run.js .. sinkron && node run.js .. depan && node run.js .. jurnal && node run.js .. hemat",
-  "test:cepat": "node run.js .. unit && node run.js .. ui"
- },
- "devDependencies": {
-  "jsdom": "^24.1.3"
- }
+  "name": "uji-aplikasi-sekolah",
+  "private": true,
+  "description": "Uji otomatis (Firestore tiruan + jsdom): galat halaman, navigasi menu, cache, CRUD",
+  "scripts": {
+    "test": "node firestore-rules-static.js && node guru-umum.js && node siswa-umum.js && node profil-sinkron.js && node antrian-profil.js && node ui-global.js && node spa-partial.js && node nilai-integrasi.js && node optimasi-firestore.js && node run.js .. pages && node run.js .. spa && node run.js .. unit && node run.js .. ui && node run.js .. cap && node run.js .. periode && node run.js .. sinkron && node run.js .. depan && node run.js .. jurnal && node run.js .. hemat && node koreksi-nis.js && node tahap6-menyeluruh.js && node migrasi-nis-runtime.js",
+    "test:cepat": "node firestore-rules-static.js && node guru-umum.js && node siswa-umum.js && node profil-sinkron.js && node antrian-profil.js && node ui-global.js && node run.js .. unit && node run.js .. ui && node koreksi-nis.js && node tahap6-menyeluruh.js && node migrasi-nis-runtime.js",
+    "test:stage6": "node firestore-rules-static.js && node guru-umum.js && node siswa-umum.js && node profil-sinkron.js && node antrian-profil.js && node ui-global.js && node spa-partial.js && node nilai-integrasi.js && node optimasi-firestore.js && node koreksi-nis.js && node tahap6-menyeluruh.js && node migrasi-nis-runtime.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
 }

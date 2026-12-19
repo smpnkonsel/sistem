@@ -1,0 +1,61 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ID Card Siswa</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/tema.css"><link rel="stylesheet" href="../css/id-card.css"><link rel="stylesheet" href="../css/id-card-siswa.css"></head><body><main id="main">
+<h1>ID Card Siswa</h1>
+
+<div class="card">
+ <h3>Cetak ID Card Siswa</h3>
+ <p class="ic-ket">Kartu 105 × 57 mm · PDF Legal (12 kartu per halaman) · data dari master siswa SAGU</p>
+
+ <div class="ic-grid">
+  <label for="idKelas">Filter kelas<select id="idKelas"><option value="">Semua kelas</option></select></label>
+  <label for="idCari">Cari nama / NIS<input id="idCari" placeholder="Ketik nama atau NIS"></label>
+  <label for="idBerlaku">Berlaku sampai<input id="idBerlaku" type="date" value="2027-07-31"></label>
+ </div>
+
+ <div class="alat ic-aksi">
+  <button class="btn" id="idPrev" data-print>Pratinjau PDF</button>
+  <button class="btn2" id="idAll" data-print>PDF semua siswa</button>
+  <button class="btn2" id="idClass" data-print>PDF kelas terpilih</button>
+  <span class="sp"></span>
+  <button class="btn2" id="idSync">Perbarui data QR</button>
+  <button class="btn2" id="idReload">Muat ulang data</button>
+ </div>
+
+ <small class="ic-status" id="idStatus">Menunggu data siswa…</small>
+ <small class="ic-status" id="qrMode"></small>
+</div>
+
+<div class="card" id="idPdfBox" style="display:none">
+ <h3>Pratinjau PDF <span class="id-count" id="idPrevInfo"></span></h3>
+ <p class="ic-ket">Menampilkan 12 kartu pertama (1 halaman) dari filter yang dipilih. Jika sudah sesuai, klik Unduh PDF untuk mencetak seluruh kartu.</p>
+ <iframe id="idFrame" title="Pratinjau PDF" class="id-frame"></iframe>
+ <div class="alat ic-aksi">
+  <button class="btn" id="idUnduh">Unduh PDF (semua sesuai filter)</button>
+  <button class="btn2" id="idTab">Buka di tab baru</button>
+  <button class="btn2" id="idTutup">Tutup pratinjau</button>
+ </div>
+</div>
+
+<div class="card">
+ <h3>Daftar siswa <span class="id-count" id="idJumlah">0 siswa</span></h3>
+ <div class="id-table-wrap"><table id="idTable"><thead><tr><th>Foto</th><th>Nama</th><th>NIS</th><th>Kelas</th><th>Aksi</th></tr></thead><tbody id="idRows"><tr><td colspan="5">Memuat…</td></tr></tbody></table></div>
+</div>
+
+<div class="card">
+ <h3>Pratinjau kartu</h3>
+ <div class="id-preview"><div class="id-card-preview">
+  <div class="id-prev-head"><div class="id-prev-brand">SAKTI<small>Sistem Akademik Terpadu dan Informatif</small></div><div class="id-prev-school"><b id="pvSchool"></b><small>Berprestasi • Berkarakter • Digital</small></div></div>
+  <div class="id-prev-body"><img class="id-prev-photo" id="pvPhoto" alt="Foto siswa">
+   <div class="id-prev-info"><div class="id-prev-name" id="pvName">NAMA SISWA</div><div class="id-prev-nis" id="pvNis">NIS : -</div>
+    <div class="id-prev-lines">Kelas : <b id="pvKelas">-</b><br>TTL : <b id="pvTtl">-</b><br>Jenis Kelamin : <b id="pvGender">-</b><br>Agama : <b id="pvAgama">-</b></div></div>
+   <div class="id-prev-qr"><img id="pvQr" alt="QR Code"><b id="pvCas">SAKTI-</b></div></div>
+  <div class="id-prev-foot"><span>Belajar Hari Ini, Untuk Masa Depan Nanti</span><span id="pvBerlaku">Berlaku s.d: 31-07-2027</span></div>
+ </div></div>
+</div>
+
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../../assets/js/cache.js"></script><script src="../../assets/js/firebase-config.js"></script><script src="../../assets/js/tema.js"></script><script src="../../assets/js/auth.js"></script><script src="../../assets/js/helper.js"></script><script src="../../assets/js/util.js"></script><script src="../../assets/js/sidebar.js"></script><script src="../../assets/js/bantuan.js"></script>
+<script src="../js/kartu-qr.js"></script>
+<script src="../js/id-card-siswa.js"></script></body></html>

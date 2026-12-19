@@ -1,0 +1,25 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Masuk Siswa SAKTI</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/tema.css"><link rel="stylesheet" href="assets/css/login.css">
+<style>
+/* tombol kembali ke halaman pilih peran */
+.kembali{--k:#c96a05;--kb:#fff0dc;display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;
+ margin:6px auto 14px;padding:9px 16px;border-radius:999px;font:600 .85rem 'Poppins',system-ui,sans-serif;
+ color:var(--k);background:var(--kb);text-decoration:none;box-shadow:0 4px 0 -1px rgba(240,138,28,.25);
+ transition:transform .2s,filter .2s}
+.kembali svg{width:16px;height:16px;flex:none}
+.kembali:hover,.kembali:focus-visible{transform:translateY(-2px);filter:brightness(.96)}
+.kembali:focus-visible{outline:3px solid var(--k);outline-offset:3px}
+@media (prefers-color-scheme:dark){.kembali{--k:#ffbe5c;--kb:#3a2810}}
+@media (prefers-reduced-motion:reduce){.kembali{transition:none}}
+</style></head><body class="lg-page"><main class="lg"><div class="lg-head"><span id="lg">🎓</span><h1 class="lg-title">Masuk Siswa</h1><p id="nm">SAKTI</p><p class="lg-sub">Gunakan NIS dan kata sandi dari admin sekolah</p></div><p id="muat" hidden></p><form class="card" id="f" style="display:grid;gap:14px"><label class="fld"><span class="sr">NIS</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><input id="nis" inputmode="numeric" autocomplete="username" required placeholder="Nomor Induk Siswa (NIS)"></label><label class="fld"><span class="sr">Kata sandi</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><input id="pw" type="password" autocomplete="current-password" required placeholder="Kata sandi"><button type="button" class="eye" id="eye" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="cr" d="M4 4l16 16"/></svg></button></label><p id="er" class="bahaya"></p><button class="btn" id="bt">Masuk</button></form>
+<a class="kembali" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Bukan siswa? Pilih peran lain</a>
+<p class="lg-foot">Jika belum memiliki akun atau lupa kata sandi, hubungi admin sekolah.</p></main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="assets/js/cache.js"></script><script src="assets/js/firebase-config.js"></script><script src="assets/js/tema.js"></script><script src="assets/js/auth.js"></script><script>
+(async()=>{try{await muatSekolah();document.getElementById('nm').textContent=SEKOLAH.nama||'SAKTI'}catch(_){}})();
+const f=document.getElementById('f'),b=document.getElementById('bt'),er=document.getElementById('er');
+f.addEventListener('submit',async e=>{e.preventDefault();er.textContent='';b.disabled=true;b.textContent='Memproses…';try{const nis=document.getElementById('nis').value.trim();if(!/^\d+$/.test(nis))throw Error('NIS harus diisi dengan angka yang benar.');await masuk(emailLoginSiswa(nis),document.getElementById('pw').value,false);const u=auth.currentUser;const m=await muatProfil(u.uid);if(m.role!=='siswa')throw Error('Akun ini bukan akun siswa.');location.href=ROOT+'dashboard-siswa.html'}catch(x){await auth.signOut().catch(()=>{});er.textContent=x.code==='auth/invalid-credential'||x.code==='auth/wrong-password'?'NIS atau kata sandi salah.':x.message||'Tidak dapat masuk.';b.disabled=false;b.textContent='Masuk'}});
+</script><script>
+/* tombol lihat/sembunyikan kata sandi (tidak mengubah alur login) */
+(function(){var b=document.getElementById('eye'),i=document.getElementById('pw');if(!b||!i)return;
+ b.addEventListener('click',function(){var t=i.type==='password';i.type=t?'text':'password';b.classList.toggle('on',t);
+  b.setAttribute('aria-label',t?'Sembunyikan kata sandi':'Tampilkan kata sandi');b.title=b.getAttribute('aria-label')});})();
+</script>
+</body></html>

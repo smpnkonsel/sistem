@@ -1,0 +1,46 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ID Card Guru</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/tema.css"><link rel="stylesheet" href="../css/id-card.css"></head><body><main id="main">
+<h1>ID Card Guru</h1>
+
+<div class="card">
+ <h3>Cetak ID Card Guru</h3>
+ <p class="ic-ket">Kartu 90 × 60 mm · PDF A4 (8 kartu per halaman) · <span id="adminAktif"></span></p>
+
+ <div class="ic-grid">
+  <label for="selGuru">Pilih guru<select id="selGuru"><option value="">Memuat data guru…</option></select></label>
+  <label for="validDate">Berlaku s.d.<input id="validDate" type="date" value="2027-12-31" min="2020-01-01" max="2099-12-31"><input id="validUntil" type="hidden" value="31-12-2027"></label>
+  <label for="unit">Unit kerja (jika data guru kosong)<input id="unit" value="SMPN 20 Konawe Selatan"></label>
+ </div>
+
+ <label class="ck" for="chkAktif"><input type="checkbox" id="chkAktif">Hanya guru yang akunnya sudah aktif</label>
+
+ <div class="alat ic-aksi">
+  <button class="btn" id="btnPng">Unduh kartu ini (PNG)</button>
+  <button class="btn" id="btnPdfOne">PDF guru terpilih</button>
+  <button class="btn2" id="btnPdfAll">PDF semua guru</button>
+  <span class="sp"></span>
+  <button class="btn2" id="btnSaveId">Simpan ID CAS baru</button>
+  <button class="btn2" id="btnSync">Perbarui data QR</button>
+  <button class="btn2" id="btnReload">Muat ulang data</button>
+ </div>
+
+ <small class="ic-status" id="status">Menghubungkan ke Firestore…</small>
+ <small class="ic-status" id="qrMode"></small>
+ <div class="ic-note" id="noteId" hidden></div>
+</div>
+
+<div class="card ic-pratinjau">
+ <h3>Pratinjau kartu</h3>
+ <canvas id="preview" width="1080" height="720"></canvas>
+</div>
+
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="../../assets/js/cache.js"></script><script src="../../assets/js/firebase-config.js"></script><script src="../../assets/js/tema.js"></script><script src="../../assets/js/auth.js"></script><script src="../../assets/js/helper.js"></script><script src="../../assets/js/util.js"></script><script src="../../assets/js/sidebar.js"></script><script src="../../assets/js/bantuan.js"></script>
+<script src="../js/kartu-qr.js"></script>
+<script src="../js/id-card-guru.js?v=20261219"></script>
+<script>(function(){var d=document.getElementById('validDate'),h=document.getElementById('validUntil');
+function sync(){var v=d.value;if(!v)return;var p=v.split('-');h.value=p[2]+'-'+p[1]+'-'+p[0];h.dispatchEvent(new Event('input'))}
+d.addEventListener('input',sync);d.addEventListener('change',sync);})()</script>
+<script>Boot(()=>{IdCardGuru.mulai()})</script></body></html>

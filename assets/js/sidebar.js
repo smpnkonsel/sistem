@@ -7,22 +7,25 @@
 ===================================================== */
 const A='ADMIN/',G='GURU/',OT='ORANGTUA/';
 const MENU={admin_sekolah:[['Dashboard',[['dashboard-admin.html','Dashboard Sekolah']]],
-['Data Master',[[A+'data-master/guru.html','Data Guru'],[A+'data-master/siswa.html','Data Siswa'],[A+'data-master/kelas.html','Data Kelas'],[A+'data-master/mapel.html','Data Mapel'],[A+'data-master/penugasan-terpadu.html','Penugasan Guru (Terpadu)'],[A+'data-master/penugasan-guru.html','Daftar Penugasan Mengajar']]],
+['Data Master',[[A+'data-master/guru.html','Data Guru'],[A+'data-master/siswa.html','Data Siswa'],[A+'data-master/akun-siswa.html','Akun Siswa (NIS)'],[A+'data-master/kelas.html','Data Kelas'],[A+'data-master/mapel.html','Data Mapel'],[A+'data-master/penugasan-terpadu.html','Penugasan Guru (Terpadu)'],[A+'data-master/penugasan-guru.html','Daftar Penugasan Mengajar'],[A+'data-master/id-card-siswa.html','ID CARD SISWA'],[A+'data-master/id-card-guru.html','ID CARD GURU']]],
 ['Akademik',[[A+'akademik/susun-jadwal.html','Menyusun Jadwal pembelajaran'],[A+'akademik/piket.html','Menyusun Jadwal Piket'],[A+'akademik/jadwal.html','Jadwal Pelajaran'],[A+'akademik/kalender.html','Kalender Akademik'],[A+'akademik/rapor.html','Rapor (Penerbitan)']]],
-['Monitoring',[[A+'monitoring/monitoring-nilai.html','Monitoring Nilai'],[A+'monitoring/monitoring-jurnal.html','Monitoring Jurnal'],[A+'monitoring/monitoring-rchk.html','Monitoring RCHK']]],
-['Laporan',[[A+'laporan/leger-nilai.html','Leger Nilai'],[A+'laporan/rekap-presensi.html','Rekap Presensi'],[A+'laporan/laporan-siswa.html','Laporan Siswa'],[A+'laporan/grafik.html','Grafik Sekolah']]],
+['Monitoring',[[A+'monitoring/monitoring-nilai.html','Monitoring Nilai'],[A+'monitoring/monitoring-jurnal.html','Monitoring Jurnal'],[A+'monitoring/monitoring-rchk.html','Monitoring RCHK'],[A+'monitoring/monitoring-guru.html','Monitoring Guru']]],
+['Laporan',[[A+'laporan/analitik.html','Dashboard Analitik'],[A+'laporan/leger-nilai.html','Leger Nilai'],[A+'laporan/rekap-presensi.html','Rekap Presensi'],[A+'laporan/laporan-siswa.html','Laporan Siswa'],[A+'laporan/grafik.html','Grafik Sekolah']]],
 ['Komunikasi',[[A+'komunikasi/notifikasi.html','Notifikasi'],[A+'komunikasi/surat.html','Surat'],[A+'komunikasi/arsip.html','Arsip']]],
-['Pengaturan',[[A+'pengaturan/profil-saya.html','Profil Saya'],[A+'pengaturan/profil-sekolah.html','Profil Sekolah'],[A+'pengaturan/akun-guru.html','Akun Guru'],[A+'pengaturan/akun-orang-tua.html','Akun Orang Tua'],[A+'pengaturan/aplikasi.html','Pengaturan Aplikasi'],[A+'pengaturan/pemeliharaan.html','Pemeliharaan Data']]]],
+['Pengaturan',[[A+'pengaturan/profil-saya.html','Profil Saya'],[A+'pengaturan/profil-sekolah.html','Profil Sekolah'],[A+'pengaturan/akun-guru.html','Akun Guru'],[A+'pengaturan/akun-orang-tua.html','Akun Orang Tua'],[A+'pengaturan/permintaan-koreksi.html','Permintaan Koreksi'],[A+'pengaturan/aplikasi.html','Pengaturan Aplikasi'],[A+'pengaturan/pemeliharaan.html','Pemeliharaan Data']]]],
 guru:[['Dashboard',[['dashboard-guru.html','Dashboard Guru']]],
 ['Pembelajaran',[[G+'pembelajaran/kelas.html','Kelas yang Diampu'],[G+'pembelajaran/mapel.html','Mata Pelajaran'],[G+'pembelajaran/materi.html','Materi'],[G+'pembelajaran/tujuan.html','Tujuan Pembelajaran'],[G+'pembelajaran/jurnal.html','Jurnal'],[G+'pembelajaran/evaluasi.html','Evaluasi Ketercapaian TP']]],
 ['Presensi',[[G+'presensi/input.html','Input Presensi'],[G+'presensi/rekap.html','Rekap Presensi'],[G+'presensi/riwayat.html','Riwayat Presensi']]],
+['Ujian & Bank Soal',[[G+'ujian/bank-soal.html','Bank Soal'],[G+'ujian/buat-ujian.html','Buat Ujian'],[G+'ujian/daftar-ujian.html','Daftar Ujian']]],
+['Penugasan Online',[[G+'tugas/buat-tugas.html','Buat Tugas'],[G+'tugas/daftar-tugas.html','Daftar Tugas']]],
 ['Penilaian',[[G+'penilaian/input-nilai.html','Input Nilai'],[G+'penilaian/rekap-nilai.html','Rekap Nilai'],[G+'penilaian/nilai-akhir.html','Nilai Akhir'],[G+'penilaian/ketuntasan.html','Ketuntasan']]],
 ['Pembinaan',[[G+'pembinaan/pelanggaran.html','Pelanggaran'],[G+'pembinaan/sikap.html','Catatan Sikap'],[G+'pembinaan/remedial.html','Remedial'],[G+'pembinaan/pengayaan.html','Pengayaan']]],
 ['Komunikasi',[[G+'komunikasi/notifikasi.html','Notifikasi Orang Tua']]],
 ['Laporan',[[G+'laporan/leger.html','Leger Nilai'],[G+'laporan/rekap-presensi.html','Rekap Presensi'],[G+'laporan/laporan-siswa.html','Laporan Siswa'],[G+'laporan/grafik.html','Grafik']]],
 ['Pengaturan',[[G+'pengaturan/profil.html','Profil Saya']]]],
+siswa:[['Dashboard',[['dashboard-siswa.html','Dashboard Siswa']]],['Pembelajaran', [['SISWA/pembelajaran/materi.html','Materi Belajar']]],['Aktivitas', [['SISWA/tugas/daftar.html','Tugas'],['SISWA/ujian/daftar.html','Ujian']]],['Akademik', [['SISWA/nilai/nilai-saya.html','Nilai Saya'],['SISWA/akademik/rapor.html','Rapor Digital'],['SISWA/perkembangan/dashboard.html','Perkembangan']]],['Profil', [['SISWA/profil/profil.html','Profil Saya']]]],
 wali_murid:[['Dashboard',[['dashboard-orangtua.html','Beranda Orang Tua']]],
-['Anak Saya',[[OT+'anak-saya/profil-anak.html','Profil Anak'],[OT+'anak-saya/kehadiran.html','Kehadiran'],[OT+'anak-saya/pelanggaran.html','Pelanggaran'],[OT+'anak-saya/jadwal.html','Jadwal & Informasi']]],
+['Anak Saya',[[OT+'anak-saya/profil-anak.html','Profil Anak'],[OT+'anak-saya/kehadiran.html','Kehadiran'],[OT+'anak-saya/pelanggaran.html','Pelanggaran'],[OT+'anak-saya/jadwal.html','Jadwal & Informasi'],[OT+'akademik/rapor.html','Rapor Digital Anak']]],
 ['Pengaturan',[[OT+'pengaturan/profil.html','Profil Saya']]]]};
 // Menu khusus penugasan (muncul otomatis, disisipkan sebelum "Laporan").
 const MENU_WALI_KELAS=['Wali Kelas',[[G+'walikelas/dashboard.html','Dashboard Kelas'],[G+'walikelas/siswa.html','Data Siswa & Orang Tua'],[G+'walikelas/presensi.html','Rekap Kehadiran Kelas'],[G+'walikelas/nilai.html','Rekap Nilai Semua Mapel'],[G+'walikelas/catatan.html','Catatan Perkembangan'],[G+'walikelas/rchk.html','Kemajuan RCHK Kelas'],[G+'walikelas/rapor.html','Pengolahan & Cetak Rapor'],[G+'walikelas/laporan-siswa.html','Laporan Siswa']]];
@@ -42,7 +45,7 @@ function isiHeaderSidebar(){
 // Foto profil + nama akun yang login.
 function isiProfilSidebar(){
  const p=document.getElementById('prof');if(!p)return;
- const adm=ADM(),peran=adm?'Admin Sekolah':ME.role=='wali_murid'?'Orang Tua Siswa':['Guru',ME.waliKelas.length?'Wali Kelas '+ME.waliKelas.join(', '):'',ME.binaan.length?'Wali Siswa':''].filter(Boolean).join(' · ');
+ const adm=ADM(),peran=adm?'Admin Sekolah':ME.role=='wali_murid'?'Orang Tua Siswa':ME.role=='siswa'?'Siswa':['Guru',ME.waliKelas.length?'Wali Kelas '+ME.waliKelas.join(', '):'',ME.binaan.length?'Wali Siswa':''].filter(Boolean).join(' · ');
  p.innerHTML=`${avatar(ME.foto,ME.nama,'ava-xl')}<b class=pn>${esc(ME.nama)}</b><small>${esc(peran)}</small>`}
 
 // Muat sidebar.css (file terpisah, ubah tampilan sidebar di sana).
@@ -109,7 +112,7 @@ function buildSidebar(){
  if(document.getElementById('side')){tandaiMenuAktif();return}   // sidebar sudah ada: jangan dibangun ulang
  const cur=location.pathname,on=f=>cur.endsWith(f)?'on':'';
  const s=document.createElement('aside');s.id='side';
- const profHref=ROOT+(ADM()?A+'pengaturan/profil-saya.html':ME.role=='wali_murid'?OT+'pengaturan/profil.html':G+'pengaturan/profil.html');
+ const profHref=ROOT+(ADM()?A+'pengaturan/profil-saya.html':ME.role=='wali_murid'?OT+'pengaturan/profil.html':ME.role=='siswa'?'SISWA/profil/profil.html':G+'pengaturan/profil.html');
  pasangGayaProfil();
  s.innerHTML=`<div class=side-scroll><a class=prof id=prof href="${profHref}" title="Ubah profil &amp; foto"></a><div class=prof-sep></div>`+menuUntuk().map(([n,l])=>n=='Dashboard'?`<a href="${ROOT}${l[0][0]}" class="${on(l[0][0])}" style="padding-left:10px">${l[0][1]}</a>`:
   `<details${l.some(x=>on(x[0]))?' open':''}><summary>${n}</summary>${l.map(([f,t])=>`<a href="${ROOT}${f}" class="${on(f)}">${esc(t)}</a>`).join('')}</details>`).join('')+'</div><div class=foot><a href="#" id="aboutApp" role="button">Tentang Aplikasi</a><a href="#" id="out">Keluar</a></div>';
@@ -128,7 +131,7 @@ function buildSidebar(){
  isiHeaderSidebar();isiProfilSidebar();
  const q=id=>document.getElementById(id);
  q('ta').value=TA();q('sem').value=SEM();
- q('ta').onchange=()=>{LS.set('taPilih',q('ta').value);location.reload()};q('sem').onchange=()=>{LS.set('semPilih',q('sem').value);location.reload()};
+ q('ta').onchange=()=>{LS.set('taPilih',q('ta').value);(window.SAGURouter?.refresh()||location.reload())};q('sem').onchange=()=>{LS.set('semPilih',q('sem').value);(window.SAGURouter?.refresh()||location.reload())};
  q('th').onclick=balikMode;
  q('bt').onclick=()=>bukaBantuan();
  q('menu').onclick=()=>s.classList.toggle('open');
@@ -136,132 +139,162 @@ function buildSidebar(){
  buatModalTentang()}
 
 /* =====================================================
-   NAVIGASI TANPA MUAT ULANG SIDEBAR
-   Klik menu -> ambil halaman -> ganti isi #main saja.
-   Klik menu yang sedang aktif -> isi #main dimuat ulang saja (sidebar tetap).
+   SAGU HYBRID SPA — LAYOUT PERSISTEN + PARTIAL RENDERING
+   Sidebar/topbar/Firebase/Auth tetap hidup. Hanya #main yang diganti.
+   Modul JS dimuat satu kali; inline Boot halaman dijalankan setiap kunjungan.
 ===================================================== */
-function tandaiMenuAktif(){
- const cur=location.pathname;
- document.querySelectorAll('#side .side-scroll a[href]').forEach(a=>{
-  if(a.id=='out'||a.id=='prof')return;
-  const on=new URL(a.href).pathname==cur;
-  a.classList.toggle('on',on);
-  if(on){const d=a.closest('details');if(d)d.open=true}})}
-
 let navId=0;
-// Path halaman yang sedang tampil. Dipakai untuk membedakan Back/Forward antarhalaman
-// dari perubahan #anchor di halaman yang sama (yang tidak perlu memuat ulang isi).
-let _pathAktif=location.pathname;
-// Daftar URL absolut skrip & stylesheet yang sudah dimuat. Dihitung SEKALI sebelum URL halaman berubah:
-// properti .src/.href elemen lama ikut berubah mengikuti history.pushState (path relatif dihitung ulang), sehingga
-// membandingkannya langsung membuat semua skrip bersama dimuat ulang pada navigasi pertama (galat "already declared").
+let _pathAktif=location.pathname+location.search;
 let _muat=null;
-function _daftarMuat(){if(_muat)return _muat;const awal=location.href;
+let _navController=null;
+function _daftarMuat(){
+ if(_muat)return _muat;
+ const awal=location.href;
  _muat={js:new Set(),css:new Set()};
  document.querySelectorAll('script[src]').forEach(x=>_muat.js.add(new URL(x.getAttribute('src'),awal).href));
- document.querySelectorAll('link[rel=stylesheet]').forEach(x=>_muat.css.add(new URL(x.getAttribute('href'),awal).href));
- return _muat}
-async function pindah(url,push=true){
- let main=document.getElementById('main');const id=++navId;const muat=_daftarMuat();
- main.style.opacity='.5';
- try{
-  const r=await fetch(url,{credentials:'same-origin',cache:'no-cache'});
-  if(!r.ok)throw new Error(r.status);
-  const doc=new DOMParser().parseFromString(await r.text(),'text/html');
-  const baru=doc.getElementById('main');
-  if(!baru)throw new Error('tanpa #main');
-  if(id!==navId){main.style.opacity='';return}   // klik lebih baru menang
-  if(push)history.pushState(null,'',url);        // URL berubah dulu agar path relatif benar
-  _pathAktif=location.pathname;
-
-  // judul halaman
-  document.title=(doc.title.split(' — ')[0])+' — '+NAMA_APP();
-
-  // CSS bagian (folder css tiap bagian): muat tautan stylesheet yang belum ada
-  for(const l of doc.head.querySelectorAll('link[rel=stylesheet]')){const abs=new URL(l.getAttribute('href'),new URL(url,location.href)).href;
-   if(muat.css.has(abs))continue;muat.css.add(abs);
-   await new Promise(ok=>{const n=document.createElement('link');n.rel='stylesheet';n.href=abs;n.onload=n.onerror=ok;document.head.appendChild(n)})}
-  // CSS khusus halaman (lewati bila sudah ada)
-  const adaCss=[...document.head.querySelectorAll('style')].map(s=>s.textContent);
-  doc.head.querySelectorAll('style').forEach(s=>{
-   if(!adaCss.includes(s.textContent)){const n=document.createElement('style');n.textContent=s.textContent;document.head.appendChild(n)}});
-
-  // Ganti elemen #main dengan yang baru supaya observer/handler halaman lama ikut lepas.
-  const lama=main;main=lama.cloneNode(false);main.removeAttribute('style');
-  lama.replaceWith(main);
-  // Buang sisa modal/overlay halaman sebelumnya yang menempel di <body>.
-  document.querySelectorAll('body > #md, body > .imp-lat, body > #imp-toast').forEach(e=>e.remove());
-  main.innerHTML=baru.innerHTML;
-  window.scrollTo(0,0);main.scrollTop=0;
-
-  // jalankan skrip berurutan
-  for(const s of doc.querySelectorAll('script')){
-   const src=s.getAttribute('src');
-   if(src){
-    const abs=new URL(src,url).href;
-    if(muat.js.has(abs))continue;muat.js.add(abs);   // skrip bersama jangan dimuat ulang
-    await new Promise(ok=>{const n=document.createElement('script');n.src=abs;n.onload=n.onerror=ok;document.body.appendChild(n)});
-   }else if(s.textContent.trim()){
-    const n=document.createElement('script');
-    n.textContent='{\n'+s.textContent+'\n}';   // blok: const/let tidak bentrok antarhalaman
-    document.body.appendChild(n);n.remove();
-   }}
-  tandaiMenuAktif();
- }catch(e){
-  console.error('pindah() gagal, kembali ke muat ulang penuh:',e);   // supaya penyebab terlihat di Console (F12)
-  location.href=url;                           // gagal? kembali ke cara lama
- }finally{const m=document.getElementById('main');if(m)m.style.opacity=''}}
-
-// =====================================================
-// NAVIGASI SPA
-// Sidebar dan link di dalam Dashboard sama-sama tanpa reload
-// =====================================================
-document.addEventListener('click', e => {
-  const a = e.target.closest('#side .side-scroll a[href], #main a[href]');
-  if (!a) return;
-
-  // Abaikan klik khusus browser
-  if (
-    e.button !== 0 ||
-    e.ctrlKey ||
-    e.metaKey ||
-    e.shiftKey ||
-    e.altKey
-  ) return;
-
-  // Abaikan link yang ditujukan ke tab/jendela lain
-  if (a.target && a.target !== '_self') return;
-
-  // Abaikan link download
-  if (a.hasAttribute('download')) return;
-
-  const u = new URL(a.href, location.href);
-
-  // Hanya navigasi dalam website yang sama
-  if (u.origin !== location.origin) return;
-
-  // Hanya halaman HTML
-  if (!u.pathname.endsWith('.html')) return;
-
-  // Anchor (#bagian) di halaman yang sama: biarkan browser menggulir
-  if (u.pathname === location.pathname && u.hash) return;
-
-  e.preventDefault();
-
-  // Tutup sidebar di HP jika yang diklik adalah menu sidebar
-  if (a.closest('#side')) {
-    const sd = document.getElementById('side');
-    if (sd) sd.classList.remove('open');
+ document.querySelectorAll('link[rel="stylesheet"]').forEach(x=>_muat.css.add(new URL(x.getAttribute('href'),awal).href));
+ return _muat;
+}
+function _urlAbsolutkan(root,base){
+ const attr=['href','src','action','poster'];
+ root.querySelectorAll(attr.map(a=>`[${a}]`).join(',')).forEach(el=>{
+  attr.forEach(a=>{
+   const v=el.getAttribute(a); if(!v)return;
+   const t=v.trim();
+   if(!t||t[0]==='#'||/^(?:data:|blob:|javascript:|mailto:|tel:|https?:|\/\/)/i.test(t))return;
+   try{el.setAttribute(a,new URL(t,base).href)}catch(_){ }
+  });
+ });
+ root.querySelectorAll('[srcset]').forEach(el=>{
+  const v=el.getAttribute('srcset'); if(!v)return;
+  el.setAttribute('srcset',v.split(',').map(part=>{
+   const bits=part.trim().split(/\s+/);try{bits[0]=new URL(bits[0],base).href}catch(_){}return bits.join(' ')
+  }).join(', '));
+ });
+}
+function _skeleton(main){
+ main.innerHTML=`<section class="sagu-page-loading" aria-live="polite"><div class="sagu-skel-title"></div><div class="sagu-skel-line"></div><div class="sagu-skel-card"></div><div class="sagu-skel-card"></div><span>Memuat bagian…</span></section>`;
+}
+async function _muatCSS(doc,url,muat,id){
+ for(const l of doc.head.querySelectorAll('link[rel="stylesheet"]')){
+  const abs=new URL(l.getAttribute('href'),url).href;
+  if(muat.css.has(abs))continue;
+  const n=document.createElement('link');n.rel='stylesheet';n.href=abs;
+  const selesai=new Promise(ok=>{n.onload=ok;n.onerror=ok});
+  document.head.appendChild(n);await selesai;muat.css.add(abs);
+  if(id!==navId)return;
+ }
+ const inline=[...doc.head.querySelectorAll('style')];
+ inline.forEach(st=>{
+  const key=st.textContent;
+  if(![...document.head.querySelectorAll('style[data-sagu-page-style]')].some(x=>x.dataset.saguPageStyle===String(hashText(key)))){
+   const n=document.createElement('style');n.dataset.saguPageStyle=String(hashText(key));n.textContent=key;document.head.appendChild(n)
   }
-
-  // Halaman sama (klik menu yang sedang aktif): muat ulang isi saja, tanpa menambah riwayat.
-  // Halaman berbeda: muat isi baru dan tambahkan ke riwayat.
-  pindah(u.href, u.pathname !== location.pathname);
+ });
+}
+function hashText(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+async function _muatScript(s,url,muat,id){
+ const tipe=(s.getAttribute('type')||'').trim().toLowerCase();
+ if(tipe&&!['module','text/javascript','application/javascript','application/ecmascript','text/ecmascript'].includes(tipe))return;
+ const src=s.getAttribute('src');
+ if(src){
+  const abs=new URL(src,url).href;
+  if(muat.js.has(abs))return;
+  await new Promise((resolve,reject)=>{
+   const n=document.createElement('script');
+   if(s.type)n.type=s.type;
+   n.src=abs;n.async=false;
+   n.onload=resolve;n.onerror=()=>reject(new Error('Gagal memuat skrip: '+abs));
+   document.body.appendChild(n);
+  });
+  muat.js.add(abs);
+ }else if(s.textContent.trim()){
+  // Blok inline terisolasi agar const/let antarhalaman tidak saling bentrok.
+  const n=document.createElement('script');
+  n.textContent='{\n'+s.textContent+'\n}';
+  document.body.appendChild(n);n.remove();
+ }
+ if(id!==navId)throw new Error('Navigasi telah digantikan oleh permintaan lain.');
+}
+async function pindah(url,push=true){
+ const target=new URL(url,location.href);
+ if(target.origin!==location.origin){location.href=target.href;return}
+ const id=++navId,muat=_daftarMuat(),asal=location.href,judulAsal=document.title;
+ if(_navController)_navController.abort();
+ _navController=new AbortController();
+ let main=document.getElementById('main');
+ if(!main){location.href=target.href;return}
+ main.setAttribute('aria-busy','true');main.classList.add('sagu-main-loading');
+ if(!main.childElementCount)_skeleton(main);
+ try{
+  const r=await fetch(target.href,{credentials:'same-origin',cache:'default',signal:_navController.signal});
+  if(!r.ok)throw new Error('Halaman tidak dapat dimuat (HTTP '+r.status+').');
+  const html=await r.text();
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const baru=doc.getElementById('main');
+  if(!baru)throw new Error('Struktur halaman tujuan tidak memiliki area #main.');
+  if(id!==navId)return;
+  if(push)history.pushState({sagu:true},'',target.href);
+  else if(location.href!==target.href)history.replaceState({sagu:true},'',target.href);
+  _pathAktif=location.pathname+location.search;
+  document.title=(doc.title.split(' — ')[0]||'SAGU')+' — '+NAMA_APP();
+  await _muatCSS(doc,target.href,muat,id);
+  if(id!==navId)return;
+  // Hapus hanya overlay milik modul yang ditinggalkan; elemen layout persisten tidak disentuh.
+  document.querySelectorAll('body > #md, body > .imp-lat, body > #imp-toast, body > .modal-halaman').forEach(e=>e.remove());
+  // Beri kesempatan modul lama melepas listener/observer sebelum konten diganti.
+  document.dispatchEvent(new CustomEvent('sagu:page-leave',{detail:{from:_pathAktif,to:target.href}}));
+  const frag=document.createElement('div');frag.innerHTML=baru.innerHTML;_urlAbsolutkan(frag,target.href);
+  main.replaceChildren(...Array.from(frag.childNodes));
+  main.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});
+  for(const sc of doc.querySelectorAll('script')){
+   await _muatScript(sc,target.href,muat,id);
+   if(id!==navId)return;
+  }
+  tandaiMenuAktif();
+  document.dispatchEvent(new CustomEvent('sagu:route-scripts-ready',{detail:{url:target.href}}));
+ }catch(e){
+  if(e.name==='AbortError')return;
+  console.error('Navigasi SAGU:',e);
+  // Tidak pernah fallback ke full reload: layout tetap utuh dan pengguna mendapat pesan di area utama.
+  if(id===navId){
+   const aman=String(e.message||e).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   main.innerHTML=`<section class="card" role="alert"><h2>Halaman belum dapat dimuat</h2><p>${aman}</p><button type="button" class="btn" onclick="SAGURouter.refresh()">Coba lagi</button></section>`;
+   history.replaceState({sagu:true},'',asal);_pathAktif=new URL(asal).pathname+new URL(asal).search;document.title=judulAsal;tandaiMenuAktif();
+  }
+ }finally{
+  if(id===navId){const m=document.getElementById('main');if(m){m.removeAttribute('aria-busy');m.classList.remove('sagu-main-loading')}}
+ }
+}
+function tandaiMenuAktif(){
+ const cur=new URL(location.href);
+ document.querySelectorAll('#side .side-scroll a[href]').forEach(a=>{
+  if(a.id==='out'||a.id==='prof')return;
+  let on=false;try{const u=new URL(a.href,location.href);on=u.pathname===cur.pathname}catch(_){}
+  a.classList.toggle('on',on);if(on){const d=a.closest('details');if(d)d.open=true}
+ });
+}
+window.SAGURouter={
+ go(url){return pindah(url,true)},
+ refresh(){return pindah(location.href,false)},
+ current(){return location.href},
+ isReady(){return !!document.getElementById('side')&&!!document.getElementById('main')}
+};
+// Delegasi event hanya sekali. Sidebar dan layout tidak pernah diganti saat navigasi internal.
+document.addEventListener('click',e=>{
+ const a=e.target.closest('#side .side-scroll a[href], #main a[href]');if(!a)return;
+ if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+ if(a.target&&a.target!=='_self')return;
+ if(a.hasAttribute('download'))return;
+ const u=new URL(a.href,location.href);
+ if(u.origin!==location.origin||!u.pathname.endsWith('.html'))return;
+ if(u.pathname===location.pathname&&u.hash&&u.search===location.search)return;
+ e.preventDefault();
+ if(a.closest('#side'))document.getElementById('side')?.classList.remove('open');
+ if(u.href===location.href){pindah(u.href,false);return}
+ pindah(u.href,true);
 });
-
-// Tombol Back dan Forward browser
-window.addEventListener('popstate', () => {
-  // Hanya #anchor yang berubah (path sama): tidak perlu memuat ulang isi
-  if (location.pathname === _pathAktif) return;
-  pindah(location.href, false);
+window.addEventListener('popstate',()=>{
+ const p=location.pathname+location.search;if(p===_pathAktif)return;
+ pindah(location.href,false);
 });

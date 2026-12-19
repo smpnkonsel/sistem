@@ -143,7 +143,7 @@ function crudGuru(o){
  const isi=(pre)=>form(null,pre);
  Q('tb').onclick=()=>form();Q('fk').onchange=e=>{kf=e.target.value;gam()};Q('q').oninput=e=>{q=e.target.value.toLowerCase();gam()};
  Q('hasil').onclick=async e=>{const id=e.target.dataset.e||e.target.dataset.d;if(!id)return;const r=R.find(x=>x.id==id);
-  if(e.target.dataset.e)form(r);else if(confirm('Hapus data ini?'))try{await DB.remove(o.col,id);toast('Dihapus');muat()}catch(x){toast(x.message,false)}};
+  if(e.target.dataset.e)form(r);else if(await SAGUUI.confirm('Hapus data ini?',{judul:'Hapus data',bahaya:true,ok:'Ya, hapus'}))try{await DB.remove(o.col,id);toast('Dihapus');muat()}catch(x){toast(x.message,false)}};
  Q('bf').onclick=e=>{const b=e.target.closest('[data-pre]');if(!b)return;const[sid,m,bab]=b.dataset.pre.split('|'),s=S.find(x=>String(x.id)===sid);
   if(s)form(null,{kelas:s.kelas,siswaId:s.id,mapel:m,bab:'BAB '+bab,nilaiAwal:b.dataset.n?+b.dataset.n:undefined})};
  Q('ex').onclick=()=>exportCSV(o.col,cols.map(c=>c[1]),tampil().map(r=>cols.map(c=>c[2]?String(c[2](r)).replace(/<[^>]+>/g,''):(r[c[0]]??''))));

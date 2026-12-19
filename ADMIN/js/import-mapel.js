@@ -162,7 +162,7 @@ function ImportMapel() {
       }
 
       toast(`${tulis.length} mapel berhasil diimpor.` + (sama ? ` ${sama} tidak berubah.` : "") + (lewat.length ? ` ${lewat.length} baris dilewati.` : ""), "ok");
-      setTimeout(() => location.reload(), 1600);
+      setTimeout(() => window.SAGURouter?.refresh(), 0);
     } catch (e) {
       console.error("Impor mapel:", e);
       toast("Gagal saat " + tahap + ": " + ((e && (e.code || e.message)) || String(e)), "err");

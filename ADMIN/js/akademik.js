@@ -23,71 +23,7 @@
    Tutup dengan Esc atau klik di luar kotak = batal. Fokus terkunci di dalam dialog.
    bahaya:true -> fokus awal di tombol Batal dan tombol utama berwarna merah.
 ===================================================== */
-function dialogKonfirm(pesan, { judul = 'Konfirmasi', ok = 'Ya, lanjutkan', batal = 'Batal', bahaya = false } = {}) {
-  return new Promise(selesai => {
-    if (!document.getElementById('kfm-gaya')) {
-      const s = document.createElement('style');
-      s.id = 'kfm-gaya';
-      s.textContent = `
-        .kfm-lapis{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
-          padding:16px;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);animation:kfm-m .15s ease-out}
-        .kfm-kotak{width:100%;max-width:400px;box-sizing:border-box;background:#fff;color:#1e293b;border-radius:16px;
-          padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:kfm-n .18s ease-out}
-        .kfm-kotak h4{margin:0 0 8px;font-size:1.05em}
-        .kfm-kotak p{margin:0 0 18px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
-        .kfm-aksi{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
-        .kfm-aksi .kfm-bahaya{color:#dc2626}
-        @keyframes kfm-m{from{opacity:0}to{opacity:1}}
-        @keyframes kfm-n{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}`;
-      document.head.appendChild(s);
-    }
-
-    const asal = document.activeElement,
-      lapis = document.createElement('div');
-
-    lapis.className = 'kfm-lapis';
-    lapis.innerHTML = `<div class="kfm-kotak" role="alertdialog" aria-modal="true" aria-labelledby="kfm-j" aria-describedby="kfm-p">
-        <h4 id="kfm-j">${esc(judul)}</h4>
-        <p id="kfm-p">${esc(pesan)}</p>
-        <div class="kfm-aksi">
-          <button type="button" class="btn2 ghost" data-a="0">${esc(batal)}</button>
-          <button type="button" class="btn${bahaya ? ' kfm-bahaya' : ''}" data-a="1">${esc(ok)}</button>
-        </div></div>`;
-
-    const [bBatal, bOk] = lapis.querySelectorAll('button');
-
-    const tutup = hasil => {
-      document.removeEventListener('keydown', tombol, true);
-      lapis.remove();
-      if (asal && asal.focus) asal.focus();
-      selesai(hasil);
-    };
-
-    function tombol(e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        tutup(false);
-      } else if (e.key === 'Tab') {
-        e.preventDefault();
-        const t = [bBatal, bOk],
-          i = t.indexOf(document.activeElement);
-        t[i < 0 ? 0 : (i + (e.shiftKey ? t.length - 1 : 1)) % t.length].focus();
-      }
-    }
-
-    lapis.onclick = e => {
-      if (e.target === lapis) return tutup(false);
-      const a = e.target.closest('button');
-      if (a) tutup(a.dataset.a === '1');
-    };
-
-    document.addEventListener('keydown', tombol, true);
-    document.body.appendChild(lapis);
-    (bahaya ? bBatal : bOk).focus();
-  });
-}
-
+function dialogKonfirm(pesan, opsi={}){return window.SAGUUI?window.SAGUUI.confirm(pesan,opsi):Promise.resolve(false)}
 
 /* =====================================================
    KALENDER AKADEMIK: data & fungsi bantu

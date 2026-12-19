@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materi Belajar</title>
+<link rel="stylesheet" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/tema.css">
+<style>
+.mt-alat{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.mt-alat input,.mt-alat select{padding:10px;border:1px solid var(--line,#cbd5e1);border-radius:10px;font:inherit;background:var(--card,#fff);color:inherit}
+.mt-alat input{flex:1;min-width:180px}
+.mt-item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line,#e2e8f0);border-left:4px solid #2B86E8;border-radius:12px;background:var(--card,#fff)}
+.mt-item.selesai{border-left-color:#1F8A57}
+.mt-item>div:first-child{flex:1;min-width:220px}
+.mt-item h3{margin:0 0 4px;font-size:16px}
+.mt-item p{margin:2px 0;font-size:13px;color:var(--muted,#64748b)}
+.mt-aksi{display:flex;align-items:center;gap:12px}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../assets/js/cache.js"></script>
+<script src="../../assets/js/firebase-config.js"></script>
+<script src="../../assets/js/tema.js"></script>
+<script src="../../assets/js/auth.js"></script>
+<script src="../../assets/js/helper.js"></script>
+<script src="../../assets/js/util.js"></script>
+<script src="../../assets/js/sidebar.js"></script>
+<script src="../../assets/js/bantuan.js"></script>
+<script>
+Boot(async()=>{
+ Q('main').innerHTML=`<h1>Materi Belajar</h1><p>Materi untuk kelas ${esc(ME.kelas||'-')}</p>
+ <div class="mt-alat"><input id="cari" type="search" placeholder="Cari judul materi" aria-label="Cari judul materi">
+ <select id="mapel" aria-label="Pilih mata pelajaran"><option value="">Semua mapel</option></select></div>
+ <div id="daftar">Memuat materi...</div>`;
+
+ let data;
+ try{
+  const s=await fs.collection('materi').where('kelas','==',ME.kelas||'').limit(100).get();
+  data=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
+ }catch(e){Q('daftar').textContent='Materi gagal dimuat. Periksa koneksi, lalu muat ulang halaman.';console.warn(e.message);return}
+
+ // Tanda "sudah dipelajari" hanya disimpan di perangkat ini.
+ const kunci='materi_selesai_'+ME.nis;
+ let selesai=[];try{selesai=JSON.parse(localStorage.getItem(kunci))||[]}catch(e){}
+
+ [...new Set(data.map(m=>m.mapel).filter(Boolean))].sort().forEach(mp=>Q('mapel').add(new Option(mp,mp)));
+
+ const tampil=()=>{
+  const q=Q('cari').value.trim().toLowerCase(),mp=Q('mapel').value;
+  const hasil=data.filter(m=>(!mp||m.mapel===mp)&&String(m.judul||'').toLowerCase().includes(q));
+  Q('daftar').innerHTML=hasil.map(m=>{
+   const ok=selesai.includes(m.id),aman=/^https:\/\//i.test(m.link||'');
+   return `<article class="mt-item ${ok?'selesai':''}"><div>
+    <h3>${esc(m.judul||'Tanpa judul')}</h3>
+    <p>${esc(m.mapel||'-')}${m.tanggal?', '+esc(tglID(m.tanggal,1)):''}</p>
+    ${m.tp?`<p>Tujuan: ${esc(m.tp)}</p>`:''}${m.deskripsi?`<p>${esc(m.deskripsi)}</p>`:''}</div>
+    <div class="mt-aksi">${aman?`<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener">Buka materi</a>`:'<p>Belum ada tautan</p>'}
+    <label><input type="checkbox" data-id="${esc(m.id)}" ${ok?'checked':''}> Sudah dipelajari</label></div></article>`;
+  }).join('')||`<p>${data.length?'Tidak ada materi yang cocok dengan pencarian.':'Guru belum membagikan materi untuk kelasmu.'}</p>`;
+ };
+
+ Q('cari').oninput=tampil;
+ Q('mapel').onchange=tampil;
+ Q('daftar').onchange=e=>{
+  const id=e.target.dataset.id;if(!id)return;
+  selesai=e.target.checked?[...selesai,id]:selesai.filter(x=>x!==id);
+  try{localStorage.setItem(kunci,JSON.stringify(selesai))}catch(err){}
+  tampil();
+ };
+ tampil();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dasbor Siswa</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-global.css">
+<link rel="stylesheet" href="assets/css/tema.css">
+<style>
+.sd-head{margin-bottom:16px}.sd-head h1{margin:0}.sd-head p{margin:4px 0 0;color:var(--muted,#64748b)}
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.sd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.sd-card{padding:16px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);min-width:0}
+.sd-card h3{margin:0 0 10px;font-size:15px}
+.sd-stat b{display:block;font-size:28px}.sd-stat span{font-size:13px;color:var(--muted,#64748b)}
+.sd-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line,#e2e8f0);font-size:14px}
+.sd-row:first-of-type{border-top:0}.sd-row small{color:var(--muted,#64748b);text-align:right}
+.sd-row a{font-weight:600;text-decoration:none}.sd-row a:hover{text-decoration:underline}
+.sd-bar{height:8px;border-radius:8px;background:var(--line,#e2e8f0);margin:4px 0 10px}
+.sd-bar i{display:block;height:100%;border-radius:8px;background:#1F8A57}.sd-bar.low i{background:#D9534F}
+.sd-empty{margin:0;font-size:13px;color:var(--muted,#64748b)}
+.sd-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="assets/js/cache.js"></script>
+<script src="assets/js/firebase-config.js"></script>
+<script src="assets/js/tema.js"></script>
+<script src="assets/js/ui-global.js"></script>
+<script src="assets/js/auth.js"></script><script src="assets/js/helper.js"></script>
+<script src="assets/js/util.js"></script>
+<script src="assets/js/sidebar.js"></script>
+<script src="assets/js/bantuan.js"></script>
+<script>
+// Alamat relatif dari folder dasbor ini (folder yang sejajar dengan assets dan SISWA).
+const TUGAS_KERJAKAN='SISWA/tugas/kerjakan.html';
+const TUGAS_DAFTAR='SISWA/tugas/daftar.html';
+
+Boot(async()=>{
+ const kartu=(judul,isi)=>`<article class="sd-card"><h3>${judul}</h3>${isi}</article>`;
+ const kosong=t=>`<p class="sd-empty">${t}</p>`;
+ const baris=(a,b)=>`<div class="sd-row"><span>${a}</span><small>${b}</small></div>`;
+ const daftar=(arr,fn,t)=>arr===null?kosong('Data belum bisa dimuat.'):arr.length?arr.map(fn).join(''):kosong(t);
+
+ Q('main').innerHTML=`<header class="sd-head"><h1>Selamat datang, ${esc(ME.nama)}</h1>
+ <p>Kelas ${esc(ME.kelas||'-')}, NIS ${esc(ME.nis)}</p></header><div id="isi">${kosong('Memuat data belajarmu...')}</div>`;
+
+ // Hanya ambil dokumen milik siswa/kelasnya. null = gagal dimuat (beda dengan kosong).
+ const ambil=async(kol,field,nilai,batas=100)=>{
+  try{
+   let q=fs.collection(kol);
+   if(field)q=q.where(field,'==',nilai);
+   return (await q.limit(batas).get()).docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){console.warn(kol,e.message);return null}
+ };
+ const nis=String(ME.nis),kls=ME.kelas||'';
+ const [jad,tugas,nil,rem,pre,rencana,info,mi]=await Promise.all([
+  ambil('jadwal','kelas',kls),
+  fs.collection('tugas_online').where('kelas','==',kls).where('status','==','terbit').get()
+   .then(q=>q.docs.map(d=>({id:d.id,...d.data()}))).catch(e=>{console.warn('tugas_online',e.message);return null}),
+  ambil('nilai','nis',nis,200),
+  ambil('remedial','nis',nis),
+  ambil('presensi','nis',nis,200),
+  ambil('rencana','kelas',kls),
+  ambil('pengumuman',null,null,20),
+  infoMapel().catch(()=>null)
+ ]);
+
+ const hari=hariIni(),namaHari=HARI[new Date().getDay()];
+ const urut=(a,f)=>a&&[...a].sort((x,y)=>String(x[f]||'').localeCompare(String(y[f]||''),'id',{numeric:true}));
+ const jadHari=jad&&urut(jad.filter(j=>j.hari==namaHari),'jam');
+
+ // Tugas aktif: belum lewat batas waktu dan belum dikumpulkan siswa ini.
+ // Jika status pengumpulan satu tugas gagal dibaca, tugas itu tetap ditampilkan.
+ const waktu=v=>v&&v.toDate?v.toDate():v?new Date(v):null;
+ const lama=t=>waktu(t.batasWaktu)?waktu(t.batasWaktu).getTime():Infinity;
+ let aktif=null;
+ if(tugas){
+  const buka=tugas.filter(t=>lama(t)>Date.now()).sort((a,b)=>lama(a)-lama(b));
+  const sub=await Promise.all(buka.map(t=>fs.collection('tugas_online').doc(t.id).collection('pengumpulan').doc(nis).get().catch(e=>{console.warn('pengumpulan',e.message);return null})));
+  aktif=buka.filter((t,i)=>!sub[i]||!sub[i].exists);
+ }
+ const tempo=t=>{const d=waktu(t.batasWaktu);return !d?'Tanpa batas':d.toDateString()===new Date().toDateString()?'<b class="bahaya">Hari ini</b>':d.toLocaleDateString('id-ID',{dateStyle:'medium'})};
+ const remBelum=rem&&rem.filter(r=>r.status!='Selesai');
+ const nilUrut=urut(nil,'tanggal');
+ const batas=n=>mi?+kk(mi,n.mapel,n.kelas||kls):75;
+ const hadir=pre&&pre.length?Math.round(pre.filter(p=>p.status=='Hadir').length/pre.length*100)+'%':'—';
+
+ const stat=(v,l)=>`<article class="sd-card sd-stat"><b>${v}</b><span>${l}</span></article>`;
+ const ringkas=stat(aktif?aktif.length:'—','Tugas aktif')
+  +stat(nil&&nil.length?avg(nil.map(n=>n.nilai)).toFixed(1):'—','Rata-rata nilai')
+  +stat(remBelum?remBelum.length:'—','Remedial belum selesai')
+  +stat(hadir,'Kehadiran');
+
+ const per={};(nil||[]).forEach(n=>(per[n.mapel]=per[n.mapel]||[]).push(n));
+ const tuntas=Object.keys(per).sort().map(mp=>{
+  const r=avg(per[mp].map(n=>n.nilai)),ok=r>=batas(per[mp][0]);
+  return `<div class="sd-row" style="border:0;padding:0"><span>${esc(mp)}</span><small>${r.toFixed(1)}, ${ok?'tuntas':'belum tuntas'}</small></div>
+  <div class="sd-bar ${ok?'':'low'}"><i style="width:${Math.max(0,Math.min(100,r))}%"></i></div>`}).join('');
+
+ const lemah=nil&&nil.filter(n=>+n.nilai<batas(n));
+ const berikut=rencana&&urut(rencana.filter(r=>r.tanggal>=hari),'tanggal').slice(0,4);
+ const baru=info&&urut(info,'tanggal').reverse().slice(0,4);
+
+ const tugasIsi=daftar(aktif&&aktif.slice(0,5),
+   t=>baris(`<a href="${TUGAS_KERJAKAN}?id=${encodeURIComponent(t.id)}">${esc(t.judul)}</a><br>${esc(t.mapel)}`,tempo(t)),
+   'Tidak ada tugas yang menunggu.')
+  +`<a class="sd-more" href="${TUGAS_DAFTAR}">Lihat semua tugas →</a>`;
+
+ Q('isi').innerHTML=`<section class="sd-grid">${ringkas}</section>
+ <section class="sd-two">
+ ${kartu('Jadwal hari ini',daftar(jadHari,j=>baris(esc(j.mapel),esc(j.jam)),'Tidak ada jadwal hari ini.'))}
+ ${kartu('Tugas yang harus diselesaikan',tugasIsi)}
+ ${kartu('Penilaian dan remedial',
+   daftar(remBelum,r=>baris(`<span class="bahaya">Remedial ${esc(r.mapel||'')}</span>`,esc(r.status||'Belum')),'Tidak ada remedial.')
+   +daftar(nilUrut&&nilUrut.slice(-4).reverse(),n=>baris(esc(n.mapel),esc(n.nilai)),'Belum ada nilai.'))}
+ ${kartu('Perkembangan nilai',nil&&nil.length?'<canvas id="grafik"></canvas>':kosong('Grafik muncul setelah ada nilai.'))}
+ ${kartu('Ketuntasan mata pelajaran',nil===null?kosong('Data belum bisa dimuat.'):tuntas||kosong('Belum ada nilai.'))}
+ ${kartu('Materi yang perlu dipelajari',daftar(lemah&&lemah.slice(0,5),n=>baris(esc(n.materi||n.tp||n.mapel),`${esc(n.mapel)}, nilai ${esc(n.nilai)}`),'Belum ada materi di bawah KKTP.'))}
+ ${kartu('Pertemuan berikutnya',daftar(berikut,r=>baris(`${esc(r.judul)}<br>${esc(r.mapel)}`,esc(tglID(r.tanggal,1))),'Guru belum mengisi rencana pertemuan.'))}
+ ${kartu('Pengumuman terbaru',daftar(baru,p=>baris(`<b>${esc(p.judul)}</b><br>${esc(p.isi)}`,esc(tglID(p.tanggal,1))),'Belum ada pengumuman.'))}
+ </section>`;
+
+ if(Q('grafik')&&typeof Chart!='undefined'){
+  const d=nilUrut.slice(-12);
+  new Chart(Q('grafik'),{type:'line',data:{labels:d.map(n=>n.tanggal?tglID(n.tanggal,1):n.mapel),
+   datasets:[{label:'Nilai',data:d.map(n=>+n.nilai),borderColor:'#2B86E8',tension:.2}]},
+   options:{scales:{y:{min:0,max:100}},plugins:{legend:{display:false}}}});
+ }
+});
+</script>
+</body>
+</html>

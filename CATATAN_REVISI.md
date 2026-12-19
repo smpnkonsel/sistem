@@ -129,3 +129,54 @@ dengan data asli Anda. Bila kelak diperlukan, kerjakan setelah filter ini berjal
 3. Admin: **Periksa saja** (lihat jumlah "tanpa periode"; bacaan sekali).
 4. Admin: **Tandai & aktifkan filter periode**. Jika ada dokumen ditolak, betulkan datanya lalu ulangi.
 5. Coba beberapa halaman (rekap presensi, nilai, leger) dan bandingkan dengan sebelumnya. Bila ada yang janggal: **Matikan filter**.
+
+
+## Tahap 3 — Ujian Online
+- Ditambahkan modul guru buat/daftar/hasil ujian dan modul siswa daftar/kerjakan/hasil.
+- Pertanyaan publik dipisah dari kunci privat pada subkoleksi Firestore.
+- Tambahkan menu ujian untuk guru dan siswa.
+- Rules khusus ujian ditambahkan; wajib diuji pada Firebase Emulator sebelum produksi.
+
+## Tahap 4 — Penugasan Online
+- Menambahkan menu guru Penugasan Online: Buat Tugas dan Daftar Tugas.
+- Guru dapat membuat draf, menerbitkan, menutup tugas, melihat pengumpulan, memberi nilai, dan menulis umpan balik.
+- Halaman Tugas Siswa kini menampilkan tugas terbit untuk kelas siswa, menerima jawaban teks dan/atau tautan berkas, serta menampilkan nilai dan umpan balik.
+- Menambahkan koleksi `sagu_tugas_online` dan subkoleksi `pengumpulan` beserta aturan akses Firestore berbasis guru pemilik, kelas, dan NIS.
+- Upload file langsung dan integrasi nilai otomatis ke `sagu_nilai` belum termasuk tahap ini.
+
+## Tahap 5 — Integrasi Nilai Akademik
+- Nilai tugas online dikirim ke `sagu_nilai` sebagai Formatif (TG Online - judul tugas), skala 0–100.
+- Nilai ujian online dikirim ke `sagu_nilai` sebagai Sumatif (UH Online - judul ujian), skala 0–100.
+- ID dokumen stabil mencegah duplikasi saat koreksi disimpan ulang.
+- Halaman Nilai Saya siswa menampilkan nilai pada periode aktif; akses rules dibatasi berdasarkan NIS.
+- Panduan: `PANDUAN_INTEGRASI_NILAI.md`.
+
+## Tahap 5 — Integrasi Nilai Akademik
+- Menambahkan `assets/js/nilai-online.js` sebagai penghubung nilai dari tugas dan ujian online ke koleksi `sagu_nilai`.
+- Hook penilaian pada modul tugas/ujian memanggil helper tersebut setelah guru menyimpan nilai.
+- Nilai tugas dipetakan sebagai Formatif; nilai ujian dipetakan sebagai Sumatif.
+- Halaman Nilai Saya siswa sudah tersedia dan menampilkan data dari `sagu_nilai` sesuai NIS serta periode aktif.
+- Lihat `PANDUAN_INTEGRASI_NILAI.md` untuk aturan normalisasi dan batasan bobot.
+
+## Tahap 6 — Rapor Digital
+- Ditambahkan halaman rapor digital untuk siswa dan orang tua/wali murid.
+- Hanya rapor berstatus `terbit` yang ditampilkan; periode dapat dipilih.
+- Ditambahkan fungsi cetak / simpan PDF melalui fitur cetak browser.
+- Menu Rapor Digital ditambahkan untuk peran siswa dan wali murid.
+- Firestore Rules `sagu_rapor` diperluas agar siswa dapat membaca rapor miliknya yang sudah terbit. Akses orang tua tetap dibatasi dengan `anakNis`.
+- Alur penyusunan, pemeriksaan, dan penerbitan rapor yang sudah ada dipertahankan.
+
+## Tahap 7 — Dashboard Analitik Sekolah
+- Menambahkan halaman ADMIN/laporan/analitik.html, ADMIN/js/analitik.js, dan ADMIN/css/analitik.css.
+- Menambahkan menu Dashboard Analitik untuk Admin Sekolah.
+- Menyediakan KPI siswa/kelas/kehadiran/nilai/tugas/ujian/rapor, grafik, tabel monitoring per kelas, filter kelas, muat ulang, dan cetak.
+- Firestore Rules: admin dapat membaca subkoleksi pengumpulan tugas dan jawaban ujian untuk agregasi statistik; tidak ada hak tulis tambahan.
+- Panduan penggunaan dan definisi perhitungan ada di PANDUAN_ANALITIK_SEKOLAH.md.
+
+## Tahap 8 — Manajemen Sekolah dan Monitoring Guru
+- Menambahkan halaman Admin > Monitoring > Monitoring Guru.
+- Menampilkan jumlah akun guru, penugasan, jurnal, tugas online, ujian online, dan presensi guru.
+- Menambahkan pencatatan presensi guru manual oleh admin (Hadir/Izin/Sakit/Alpa) dan riwayat dengan filter tanggal.
+- Menggunakan koleksi `sagu_presensiguru` yang pada aturan Firestore tahap ini dibatasi untuk admin.
+- Presensi manual tidak mengklaim sebagai GPS atau absensi otomatis.
+- Panduan: `PANDUAN_MONITORING_GURU.md`.

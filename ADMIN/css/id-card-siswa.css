@@ -1,0 +1,58 @@
+/* =====================================================
+   ADMIN > ID CARD SISWA
+   Layout memakai komponen tema bersama (.card, .btn, .btn2, .alat)
+   dan id-card.css (.ic-grid, .ic-aksi, .ic-status), sama seperti ID Card Guru.
+   Berisi hanya tambahan khusus halaman ini.
+===================================================== */
+.id-count{display:inline-block;padding:3px 8px;border-radius:20px;background:color-mix(in srgb,var(--nm-accent) 14%,var(--nm-bg));color:var(--nm-accent);font-size:11px;font-weight:700}
+.id-frame{width:100%;height:80vh;border:0;border-radius:var(--r-ctrl,14px);background:#fff;box-shadow:var(--nm-in-s)}
+:root[data-t=dark] .ic-grid input[type=date]{color-scheme:dark}
+.ic-grid input[type=date]{cursor:pointer}
+.ic-status{white-space:pre-wrap}
+
+/* tabel daftar siswa */
+.id-table-wrap{overflow:auto}
+.id-photo{width:38px;height:48px;object-fit:cover;border-radius:5px;background:#e5eaf1}
+
+/* =====================================================
+   PRATINJAU KARTU — meniru PDF persis.
+   Kartu 105 x 57 mm; 1 unit (--u) = 1 mm = 100cqw/105, jadi semua
+   ukuran/posisi ikut mengecil-membesar seperti PDF.
+===================================================== */
+.id-preview{max-width:760px;margin:10px auto 0}
+.id-card-preview.ic2{position:relative;display:block;container-type:inline-size;width:100%;aspect-ratio:105/57;overflow:hidden;background:#fafcff;border:1px solid #6e8cb4;border-radius:2.1cqw;font-family:Arial,Helvetica,sans-serif;color:#0d234c;box-shadow:0 6px 18px rgba(8,50,120,.18)}
+.ic2{--u:calc(100cqw/105)}
+.ic2 .ic2-bg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ic2 .p{position:absolute;margin:0;box-sizing:border-box;line-height:1;white-space:nowrap;overflow:hidden;
+ left:calc(var(--u)*var(--x));top:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h));font-size:calc(var(--u)*var(--f))}
+
+/* header */
+.ic2 .ic2-logo{object-fit:contain;overflow:visible}
+.ic2 .ic2-logo:not([src]){display:none}
+.ic2 .ic2-sakti{color:#fff;font-weight:700;overflow:visible}
+.ic2 .ic2-sub{color:#fff;overflow:visible}
+.ic2 .ic2-div{background:#fff}
+.ic2 .ic2-school{color:#fff;font-weight:700}
+.ic2 .ic2-tag{color:#fff;font-style:italic}
+
+/* foto */
+.ic2 .ic2-photo{object-fit:cover;object-position:50% 20%;background:#e8edf5;border:calc(var(--u)*.6) solid #0a3a8c;border-radius:calc(var(--u)*1.5)}
+
+/* identitas */
+.ic2 .ic2-name{color:#0a3a8c;font-weight:700;display:flex;align-items:flex-end;overflow:hidden}
+.ic2 .ic2-nis{background:#1253a6;color:#fff;font-weight:700;border-radius:calc(var(--u)*1.2);padding-left:calc(var(--u)*2.5);display:flex;align-items:center}
+.ic2 .ic2-lb{color:#0d234c}
+.ic2 .ic2-vl{color:#0d234c;text-overflow:ellipsis}
+
+/* kotak QR */
+.ic2 .ic2-qrbox{background:#fff;border:calc(var(--u)*.5) solid #1253a6;border-radius:calc(var(--u)*1.8)}
+.ic2 .ic2-qr{object-fit:contain;background:#fff}
+.ic2 .ic2-qrlab{background:#083278;border-radius:0 0 calc(var(--u)*1.8) calc(var(--u)*1.8)}
+.ic2 .ic2-idc{color:#fff;font-weight:700;text-align:center}
+.ic2 .ic2-cas{color:#fff;font-weight:700;text-align:center}
+
+/* footer */
+.ic2 .ic2-slogan{color:#fff;font-weight:700;font-style:italic}
+.ic2 .ic2-ber{color:#fff;overflow:visible;white-space:nowrap}
+.ic2 .ic2-ber small{display:block;font-size:calc(var(--u)*1.9);line-height:1.3}
+.ic2 .ic2-ber b{display:block;font-size:calc(var(--u)*2.82);line-height:1.1}

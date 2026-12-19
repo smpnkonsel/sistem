@@ -8,9 +8,21 @@
 <link rel="stylesheet" href="assets/css/style.css">
 <link rel="stylesheet" href="assets/css/tema.css">
 <link rel="stylesheet" href="assets/css/login.css">
+<style>
+/* tombol kembali ke halaman pilih peran */
+.kembali{--k:#3b63f0;--kb:#e6edff;display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;
+ margin:6px auto 14px;padding:9px 16px;border-radius:999px;font:600 .85rem 'Poppins',system-ui,sans-serif;
+ color:var(--k);background:var(--kb);text-decoration:none;box-shadow:0 4px 0 -1px rgba(59,99,240,.18);
+ transition:transform .2s,filter .2s}
+.kembali svg{width:16px;height:16px;flex:none}
+.kembali:hover,.kembali:focus-visible{transform:translateY(-2px);filter:brightness(.96)}
+.kembali:focus-visible{outline:3px solid var(--k);outline-offset:3px}
+@media (prefers-color-scheme:dark){.kembali{--k:#9db3ff;--kb:#1f2a55}}
+@media (prefers-reduced-motion:reduce){.kembali{transition:none}}
+</style>
 </head>
 <body class="lg-page">
-<!-- HALAMAN MASUK KHUSUS ADMIN & GURU (login.js). Orang tua: login-ortu.html -->
+<!-- HALAMAN MASUK KHUSUS ADMIN & GURU (login.js). Orang tua: orangtua.html, siswa: login-siswa.html -->
 <main class="lg">
  <div class="lg-head"><span id="lg"></span><h1 class="lg-title">Masuk Admin &amp; Guru</h1><p id="nm">Aplikasi Sekolah</p><p class="lg-sub">Kelola data dan pembelajaran sekolah</p></div>
  <p id="muat"><small>Memuat…</small></p>
@@ -26,6 +38,8 @@
   <label>Nama admin<input name="nama" required></label><label>Email<input name="email" type="email" required autocomplete="email"></label>
   <label>Kata sandi (min. 6 karakter)<input name="pw" type="password" required minlength="6" autocomplete="new-password"></label><label>Ulangi kata sandi<input name="pw2" type="password" required minlength="6" autocomplete="new-password"></label>
   <p id="er3" class="bahaya" style="margin:0"></p><button class="btn" id="ba">Buat akun admin</button></form>
+
+ <a class="kembali" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Bukan Admin atau Guru? Pilih peran lain</a>
 
  <p class="lg-foot">SMP Negeri 20 Konawe Selatan</p>
 </main>

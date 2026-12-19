@@ -1,0 +1,11 @@
+/* GURU > PENUGASAN — tugas, pengumpulan, penilaian tugas */
+.lencana{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--nm-bg);box-shadow:var(--nm-in-s,inset 1px 1px 3px var(--nm-dark))}
+.lencana.ok{color:var(--nm-ok)}.lencana.warn{color:var(--nm-warn)}.lencana.kuning{color:var(--nm-kuning)}
+.ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:0 0 14px}
+.ringkas .stat{padding:12px 14px}
+.tt{min-width:110px}.tt-lg{min-width:200px}
+input.skor{width:84px}input.cat{width:100%;min-width:180px}
+.fm textarea{min-height:80px}
+.dl{color:var(--nm-warn);font-weight:600}
+.aksi{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:640px){.aksi .btn2{padding:6px 10px;font-size:12px}}

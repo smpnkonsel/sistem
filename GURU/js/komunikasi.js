@@ -161,7 +161,7 @@ const GuruKomunikasi = {
 
       const id = e.target.dataset.d;
 
-      if (!id || !confirm('Hapus pesan ini?')) return;
+      if (!id || !(await SAGUUI.confirm('Hapus pesan ini?',{judul:'Hapus pesan',bahaya:true,ok:'Ya, hapus'}))) return;
 
       e.target.disabled = true;
 

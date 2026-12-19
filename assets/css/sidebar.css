@@ -130,3 +130,14 @@ body.modal-open{overflow:hidden}
  .developer-tentang strong{font-size:14px}
  .developer-tentang p{font-size:13px}
 }
+/* Partial loading SAGU: layout dan sidebar tetap terlihat; hanya area konten yang diberi indikator. */
+#main.sagu-main-loading{min-height:220px;transition:opacity .12s ease}
+#main[aria-busy="true"]{cursor:progress}
+.sagu-page-loading{display:grid;gap:14px;padding:24px;max-width:100%;color:var(--muted,#64748b)}
+.sagu-page-loading>span{font-size:12px;letter-spacing:.02em}
+.sagu-skel-title,.sagu-skel-line,.sagu-skel-card{border-radius:12px;background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.24),rgba(148,163,184,.12));background-size:200% 100%;animation:saguShimmer 1.35s ease-in-out infinite}
+.sagu-skel-title{height:30px;width:min(280px,65%)}
+.sagu-skel-line{height:14px;width:min(520px,90%)}
+.sagu-skel-card{height:84px;width:100%}
+@keyframes saguShimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sagu-skel-title,.sagu-skel-line,.sagu-skel-card{animation:none}}

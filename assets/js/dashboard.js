@@ -21,7 +21,7 @@ async function Dash(){const m=Q('main'),adm=ADM(),L=c=>DB.list(c);
   /* TAHAP 1 (murah): tidak membaca seluruh nilai & presensi. Dulu setiap membuka dasbor membaca SEMUANYA (ribuan dokumen) hanya
      untuk kartu statistik. Kehadiran, nilai, ketuntasan, dan grafik (TAHAP 2) langsung tampil bila datanya sudah ada di cache
      (mis. habis membuka halaman nilai), selain itu dimuat saat tombol "Muat statistik lengkap" ditekan. */
-  const jurTerbaru=async()=>(await fs.collection('jurnal').orderBy('tanggal','desc').limit(8).get()).docs.map(d=>({id:d.id,...d.data()}));
+  const jurTerbaru=async()=>Memo.ambilTTL('dash:jurnal:terbaru',60e3,async()=>(await fs.collection('jurnal').orderBy('tanggal','desc').limit(8).get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['jurnal']});
   // PERUBAHAN 1: hasil siswa ditampung di sis0 (semua siswa yang bisa dibaca guru: kelas diampu + siswa binaan)
   const [sis0,pel,rem,jur,cat,jad,mi,gr]=await Promise.all([...['siswa','pelanggaran','remedial'].map(L),adm?jurTerbaru():L('jurnal'),L('catatan'),adm?[]:L('jadwal'),infoMapel(),adm?L('users'):[]]);
   // PERUBAHAN 2: guru hanya menghitung siswa dari kelas yang diampu (penugasan mapel). Siswa binaan bukan kelas yang diampu.

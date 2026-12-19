@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ADM SMPN20KONSEL – Aplikasi Administrasi Guru &amp; Sekolah SMP Negeri 20 Konawe Selatan</title>
-<meta name="description" content="ADM SMPN20KONSEL adalah aplikasi administrasi SMP Negeri 20 Konawe Selatan untuk admin, guru, dan orang tua: presensi, nilai, jurnal, jadwal, dan perkembangan siswa.">
-<meta name="keywords" content="ADM SMPN20KONSEL, SMPN 20 Konawe Selatan, SMP Negeri 20 Konawe Selatan, aplikasi administrasi guru, presensi, nilai, jurnal mengajar, Sabulakoa">
+<title>SAKTI – Sistem Akademik Terpadu dan Informatif | SMP Negeri 20 Konawe Selatan</title>
+<meta name="description" content="SAKTI (Sistem Akademik Terpadu dan Informatif) adalah aplikasi administrasi SMP Negeri 20 Konawe Selatan untuk admin, guru, siswa, dan orang tua: presensi, nilai, jurnal, jadwal, dan perkembangan siswa.">
+<meta name="keywords" content="SAKTI, Sistem Akademik Terpadu dan Informatif, ADM SMPN20KONSEL, SMPN 20 Konawe Selatan, SMP Negeri 20 Konawe Selatan, aplikasi administrasi guru, presensi, nilai, jurnal mengajar, Sabulakoa">
 <meta name="author" content="SMP Negeri 20 Konawe Selatan">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://smpnkonsel.github.io/sistem/">
 <meta name="google-site-verification" content="ISI-KODE-DARI-SEARCH-CONSOLE">
 
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="ADM SMPN20KONSEL">
-<meta property="og:title" content="ADM SMPN20KONSEL – SMP Negeri 20 Konawe Selatan">
-<meta property="og:description" content="Aplikasi administrasi sekolah untuk admin, guru, dan orang tua SMP Negeri 20 Konawe Selatan.">
+<meta property="og:site_name" content="SAKTI">
+<meta property="og:title" content="SAKTI – SMP Negeri 20 Konawe Selatan">
+<meta property="og:description" content="Aplikasi administrasi sekolah untuk admin, guru, siswa, dan orang tua SMP Negeri 20 Konawe Selatan.">
 <meta property="og:url" content="https://smpnkonsel.github.io/sistem/">
 <meta property="og:locale" content="id_ID">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="ADM SMPN20KONSEL – SMP Negeri 20 Konawe Selatan">
-<meta name="twitter:description" content="Aplikasi administrasi sekolah untuk admin, guru, dan orang tua.">
+<meta name="twitter:title" content="SAKTI – SMP Negeri 20 Konawe Selatan">
+<meta name="twitter:description" content="Aplikasi administrasi sekolah untuk admin, guru, siswa, dan orang tua.">
 
 <script type="application/ld+json">
 {
@@ -27,18 +27,19 @@
   "@graph": [
     {
       "@type": "WebSite",
-      "name": "ADM SMPN20KONSEL",
-      "alternateName": ["ADM SMPN 20 Konsel", "ADM SMPN20 KONSEL", "Aplikasi ADM SMP Negeri 20 Konawe Selatan"],
+      "name": "SAKTI",
+      "alternateName": ["Sistem Akademik Terpadu dan Informatif", "SAKTI SMPN 20 Konsel", "ADM SMPN20KONSEL", "ADM SMPN 20 Konsel"],
       "url": "https://smpnkonsel.github.io/sistem/",
       "inLanguage": "id"
     },
     {
       "@type": "SoftwareApplication",
-      "name": "ADM SMPN20KONSEL",
+      "name": "SAKTI",
+      "alternateName": "Sistem Akademik Terpadu dan Informatif",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Web",
       "url": "https://smpnkonsel.github.io/sistem/",
-      "description": "Aplikasi administrasi guru dan sekolah SMP Negeri 20 Konawe Selatan: presensi, nilai, jurnal, jadwal, dan portal orang tua.",
+      "description": "Aplikasi administrasi guru dan sekolah SMP Negeri 20 Konawe Selatan: presensi, nilai, jurnal, jadwal, portal siswa, dan portal orang tua.",
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "IDR"}
     },
     {
@@ -65,7 +66,10 @@
 <style>
 :root{
  --bg:#e9eefb; --bg2:#dfe7fb; --ink:#0f1b3d; --muted:#5a6788; --card:#f4f7ff; --line:#ffffff;
- --brand:#3b63f0; --brand2:#7b97ff; --guru:#3b63f0; --ortu:#12a37f; --ortu2:#58d3b0;
+ --brand:#3b63f0; --brand2:#7b97ff;
+ --guru:#3b63f0;
+ --siswa:#f08a1c; --siswa2:#ffbe5c;
+ --ortu:#12a37f; --ortu2:#58d3b0;
  --shadow:0 24px 50px -20px rgba(40,70,170,.35),0 2px 0 rgba(255,255,255,.9) inset;
  --shadow-hover:0 34px 60px -22px rgba(40,70,170,.45),0 2px 0 rgba(255,255,255,.9) inset;
 }
@@ -84,7 +88,7 @@ body{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif;color:v
  background:radial-gradient(circle at 30% 25%,#fff8 0,#fff0 28%),linear-gradient(160deg,var(--brand2),var(--brand));opacity:.55;filter:blur(.3px)}
 .orb.a{width:min(34vw,340px);aspect-ratio:1;right:-9vw;top:6vh}
 .orb.b{width:min(26vw,250px);aspect-ratio:1;left:-7vw;bottom:-6vh;opacity:.45}
-main{position:relative;z-index:1;width:100%;max-width:980px;display:grid;gap:clamp(28px,5vw,48px);justify-items:center}
+main{position:relative;z-index:1;width:100%;max-width:1080px;display:grid;gap:clamp(28px,5vw,48px);justify-items:center}
 
 .head{text-align:center;display:grid;justify-items:center;gap:10px;max-width:620px}
 .logo{width:84px;height:84px;border-radius:26px;display:grid;place-items:center;background:var(--card);
@@ -92,12 +96,13 @@ main{position:relative;z-index:1;width:100%;max-width:980px;display:grid;gap:cla
 .logo svg{width:44px;height:44px}
 .eyebrow{font-weight:600;color:var(--muted);font-size:.95rem;letter-spacing:.02em}
 h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;word-break:break-word}
+.kep{font-weight:700;color:var(--ink);font-size:clamp(1rem,2.4vw,1.25rem);letter-spacing:-.01em}
 .sch{font-weight:600;color:var(--brand);font-size:clamp(.95rem,2vw,1.1rem)}
 .sub{color:var(--muted);font-size:.95rem;line-height:1.6}
 
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,28px);width:100%}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,28px);width:100%}
 .pintu{position:relative;display:flex;flex-direction:column;gap:18px;text-decoration:none;color:inherit;
- background:var(--card);border:1px solid var(--line);border-radius:32px;padding:clamp(24px,3.4vw,36px);
+ background:var(--card);border:1px solid var(--line);border-radius:32px;padding:clamp(24px,3vw,34px);
  box-shadow:var(--shadow);transition:transform .25s ease,box-shadow .25s ease;overflow:hidden;isolation:isolate}
 .pintu::before{content:"";position:absolute;inset:auto -30% -55% auto;width:75%;aspect-ratio:1;border-radius:50%;
  background:linear-gradient(160deg,var(--c2),var(--c1));opacity:.16;z-index:-1;transition:transform .4s ease,opacity .3s}
@@ -105,16 +110,17 @@ h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-
 .pintu:hover::before,.pintu:focus-visible::before{transform:scale(1.15);opacity:.26}
 .pintu:focus-visible{outline:3px solid var(--c1);outline-offset:4px}
 .guru{--c1:var(--guru);--c2:var(--brand2)}
+.siswa{--c1:var(--siswa);--c2:var(--siswa2)}
 .ortu{--c1:var(--ortu);--c2:var(--ortu2)}
 .ico{width:68px;height:68px;border-radius:22px;display:grid;place-items:center;color:#fff;
  background:linear-gradient(160deg,var(--c2),var(--c1));box-shadow:0 14px 24px -10px var(--c1)}
 .ico svg{width:34px;height:34px}
-.pintu h2{font-size:clamp(1.25rem,2.6vw,1.55rem);font-weight:700;letter-spacing:-.01em}
-.pintu p{color:var(--muted);font-size:.93rem;line-height:1.65;max-width:34ch}
+.pintu h2{font-size:clamp(1.2rem,2.2vw,1.45rem);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
+.pintu p{color:var(--muted);font-size:.92rem;line-height:1.65;max-width:34ch}
 .btn{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;
- padding:15px 16px 15px 24px;border-radius:18px;color:#fff;font-weight:600;
+ padding:15px 16px 15px 22px;border-radius:18px;color:#fff;font-weight:600;
  background:linear-gradient(180deg,var(--c2),var(--c1));box-shadow:0 8px 0 -3px rgba(0,0,0,.18),0 16px 26px -12px var(--c1)}
-.btn i{width:36px;height:36px;border-radius:50%;background:#ffffff33;display:grid;place-items:center;transition:transform .25s}
+.btn i{width:36px;height:36px;flex:none;border-radius:50%;background:#ffffff33;display:grid;place-items:center;transition:transform .25s}
 .btn svg{width:18px;height:18px}
 .pintu:hover .btn i{transform:translateX(4px)}
 
@@ -123,11 +129,11 @@ h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-
 
 @keyframes naik{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .head,.pintu,.foot{animation:naik .7s cubic-bezier(.2,.7,.2,1) both}
-.guru{animation-delay:.12s}.ortu{animation-delay:.22s}.foot{animation-delay:.34s}
+.guru{animation-delay:.12s}.siswa{animation-delay:.2s}.ortu{animation-delay:.28s}.foot{animation-delay:.38s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-@media (max-width:720px){
- .grid{grid-template-columns:1fr}
+@media (max-width:900px){
+ .grid{grid-template-columns:1fr;max-width:520px}
  .pintu p{max-width:none}
  .orb.a{top:-4vh}
 }
@@ -142,9 +148,10 @@ h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-
    <svg viewBox="0 0 48 48" fill="none"><defs><linearGradient id="g" x1="10" y1="6" x2="38" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#7b97ff"/><stop offset="1" stop-color="#2447d6"/></linearGradient></defs><path d="M27 4c1 9 9 11 9 20 0 9-6 17-14 17-6 0-10-4-10-9 0-7 7-9 9-15 1-4 4-7 6-13z" fill="url(#g)"/></svg>
   </div>
   <div class="eyebrow">Selamat datang di</div>
-  <h1>ADM SMPN20KONSEL</h1>
+  <h1>SAKTI</h1>
+  <div class="kep">Sistem Akademik Terpadu dan Informatif</div>
   <div class="sch" id="nm">SMP Negeri 20 Konawe Selatan</div>
-  <p class="sub">Aplikasi administrasi sekolah. Pilih pintu masuk sesuai peran Anda: satu aplikasi untuk data, pembelajaran, dan perkembangan siswa.</p>
+  <p class="sub">Pilih pintu masuk sesuai peran Anda: satu aplikasi untuk data, pembelajaran, dan perkembangan siswa.</p>
  </header>
 
  <section class="grid" aria-label="Pilih jenis akun">
@@ -156,7 +163,18 @@ h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-
     <h2>Admin &amp; Guru</h2>
     <p>Kelola data siswa, presensi, penilaian, dan pembelajaran dengan akun dari admin sekolah.</p>
    </div>
-   <span class="btn">Masuk sebagai Admin atau Guru<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
+   <span class="btn">Masuk Admin atau Guru<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
+  </a>
+
+  <a class="pintu siswa" href="login-siswa.html">
+   <span class="ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 18.3 4 17.5v-12z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v15h5.5c.8 0 1.5-.7 1.5-1.5v-12z"/><path d="M7 8h2M7 11h2M15 8h2M15 11h2"/></svg>
+   </span>
+   <div>
+    <h2>Siswa</h2>
+    <p>Masuk menggunakan NIS dan kata sandi dari admin sekolah.</p>
+   </div>
+   <span class="btn">Masuk Siswa<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></span>
   </a>
 
   <a class="pintu ortu" href="orangtua.html">
@@ -174,7 +192,7 @@ h1{font-size:clamp(1.6rem,5.2vw,2.7rem);font-weight:800;line-height:1.15;letter-
  <footer class="foot">
   <b id="nm2">SMP Negeri 20 Konawe Selatan</b><br>
   Jl. Sabulakoa - Landono, Desa Sabulakoa, Kec. Sabulakoa, Kab. Konawe Selatan<br>
-  Lupa kata sandi atau belum punya akun guru? Hubungi admin sekolah.
+  Lupa kata sandi atau belum punya akun? Hubungi admin sekolah.
  </footer>
 </main>
 

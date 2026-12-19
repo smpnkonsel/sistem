@@ -19,7 +19,9 @@ async function muatAktif(){
  return AKTIF}
 
 // Halaman utama tiap peran.
-const rumah=r=>r=='admin_sekolah'?'dashboard-admin.html':r=='wali_murid'?'dashboard-orangtua.html':'dashboard-guru.html';
+const rumah=r=>r=='admin_sekolah'?'dashboard-admin.html':r=='wali_murid'?'dashboard-orangtua.html':r=='siswa'?'dashboard-siswa.html':'dashboard-guru.html';
+// Identitas login siswa memakai email teknis deterministik; siswa cukup memasukkan NIS.
+const emailLoginSiswa=nis=>String(nis||'').trim()+'@siswa.sagu.id';
 // Pengendali sistem dari Admin > Pengaturan Aplikasi (tersimpan di sagu_pengaturan/utama).
 const CTL=(k,def)=>AKTIF.ctl&&AKTIF.ctl[k]!=null&&AKTIF.ctl[k]!==''?AKTIF.ctl[k]:def;
 // Profil + hak akses dibaca SEKALI per 5 menit (cache sesi) lalu dipakai ulang di setiap halaman.
@@ -29,7 +31,7 @@ async function bacaProfil(uid){
  if(!s.exists)throw Error('Akun belum terdaftar di data pengguna');
  const p=s.data();
  if(p.aktif===false)throw Error('Akun Anda dinonaktifkan. Hubungi admin sekolah.');
- const m={uid,nama:p.nama||p.email||'Pengguna',role:p.role,email:p.email||'',nip:p.nip||'',hp:p.hp||'',foto:p.foto||'',guruDocId:p.guruDocId||'',kelas:[],mapel:[],pairs:[],waliKelas:[],binaan:[],kelasAll:[],anak:p.role=='wali_murid'?(p.anak||[]).map(a=>({...a})):[]};
+ const m={uid,nama:p.nama||p.email||'Pengguna',role:p.role,email:p.email||'',nip:p.nip||'',hp:p.hp||'',foto:p.foto||'',nis:String(p.nis||''),siswaDocId:p.siswaDocId||'',guruDocId:p.guruDocId||'',kelas:[],mapel:[],pairs:[],waliKelas:[],binaan:[],kelasAll:[],anak:p.role=='wali_murid'?(p.anak||[]).map(a=>({...a})):[]};
  if(p.role=='guru'){
   // Wali kelas = kelas yang waliId-nya akun ini (ditetapkan admin di Data Kelas). Data lama memakai ID dokumen guru.
   const ids=[uid];if(m.guruDocId&&m.guruDocId!==uid)ids.push(m.guruDocId);
@@ -47,6 +49,12 @@ async function bacaProfil(uid){
   kls.forEach(q=>q.forEach(d=>{const n=d.data().nama;if(n&&!m.waliKelas.includes(n))m.waliKelas.push(n)}));
   m.waliKelas.sort();
   m.kelasAll=[...new Set([...m.kelas,...m.waliKelas])]}
+ if(p.role=='siswa'){
+  if(!m.nis)throw Error('Profil akun siswa belum memiliki NIS. Hubungi admin sekolah.');
+  const sd=await fs.collection('siswa').doc(m.nis).get();
+  if(!sd.exists)throw Error('Data siswa dengan NIS '+m.nis+' tidak ditemukan. Hubungi admin sekolah.');
+  const x=sd.data();m.nama=x.nama||m.nama;m.kelas=x.kelas||'';m.jk=x.jk||'';m.siswaDocId=m.nis;
+ }
  if(p.role=='wali_murid'){ // nama & kelas anak selalu diambil dari Data Siswa (kelas bisa berubah)
   await Promise.all(m.anak.map(async a=>{try{
    const q=await fs.collection('siswa').where('nis','==',String(a.nis)).limit(1).get();
@@ -95,7 +103,7 @@ const keluar = async () => {
 
   // Simpan role sebelum profil dan cache dibersihkan.
   const role = ME?.role;
-  const tujuan = ROOT + (role === 'wali_murid' ? 'orangtua.html' : 'login.html');
+  const tujuan = ROOT + (role === 'wali_murid' ? 'orangtua.html' : role === 'siswa' ? 'login-siswa.html' : 'login.html');
 
   // Bersihkan cache aplikasi.
   Memo.bersihkan();
@@ -190,7 +198,7 @@ function Boot(fn) {
         location.href = ROOT + (
           roleTerakhir === 'wali_murid'
             ? 'orangtua.html'
-            : 'login.html'
+            : roleTerakhir === 'siswa' ? 'login-siswa.html' : 'login.html'
         );
 
         return;
@@ -222,7 +230,7 @@ function Boot(fn) {
       await muatProfil(u.uid);
     } catch (e) {
       if (seq !== _bootSeq) return;
-      alert(e.message);
+      await SAGUUI.alert(e.message,{jenis:'error',judul:'Gagal memuat profil'});
       return keluar();
     }
 
@@ -249,12 +257,14 @@ function Boot(fn) {
 
     const dW = p.includes('/ORANGTUA/') ||
                p.endsWith('dashboard-orangtua.html');
+    const dS = p.includes('/SISWA/') || p.endsWith('dashboard-siswa.html');
 
     if (
       dA ? !ADM() :
       dG ? ME.role !== 'guru' :
       dW ? ME.role !== 'wali_murid' :
-      false
+      dS ? ME.role !== 'siswa' :
+      ME.role === 'siswa'
     ) {
       location.href = ROOT + rumah(ME.role);
       return;
@@ -274,6 +284,11 @@ function Boot(fn) {
 
     buildSidebar();
 
+    // Antrian profil diproses tanpa polling, maksimal sekali tiap 10 menit per sesi admin.
+    if (ADM() && typeof Sinkron !== 'undefined' && Sinkron.bukaAdmin) {
+      try { await Sinkron.bukaAdmin(); } catch (e) { console.warn('Antrian profil belum diproses:', e); }
+    }
+
     SCOPE = 'own';
 
     try {
@@ -281,6 +296,10 @@ function Boot(fn) {
     } catch (e) {
       console.error(e);
       toast('Terjadi kesalahan: ' + (e.message || e), false);
+    } finally {
+      document.dispatchEvent(new CustomEvent('sagu:page-ready', {
+        detail: { path: location.pathname, sequence: seq }
+      }));
     }
 
   })();

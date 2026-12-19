@@ -97,6 +97,46 @@ const Sinkron = (() => {
     }
   };
 
+  /* ---------- Antrian profil mandiri: salinan lintas dokumen hanya diproses admin ---------- */
+  function badgeProfil(teks, tampil=true) {
+    let el=document.getElementById('sagu-sinkron-profil-badge');
+    if(!el){el=document.createElement('div');el.id='sagu-sinkron-profil-badge';el.style.cssText='position:fixed;right:16px;top:76px;z-index:9999;padding:8px 12px;border-radius:999px;background:#fff4d6;color:#805400;border:1px solid #f1d48a;box-shadow:0 3px 14px #0002;font:600 12px system-ui;max-width:80vw';document.body.append(el)}
+    el.textContent=teks;el.hidden=!tampil;
+  }
+  async function prosesAntrianProfil() {
+    const q=await fs.collection('sinkron').limit(50).get();
+    if(q.empty){badgeProfil('',false);return{diproses:0,gagal:[],dibaca:0};}
+    badgeProfil(q.size+' perubahan menunggu sinkron');
+    let diproses=0;const gagal=[];
+    for(const d of q.docs){
+      const x=d.data()||{};
+      try{
+        if(x.jenis==='siswa'){
+          await rambatSiswa(String(x.nis||''),{nama:x.nama||'',kelas:x.kelas||''},{nama:x.lamaNama===undefined?x.nama:x.lamaNama});
+        }else if(x.jenis==='guru'){
+          if(!x.uid)throw Error('UID guru tidak ada.');
+          const kl=await fs.collection('kelas').where('waliId','==',x.uid).get();
+          for(let i=0;i<kl.docs.length;i+=400){const b=fs.batch();kl.docs.slice(i,i+400).forEach(k=>{if((k.data().wali||'')!==String(x.nama||''))b.update(k.ref,{wali:String(x.nama||'')})});await b.commit();}
+        }else throw Error('Jenis antrian tidak dikenal: '+String(x.jenis||'-'));
+        await d.ref.delete();diproses++;
+      }catch(e){gagal.push(d.id+': '+(e.code||e.message));console.warn('Antrian profil belum selesai:',d.id,e);}
+    }
+    ['guru','users','opts:@guru','guru:daftar','siswa','kelas','opts:@kelas','opts:kelas','siswa:all'].forEach(k=>{try{Memo.buang(k)}catch(_){}});
+    if(gagal.length)badgeProfil(gagal.length+' perubahan menunggu sinkron');else badgeProfil('',false);
+    return{diproses,gagal,dibaca:q.size};
+  }
+  async function bukaAdmin() {
+    if(!ADM())return null;
+    const p=location.pathname;
+    const sasaran=p.endsWith('dashboard-admin.html')||(/\/ADMIN\/data-master\/(siswa|guru|kelas)\.html$/i).test(p);
+    if(!sasaran)return null;
+    const k='sagu_sinkron_profil_terakhir',sekarang=Date.now();
+    let lama=0;try{lama=Number(sessionStorage.getItem(k)||0)}catch(_){}
+    if(sekarang-lama<10*60*1000)return null;
+    try{sessionStorage.setItem(k,String(sekarang))}catch(_){}
+    return prosesAntrianProfil();
+  }
+
   async function jalankan(t) {
     const a = antrian();
     if (!a.some((x) => sama(x, t))) await simpanAntrian([...a, t]);
@@ -224,5 +264,5 @@ const Sinkron = (() => {
     return h;
   }
 
-  return { sebelumTambah, sebelumUbah, setelahUbah, sebelumHapus, dipakai, periksa, ringkas, selaraskan, lanjutkanTertunda, antrian, kerja, jalankan };
+  return { sebelumTambah, sebelumUbah, setelahUbah, sebelumHapus, dipakai, periksa, ringkas, selaraskan, lanjutkanTertunda, antrian, kerja, jalankan, prosesAntrianProfil, bukaAdmin };
 })();

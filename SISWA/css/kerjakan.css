@@ -1,0 +1,50 @@
+/* SAGU SISWA — tampilan mengerjakan ujian & tugas (memakai variabel tema --nm-*) */
+.kj{display:grid;gap:12px;max-width:1100px;margin:0 auto}
+.kj-hide{display:none!important}
+.kj-card{padding:16px;border:1px solid var(--nm-line,#dcdfe8);border-radius:14px;background:var(--nm-card,#fff);color:var(--nm-text,inherit);min-width:0;overflow-wrap:anywhere}
+.kj-top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--nm-line,#dcdfe8);border-radius:14px;background:var(--nm-card,#fff);color:var(--nm-text,inherit)}
+.kj-top b{font-size:16px}.kj-top small{display:block;color:var(--nm-muted,#667);font-size:12px;margin-top:2px}
+.kj-hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kj-timer{padding:7px 12px;border-radius:30px;background:var(--nm-bg,#eef1f8);font-size:13px}.kj-timer b{font-size:14px;font-variant-numeric:tabular-nums}
+.kj-timer.warn{background:#fef3c7;color:#92400e}.kj-timer.crit{background:#fee2e2;color:#b91c1c}
+.kj-body{display:grid;grid-template-columns:270px minmax(0,1fr);gap:12px;align-items:start}
+.kj-body.solo{grid-template-columns:minmax(0,1fr)}
+.kj-side{position:sticky;top:78px;display:grid;gap:12px}
+.kj-side>.btn{width:100%;box-sizing:border-box}
+.kj-who b{display:block}.kj-who span{font-size:12px;color:var(--nm-muted,#667)}
+.kj h3{margin:12px 0 8px;font-size:13px}
+.kj-pt{height:8px;border-radius:8px;background:var(--nm-bg,#eef1f8);overflow:hidden}.kj-pf{height:100%;width:0;background:#16a34a;transition:width .25s}
+.kj-pl{margin-top:6px;font-size:12px;color:var(--nm-muted,#667)}
+.kj-ng{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.kj-nc{padding:8px 0;border-radius:9px;border:1px solid var(--nm-line,#dcdfe8);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.kj-nc.a{background:#dcfce7;border-color:#16a34a;color:#166534}.kj-nc.f{box-shadow:inset 0 0 0 2px #f59e0b}
+.kj-nc.cur{outline:2px solid var(--nm-accent,#2563eb);outline-offset:1px;font-weight:700}
+.kj-lg{display:grid;gap:4px;margin-top:10px;font-size:11px;color:var(--nm-muted,#667)}
+.kj-qh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.kj-qn{font-weight:700}.kj-qn small{font-weight:400;color:var(--nm-muted,#667)}
+.kj-flag{border:1px solid var(--nm-line,#dcdfe8);background:transparent;color:inherit;border-radius:30px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+.kj-flag.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
+.kj-qt{font-size:16px;line-height:1.6;white-space:pre-wrap;margin:6px 0 14px}
+.kj-hint{font-size:12px;color:var(--nm-muted,#667);margin:0 0 8px}
+.kj-opts{display:grid;gap:8px;border:0;padding:0;margin:0;min-width:0}
+.kj-opt{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--nm-line,#dcdfe8);border-radius:12px;cursor:pointer;min-width:0}
+.kj-opt.sel{border-color:var(--nm-accent,#2563eb);background:rgba(37,99,235,.08)}
+.kj-opt input{margin-top:3px}.kj-ol{min-width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--nm-bg,#eef1f8);font-size:12px;font-weight:700;flex:none}
+/* Gambar di soal dan pilihan: tidak melebihi kartu, tinggi dibatasi */
+.kj-qt img,.kj-opt img,.kj-card img{max-width:100%;height:auto;vertical-align:middle}
+.kj-qt img{display:block;max-height:240px;width:auto;object-fit:contain;margin:10px 0;background:#fff;border-radius:10px}
+.kj-opt img{max-height:90px;width:auto;background:#fff;border-radius:8px}
+.kj textarea,.kj input[type=url]{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--nm-line,#dcdfe8);background:transparent;color:inherit;font:inherit}
+.kj-nb{display:flex;justify-content:space-between;gap:8px;margin-top:16px}
+.kj-gate{text-align:center;padding:30px 10px;display:grid;gap:10px;justify-items:center}
+.kj-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.kj-note{padding:10px 12px;border-radius:10px;background:var(--nm-bg,#eef1f8);font-size:12px}
+.kj-note.ok{background:#dcfce7;color:#166534}.kj-note.err{background:#fee2e2;color:#b91c1c}
+.kj-mo{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:12px}
+.kj-mb{background:var(--nm-card,#fff);color:var(--nm-text,inherit);width:min(560px,100%);max-height:90vh;overflow:auto;border-radius:16px;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.kj-mb h3{margin:0 0 8px;font-size:17px}.kj-mb ol{padding-left:20px;line-height:1.6;font-size:14px}
+.kj-info{display:grid;gap:6px;margin-bottom:12px;font-size:13px}.kj-info div{display:flex;justify-content:space-between;gap:10px}.kj-info span{color:var(--nm-muted,#667)}
+.kj-ma{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+/* Layar lebar: navigasi sudah tampil di samping, tombol "Daftar soal" tidak perlu */
+@media(min-width:861px){#kj-qs{display:none!important}}
+@media(max-width:860px){.kj-body{grid-template-columns:1fr}.kj-side{display:none;position:static}.kj-side.open{display:grid}.kj-qt img{max-height:200px}}
