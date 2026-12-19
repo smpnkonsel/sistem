@@ -1,7 +1,7 @@
 /* =====================================================
    ANALITIK SEKOLAH — khusus admin.
    Sumber: master siswa/kelas, presensi, nilai, tugas_online/pengumpulan,
-   ujian/jawaban, dan rapor. Data mengikuti TA/semester aktif SAGU.
+   ujian/jawaban, dan rapor. Data mengikuti TA/semester aktif SAKTI.
    Pembacaan subkoleksi tugas/ujian dilakukan saat tombol Muat Analitik ditekan.
 ===================================================== */
 const AdmAnalitik={
@@ -26,7 +26,7 @@ const AdmAnalitik={
   try{
    const [siswa0,nilai0,pres0,rapor0,tugas0,ujian0,mi]=await Promise.all([
     DB.list('siswa',{all:true}),DB.list('nilai',{all:true}),DB.list('presensi',{all:true}),DB.list('rapor',{all:true}),
-    Memo.ambilTTL('analitik:tugas-online',30e3,async()=>(await fs.collection('tugas_online').get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['tugas_online']}),Memo.ambilTTL('analitik:ujian-online',30e3,async()=>(await fs.collection('ujian').get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['ujian']}),infoMapel()
+    Memo.ambilTTL('analitik:tugas-online',5*6e4,async()=>(await fs.collection('tugas_online').get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['tugas_online']}),Memo.ambilTTL('analitik:ujian-online',5*6e4,async()=>(await fs.collection('ujian').get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['ujian']}),infoMapel()
    ]);
    const filt=x=>(!kl||x.kelas===kl),siswa=siswa0.filter(filt),nilai=nilai0.filter(filt),pres=ratakanPresensi(pres0).filter(filt),rapor=rapor0.filter(x=>filt(x)&&x.ta===TA()&&x.sem===SEM());
    const tugas=tugas0.filter(x=>filt(x)&&(!x.ta||x.ta===TA())&&(!x.sem||x.sem===SEM()));
@@ -36,8 +36,8 @@ const AdmAnalitik={
    const kelasList=kl?[kl]:[...new Set(siswa.map(s=>s.kelas).filter(Boolean))].sort(urutKelas);
    // Baca subkoleksi hanya untuk tugas/ujian periode dan kelas terpilih.
    const [taskSubs,examSubs]=await Promise.all([
-    Promise.all(tugas.map(t=>Memo.ambilTTL(`analitik:tugas:${t.id}`,20e3,async()=>{const s=await fs.collection('tugas_online').doc(t.id).collection('pengumpulan').get();return{id:t.id,kelas:t.kelas,total:s.size,rows:s.docs.map(d=>d.data())}},false,{deps:['tugas_online'],persist:false}))),
-    Promise.all(ujian.map(u=>Memo.ambilTTL(`analitik:ujian:${u.id}`,20e3,async()=>{const s=await fs.collection('ujian').doc(u.id).collection('jawaban').get();return{id:u.id,kelas:u.kelas,total:s.size,rows:s.docs.map(d=>d.data())}},false,{deps:['ujian'],persist:false})))
+    Promise.all(tugas.map(t=>Memo.ambilTTL(`analitik:tugas:${t.id}`,5*6e4,async()=>{const s=await fs.collection('tugas_online').doc(t.id).collection('pengumpulan').get();return{id:t.id,kelas:t.kelas,total:s.size,rows:s.docs.map(d=>d.data())}},false,{deps:['tugas_online'],persist:false}))),
+    Promise.all(ujian.map(u=>Memo.ambilTTL(`analitik:ujian:${u.id}`,5*6e4,async()=>{const s=await fs.collection('ujian').doc(u.id).collection('jawaban').get();return{id:u.id,kelas:u.kelas,total:s.size,rows:s.docs.map(d=>d.data())}},false,{deps:['ujian'],persist:false})))
    ]);
    const totalSiswa=siswa.length,hadirPct=presValid.length?Math.round(stat.Hadir/presValid.length*100):0;
    const avgNilai=nilai.length?avg(nilai.map(n=>+n.nilai).filter(Number.isFinite)):null;

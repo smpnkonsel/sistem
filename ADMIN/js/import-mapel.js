@@ -1,5 +1,5 @@
 /* =====================================================
-   IMPOR EXCEL/CSV + UNDUH TEMPLAT: Data Mapel (SAGU)
+   IMPOR EXCEL/CSV + UNDUH TEMPLAT: Data Mapel (SAKTI)
    Koleksi "sagu_mapel", field: kategori, nama, jam.
    Kolom templat: Jenis, Nama, Jam per minggu.
    - Mapel yang sudah ada (jenis + nama sama) -> diperbarui (merge) HANYA bila jam berubah
@@ -162,7 +162,7 @@ function ImportMapel() {
       }
 
       toast(`${tulis.length} mapel berhasil diimpor.` + (sama ? ` ${sama} tidak berubah.` : "") + (lewat.length ? ` ${lewat.length} baris dilewati.` : ""), "ok");
-      setTimeout(() => window.SAGURouter?.refresh(), 0);
+      setTimeout(() => window.SAKTIRouter?.refresh(), 0);
     } catch (e) {
       console.error("Impor mapel:", e);
       toast("Gagal saat " + tahap + ": " + ((e && (e.code || e.message)) || String(e)), "err");

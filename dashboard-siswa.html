@@ -8,65 +8,148 @@
 <link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-global.css">
 <link rel="stylesheet" href="assets/css/tema.css">
 <style>
-.sd-head{margin-bottom:16px}.sd-head h1{margin:0}.sd-head p{margin:4px 0 0;color:var(--muted,#64748b)}
-.sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-.sd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-top:14px}
+.sd-head{margin-bottom:18px}
+.sd-head h1{margin:0;font-size:24px}
+.sd-head p{margin:4px 0 0;color:var(--muted,#64748b);font-size:14px}
+
+/* Ringkasan angka */
+.sd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sd-stat{position:relative;padding:14px 16px 14px 20px;overflow:hidden}
+.sd-stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--aksen,#3b63f0)}
+.sd-stat.s-tugas{--aksen:#3b63f0}
+.sd-stat.s-ujian{--aksen:#8b5cf6}
+.sd-stat.s-nilai{--aksen:#1F8A57}
+.sd-stat.s-rem{--aksen:#D9534F}
+.sd-stat.s-hadir{--aksen:#F0A400}
+.sd-stat b{display:block;font-size:28px;line-height:1.2}
+.sd-stat span{font-size:13px;color:var(--muted,#64748b)}
+
+/* Kartu */
+.sd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px;align-items:start}
 .sd-card{padding:16px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);min-width:0}
-.sd-card h3{margin:0 0 10px;font-size:15px}
-.sd-stat b{display:block;font-size:28px}.sd-stat span{font-size:13px;color:var(--muted,#64748b)}
-.sd-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line,#e2e8f0);font-size:14px}
-.sd-row:first-of-type{border-top:0}.sd-row small{color:var(--muted,#64748b);text-align:right}
-.sd-row a{font-weight:600;text-decoration:none}.sd-row a:hover{text-decoration:underline}
-.sd-bar{height:8px;border-radius:8px;background:var(--line,#e2e8f0);margin:4px 0 10px}
-.sd-bar i{display:block;height:100%;border-radius:8px;background:#1F8A57}.sd-bar.low i{background:#D9534F}
-.sd-empty{margin:0;font-size:13px;color:var(--muted,#64748b)}
+.sd-two .sd-card{min-height:170px}
+.sd-wide{grid-column:span 2}
+@media(max-width:700px){.sd-wide{grid-column:auto}}
+.sd-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:15px}
+.sd-badge{min-width:22px;padding:2px 8px;border-radius:999px;background:rgba(59,99,240,.12);color:#3b63f0;font-size:12px;font-weight:600;text-align:center}
+.sd-sub-judul{margin:12px 0 2px;font-size:12px;font-weight:600;color:var(--muted,#64748b)}
+.sd-sub-judul:first-of-type{margin-top:0}
+
+/* Baris daftar */
+.sd-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-top:1px solid var(--line,#e2e8f0);font-size:14px}
+.sd-row:first-of-type{border-top:0}
+.sd-main{min-width:0;flex:1}
+.sd-main a{font-weight:600;text-decoration:none}
+.sd-main a:hover{text-decoration:underline}
+.sd-sub{margin-top:2px;font-size:12px;color:var(--muted,#64748b);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical}
+.sd-side{flex:none;text-align:right}
+
+/* Penanda kecil */
+.sd-chip{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(100,116,139,.14);font-size:12px;font-weight:600;white-space:nowrap}
+.sd-chip.warn{background:rgba(240,164,0,.18);color:#b97800}
+.sd-chip.bad{background:rgba(217,83,79,.16);color:#c0392b}
+.sd-chip.ok{background:rgba(31,138,87,.16);color:#1F8A57}
+
+/* Bilah ketuntasan */
+.sd-bar{height:8px;border-radius:8px;background:var(--line,#e2e8f0);margin:5px 0 12px}
+.sd-bar i{display:block;height:100%;border-radius:8px;background:#1F8A57}
+.sd-bar.low i{background:#D9534F}
+
+.sd-chart{position:relative;height:220px}
+.sd-empty{margin:0;padding:6px 0;font-size:13px;color:var(--muted,#64748b)}
 .sd-more{display:inline-block;margin-top:10px;font-size:13px;font-weight:600}
 </style>
+<link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="assets/image/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/image/favicon-192.png?v=2">
+<link rel="apple-touch-icon" href="assets/image/apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3b63f0">
+<meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 <main id="main"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script src="assets/js/cache.js"></script>
 <script src="assets/js/firebase-config.js"></script>
 <script src="assets/js/tema.js"></script>
 <script src="assets/js/ui-global.js"></script>
 <script src="assets/js/auth.js"></script><script src="assets/js/helper.js"></script>
-<script src="assets/js/util.js"></script>
+<script src="assets/js/util.js"></script><script src="assets/js/siswa-data.js"></script>
 <script src="assets/js/sidebar.js"></script>
 <script src="assets/js/bantuan.js"></script>
 <script>
 // Alamat relatif dari folder dasbor ini (folder yang sejajar dengan assets dan SISWA).
 const TUGAS_KERJAKAN='SISWA/tugas/kerjakan.html';
 const TUGAS_DAFTAR='SISWA/tugas/daftar.html';
+// Ujian: sesuaikan nama koleksi dan alamat halaman dengan aplikasimu.
+const UJIAN_KOLEKSI='ujian';
+const UJIAN_KERJAKAN='SISWA/ujian/kerjakan.html';
+const UJIAN_DAFTAR='SISWA/ujian/daftar.html';
 
 Boot(async()=>{
- const kartu=(judul,isi)=>`<article class="sd-card"><h3>${judul}</h3>${isi}</article>`;
+ const kartu=(judul,isi,jumlah)=>`<article class="sd-card"><h3><span>${judul}</span>${jumlah>0?`<span class="sd-badge">${jumlah}</span>`:''}</h3>${isi}</article>`;
  const kosong=t=>`<p class="sd-empty">${t}</p>`;
- const baris=(a,b)=>`<div class="sd-row"><span>${a}</span><small>${b}</small></div>`;
- const daftar=(arr,fn,t)=>arr===null?kosong('Data belum bisa dimuat.'):arr.length?arr.map(fn).join(''):kosong(t);
+ const chip=(t,k='')=>`<span class="sd-chip ${k}">${t}</span>`;
+ // utama dan sub sudah berupa HTML aman (di-esc oleh pemanggil)
+ const baris=(utama,sub,kanan)=>`<div class="sd-row"><div class="sd-main">${utama}${sub?`<small class="sd-sub">${sub}</small>`:''}</div>${kanan?`<span class="sd-side">${kanan}</span>`:''}</div>`;
+ const daftar=(arr,fn,t)=>arr===null?kosong('Data belum bisa dimuat. Coba muat ulang halaman.'):arr.length?arr.map(fn).join(''):kosong(t);
+ const subJudul=t=>`<p class="sd-sub-judul">${t}</p>`;
 
  Q('main').innerHTML=`<header class="sd-head"><h1>Selamat datang, ${esc(ME.nama)}</h1>
  <p>Kelas ${esc(ME.kelas||'-')}, NIS ${esc(ME.nis)}</p></header><div id="isi">${kosong('Memuat data belajarmu...')}</div>`;
 
  // Hanya ambil dokumen milik siswa/kelasnya. null = gagal dimuat (beda dengan kosong).
  const ambil=async(kol,field,nilai,batas=100)=>{
+  try{return await SiswaData.baca(kol,field,nilai,batas)}
+  catch(e){console.warn(kol,e.message);return null}
+ };
+ const nis=String(ME.nis);
+ let kls=ME.kelas||'';
+ // Aturan Firestore membandingkan kelas dengan dokumen siswa, jadi kelas diambil dari dokumen itu (sama seperti halaman Ujian).
+ try{if(typeof getDok=='function'){const p=await getDok('siswa',nis,{strict:true});if(p&&p.kelas)kls=String(p.kelas)}}
+ catch(e){console.warn('Gagal membaca data siswa, memakai kelas dari sesi:',e.message)}
+
+ const waktu=v=>v&&v.toDate?v.toDate():v?new Date(v):null;
+ const akhir=t=>{const w=waktu(t.batasWaktu);return w?w.getTime():Infinity};
+ const ms=v=>{const d=waktu(v);return d&&!isNaN(d)?d.getTime():0};
+
+ // Tugas aktif: sudah terbit, belum lewat batas waktu, dan belum dikumpulkan siswa ini.
+ // Jika status pengumpulan satu tugas gagal dibaca, tugas itu tetap ditampilkan.
+ // Memakai kunci cache yang sama dengan halaman Tugas/Ujian siswa (SISWA/js/tugas.js, ujian.js): sekali baca untuk keduanya.
+ const ambilAktif=async kol=>{
   try{
-   let q=fs.collection(kol);
-   if(field)q=q.where(field,'==',nilai);
-   return (await q.limit(batas).get()).docs.map(d=>({id:d.id,...d.data()}));
+   const semua=await Memo.ambilTTL(`siswa:tugas:daftar:${ME.nis}:${kls}`,60e3,async()=>{const s=await fs.collection(kol).where('kelas','==',kls).where('status','==','terbit').get();return s.docs.map(d=>({id:d.id,...d.data()}))},false,{deps:['tugas_online']});
+   const buka=semua.filter(t=>akhir(t)>Date.now()).sort((a,b)=>akhir(a)-akhir(b));
+   const sub=await Promise.all(buka.map(t=>Memo.ambilTTL(`siswa:tugas:pengumpulan:${t.id}:${nis}`,60e3,async()=>{try{const d=await fs.collection(kol).doc(t.id).collection('pengumpulan').doc(nis).get();return d.exists?d.data():null}catch(e){console.warn('pengumpulan',e.message);return null}},false,{deps:['tugas_online'],persist:false})));
+   return buka.filter((t,i)=>!sub[i]);
   }catch(e){console.warn(kol,e.message);return null}
  };
- const nis=String(ME.nis),kls=ME.kelas||'';
- const [jad,tugas,nil,rem,pre,rencana,info,mi]=await Promise.all([
+
+ // Ujian: berstatus terbit, belum lewat waktu selesai, dan belum dikumpulkan/dinilai.
+ // Yang sedang berlangsung tampil lebih dulu, lalu yang akan dibuka menurut waktu mulai.
+ const ambilUjian=async()=>{
+  try{
+   const semua=await Memo.ambilTTL(`siswa:ujian:daftar:${ME.nis}:${kls}`,60e3,async()=>{try{const q=await fs.collection(UJIAN_KOLEKSI).where('kelas','==',kls).where('status','in',['terbit','selesai']).get();return q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){if(e.code!=='permission-denied')throw e;const q=await fs.collection(UJIAN_KOLEKSI).where('kelas','==',kls).where('status','==','terbit').get();return q.docs.map(d=>({id:d.id,...d.data()}))}},false,{deps:['ujian']});
+   const buka=semua.filter(u=>u.status==='terbit'&&ms(u.selesai)>Date.now()).map(u=>({...u}));
+   const jw=await Promise.all(buka.map(u=>Memo.ambilTTL(`siswa:ujian:jawaban:${u.id}:${nis}`,60e3,async()=>{const j=await fs.collection(UJIAN_KOLEKSI).doc(u.id).collection('jawaban').doc(nis).get();return j.exists?j.data():null},false,{deps:['ujian'],persist:false}).catch(e=>{console.warn('jawaban',e.message);return null})));
+   buka.forEach((u,i)=>u._j=jw[i]);
+   const jalan=u=>ms(u.mulai)<=Date.now();
+   return buka.filter(u=>!['terkumpul','dinilai'].includes(u._j&&u._j.status))
+    .sort((a,b)=>(jalan(b)-jalan(a))||(jalan(a)?ms(a.selesai)-ms(b.selesai):ms(a.mulai)-ms(b.mulai)));
+  }catch(e){console.warn(UJIAN_KOLEKSI,e.message);return null}
+ };
+
+ const [jad,aktif,ujian,nil,rem,pre,rencana,info,mi]=await Promise.all([
   ambil('jadwal','kelas',kls),
-  fs.collection('tugas_online').where('kelas','==',kls).where('status','==','terbit').get()
-   .then(q=>q.docs.map(d=>({id:d.id,...d.data()}))).catch(e=>{console.warn('tugas_online',e.message);return null}),
-  ambil('nilai','nis',nis,200),
-  ambil('remedial','nis',nis),
-  ambil('presensi','nis',nis,200),
+  ambilAktif('tugas_online'),
+  ambilUjian(),
+  ambil('nilai','nis',nis,0),
+  ambil('remedial','nis',nis,0),
+  ambil('presensi_siswa','nis',nis,200).then(a=>a&&a.length?a:ambil('presensi','nis',nis,200)),
   ambil('rencana','kelas',kls),
   ambil('pengumuman',null,null,20),
   infoMapel().catch(()=>null)
@@ -76,32 +159,34 @@ Boot(async()=>{
  const urut=(a,f)=>a&&[...a].sort((x,y)=>String(x[f]||'').localeCompare(String(y[f]||''),'id',{numeric:true}));
  const jadHari=jad&&urut(jad.filter(j=>j.hari==namaHari),'jam');
 
- // Tugas aktif: belum lewat batas waktu dan belum dikumpulkan siswa ini.
- // Jika status pengumpulan satu tugas gagal dibaca, tugas itu tetap ditampilkan.
- const waktu=v=>v&&v.toDate?v.toDate():v?new Date(v):null;
- const lama=t=>waktu(t.batasWaktu)?waktu(t.batasWaktu).getTime():Infinity;
- let aktif=null;
- if(tugas){
-  const buka=tugas.filter(t=>lama(t)>Date.now()).sort((a,b)=>lama(a)-lama(b));
-  const sub=await Promise.all(buka.map(t=>fs.collection('tugas_online').doc(t.id).collection('pengumpulan').doc(nis).get().catch(e=>{console.warn('pengumpulan',e.message);return null})));
-  aktif=buka.filter((t,i)=>!sub[i]||!sub[i].exists);
- }
- const tempo=t=>{const d=waktu(t.batasWaktu);return !d?'Tanpa batas':d.toDateString()===new Date().toDateString()?'<b class="bahaya">Hari ini</b>':d.toLocaleDateString('id-ID',{dateStyle:'medium'})};
+ // Penanda tenggat: Hari ini / Besok / tanggal
+ const tempo=(t,denganJam)=>{
+  const mulai=denganJam?(t.mulai||t.waktuMulai):null,d=waktu(mulai||t.batasWaktu||t.selesai);
+  if(!d)return chip('Tanpa batas');
+  if(mulai&&d.getTime()<=Date.now())return chip('Berlangsung','ok');
+  const sel=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
+  const jam=mulai?', '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';
+  if(sel<=0)return chip('Hari ini'+jam,'bad');
+  if(sel==1)return chip('Besok'+jam,'warn');
+  return chip(d.toLocaleDateString('id-ID',{dateStyle:'medium'})+jam);
+ };
+
  const remBelum=rem&&rem.filter(r=>r.status!='Selesai');
  const nilUrut=urut(nil,'tanggal');
  const batas=n=>mi?+kk(mi,n.mapel,n.kelas||kls):75;
  const hadir=pre&&pre.length?Math.round(pre.filter(p=>p.status=='Hadir').length/pre.length*100)+'%':'—';
 
- const stat=(v,l)=>`<article class="sd-card sd-stat"><b>${v}</b><span>${l}</span></article>`;
- const ringkas=stat(aktif?aktif.length:'—','Tugas aktif')
-  +stat(nil&&nil.length?avg(nil.map(n=>n.nilai)).toFixed(1):'—','Rata-rata nilai')
-  +stat(remBelum?remBelum.length:'—','Remedial belum selesai')
-  +stat(hadir,'Kehadiran');
+ const stat=(v,l,k)=>`<article class="sd-card sd-stat ${k}"><b>${v}</b><span>${l}</span></article>`;
+ const ringkas=stat(aktif?aktif.length:'—','Tugas aktif','s-tugas')
+  +stat(ujian?ujian.length:'—','Ujian mendatang','s-ujian')
+  +stat(nil&&nil.length?avg(nil.map(n=>n.nilai)).toFixed(1):'—','Rata-rata nilai','s-nilai')
+  +stat(remBelum?remBelum.length:'—','Remedial belum selesai','s-rem')
+  +stat(hadir,'Kehadiran','s-hadir');
 
  const per={};(nil||[]).forEach(n=>(per[n.mapel]=per[n.mapel]||[]).push(n));
  const tuntas=Object.keys(per).sort().map(mp=>{
   const r=avg(per[mp].map(n=>n.nilai)),ok=r>=batas(per[mp][0]);
-  return `<div class="sd-row" style="border:0;padding:0"><span>${esc(mp)}</span><small>${r.toFixed(1)}, ${ok?'tuntas':'belum tuntas'}</small></div>
+  return `<div class="sd-row" style="border:0;padding:0"><div class="sd-main">${esc(mp)}</div><span class="sd-side">${chip(r.toFixed(1)+(ok?', tuntas':', belum tuntas'),ok?'ok':'bad')}</span></div>
   <div class="sd-bar ${ok?'':'low'}"><i style="width:${Math.max(0,Math.min(100,r))}%"></i></div>`}).join('');
 
  const lemah=nil&&nil.filter(n=>+n.nilai<batas(n));
@@ -109,29 +194,43 @@ Boot(async()=>{
  const baru=info&&urut(info,'tanggal').reverse().slice(0,4);
 
  const tugasIsi=daftar(aktif&&aktif.slice(0,5),
-   t=>baris(`<a href="${TUGAS_KERJAKAN}?id=${encodeURIComponent(t.id)}">${esc(t.judul)}</a><br>${esc(t.mapel)}`,tempo(t)),
+   t=>baris(`<a href="${TUGAS_KERJAKAN}?id=${encodeURIComponent(t.id)}">${esc(t.judul)}</a>`,esc(t.mapel),tempo(t)),
    'Tidak ada tugas yang menunggu.')
   +`<a class="sd-more" href="${TUGAS_DAFTAR}">Lihat semua tugas →</a>`;
 
+ const ujianIsi=daftar(ujian&&ujian.slice(0,5),u=>{
+   const jalan=ms(u.mulai)<=Date.now(),lanjut=u._j&&u._j.status=='mengerjakan';
+   // Ujian baru bisa dikerjakan setelah waktu mulai; sebelum itu tautannya ke daftar ujian.
+   const judul=`<a href="${jalan?UJIAN_KERJAKAN+'?id='+encodeURIComponent(u.id):UJIAN_DAFTAR}">${esc(u.judul||'Ujian')}</a>`;
+   const sub=[u.mapel,u.durasiMenit?u.durasiMenit+' menit':'',jalan?'ditutup '+new Date(ms(u.selesai)).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):''].filter(Boolean).map(esc).join(', ');
+   return baris(judul,sub,lanjut?chip('Lanjutkan','warn'):tempo(u,true))},
+   'Tidak ada ujian yang menunggu.')
+  +`<a class="sd-more" href="${UJIAN_DAFTAR}">Lihat semua ujian →</a>`;
+
+ const nilaiIsi=subJudul('Remedial')
+  +daftar(remBelum&&remBelum.slice(0,4),r=>baris(esc(r.mapel||'Remedial'),esc([r.bab,(r.nilaiAwal!=null&&r.nilaiAwal!=='')?'nilai awal '+r.nilaiAwal:'',r.jadwal?tglID(r.jadwal,1):''].filter(Boolean).join(', ')),chip(esc(r.status||'Belum'),'bad')),'Tidak ada remedial.')
+  +subJudul('Nilai terbaru')
+  +daftar(nilUrut&&nilUrut.slice(-4).reverse(),n=>baris(esc(n.mapel),esc(n.materi||n.tp||''),chip(esc(n.nilai),+n.nilai<batas(n)?'bad':'ok')),'Belum ada nilai.');
+
  Q('isi').innerHTML=`<section class="sd-grid">${ringkas}</section>
  <section class="sd-two">
- ${kartu('Jadwal hari ini',daftar(jadHari,j=>baris(esc(j.mapel),esc(j.jam)),'Tidak ada jadwal hari ini.'))}
- ${kartu('Tugas yang harus diselesaikan',tugasIsi)}
- ${kartu('Penilaian dan remedial',
-   daftar(remBelum,r=>baris(`<span class="bahaya">Remedial ${esc(r.mapel||'')}</span>`,esc(r.status||'Belum')),'Tidak ada remedial.')
-   +daftar(nilUrut&&nilUrut.slice(-4).reverse(),n=>baris(esc(n.mapel),esc(n.nilai)),'Belum ada nilai.'))}
- ${kartu('Perkembangan nilai',nil&&nil.length?'<canvas id="grafik"></canvas>':kosong('Grafik muncul setelah ada nilai.'))}
- ${kartu('Ketuntasan mata pelajaran',nil===null?kosong('Data belum bisa dimuat.'):tuntas||kosong('Belum ada nilai.'))}
- ${kartu('Materi yang perlu dipelajari',daftar(lemah&&lemah.slice(0,5),n=>baris(esc(n.materi||n.tp||n.mapel),`${esc(n.mapel)}, nilai ${esc(n.nilai)}`),'Belum ada materi di bawah KKTP.'))}
- ${kartu('Pertemuan berikutnya',daftar(berikut,r=>baris(`${esc(r.judul)}<br>${esc(r.mapel)}`,esc(tglID(r.tanggal,1))),'Guru belum mengisi rencana pertemuan.'))}
- ${kartu('Pengumuman terbaru',daftar(baru,p=>baris(`<b>${esc(p.judul)}</b><br>${esc(p.isi)}`,esc(tglID(p.tanggal,1))),'Belum ada pengumuman.'))}
+ ${kartu('Jadwal hari ini',daftar(jadHari,j=>baris(esc(j.mapel),'',chip(esc(j.jam))),'Tidak ada jadwal hari ini.'),jadHari&&jadHari.length)}
+ ${kartu('Tugas yang harus diselesaikan',tugasIsi,aktif&&aktif.length)}
+ ${kartu('Ujian yang akan datang',ujianIsi,ujian&&ujian.length)}
+ ${kartu('Perkembangan nilai',nil&&nil.length?'<div class="sd-chart"><canvas id="grafik"></canvas></div>':kosong('Grafik muncul setelah ada nilai.'))
+   .replace('class="sd-card"','class="sd-card sd-wide"')}
+ ${kartu('Penilaian dan remedial',nilaiIsi)}
+ ${kartu('Ketuntasan mata pelajaran',nil===null?kosong('Data belum bisa dimuat. Coba muat ulang halaman.'):tuntas||kosong('Belum ada nilai.'))}
+ ${kartu('Materi yang perlu dipelajari',daftar(lemah&&lemah.slice(0,5),n=>baris(esc(n.materi||n.tp||n.mapel),esc(n.mapel),chip(esc(n.nilai),'bad')),'Belum ada materi di bawah KKTP.'),lemah&&lemah.length)}
+ ${kartu('Pertemuan berikutnya',daftar(berikut,r=>baris(esc(r.judul),esc(r.mapel),chip(esc(tglID(r.tanggal,1)))),'Guru belum mengisi rencana pertemuan.'))}
+ ${kartu('Pengumuman terbaru',daftar(baru,p=>baris(`<b>${esc(p.judul)}</b>`,esc(p.isi),chip(esc(tglID(p.tanggal,1)))),'Belum ada pengumuman.'))}
  </section>`;
 
  if(Q('grafik')&&typeof Chart!='undefined'){
   const d=nilUrut.slice(-12);
   new Chart(Q('grafik'),{type:'line',data:{labels:d.map(n=>n.tanggal?tglID(n.tanggal,1):n.mapel),
-   datasets:[{label:'Nilai',data:d.map(n=>+n.nilai),borderColor:'#2B86E8',tension:.2}]},
-   options:{scales:{y:{min:0,max:100}},plugins:{legend:{display:false}}}});
+   datasets:[{label:'Nilai',data:d.map(n=>+n.nilai),borderColor:'#2B86E8',backgroundColor:'rgba(43,134,232,.12)',fill:true,tension:.25,pointRadius:3}]},
+   options:{maintainAspectRatio:false,scales:{y:{min:0,max:100}},plugins:{legend:{display:false}}}});
  }
 });
 </script>

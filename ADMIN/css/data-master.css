@@ -16,7 +16,7 @@
 .imp-kot ul{margin:0 0 12px;padding-left:18px;font-size:.8rem;max-height:160px;overflow:auto}
 .imp-kot .tb{display:flex;justify-content:flex-end;gap:10px}
 .imp-kot button{min-height:38px;padding:6px 16px;cursor:pointer;border:0;border-radius:14px;background:var(--nm-bg);color:var(--nm-text);box-shadow:var(--nm-out-s);font-weight:600}
-#imp-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3100;background:var(--nm-bg);color:var(--nm-text);padding:14px 22px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font:500 .92rem Poppins,sans-serif;max-width:min(420px,90vw);text-align:center}
+#imp-toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20002;background:var(--nm-bg);color:var(--nm-text);padding:14px 22px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);font:500 .92rem Poppins,sans-serif;max-width:min(420px,90vw);text-align:center}
 #imp-toast.err{color:var(--nm-warn)}#imp-toast.ok{color:var(--nm-ok)}
 
 /* ---- Data Kelas ---- */

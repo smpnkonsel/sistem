@@ -872,7 +872,7 @@ const GuruPresensi = {
         const ov = document.createElement('div');
         ov.className = 'gp-modal';
         ov.style.cssText =
-          'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;' +
+          'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:19000;' +
           'display:flex;align-items:flex-start;justify-content:center;' +
           'overflow:auto;padding:24px 12px;';
 

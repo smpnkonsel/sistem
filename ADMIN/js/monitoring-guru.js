@@ -24,9 +24,9 @@ const AdmMonitoringGuru={
    const opt=force?{all:true,paksa:true}:{all:true};
    const [users,assign,journal,tasks,exams,att]=await Promise.all([
     DB.list('users',{all:true,paksa:!!force}),DB.list('penugasan',opt),DB.list('jurnal',opt),
-    Memo.ambilTTL('monitoring:tugas-online',30e3,async()=>(await fs.collection('tugas_online').get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['tugas_online']}),
-    Memo.ambilTTL('monitoring:ujian-online',30e3,async()=>(await fs.collection('ujian').get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['ujian']}),
-    Memo.ambilTTL('monitoring:presensi-guru',30e3,async()=>(await fs.collection('presensiguru').get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['presensiguru']})
+    Memo.ambilTTL('monitoring:tugas-online',3*6e4,async()=>(await fs.collection('tugas_online').get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['tugas_online']}),
+    Memo.ambilTTL('monitoring:ujian-online',3*6e4,async()=>(await fs.collection('ujian').get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['ujian']}),
+    Memo.ambilTTL('monitoring:presensi-guru:'+TA(),3*6e4,async()=>(await fs.collection('presensiguru').where('ta','==',TA()).get()).docs.map(d=>({id:d.id,...d.data()})),!!force,{deps:['presensiguru']})
    ]);
    this.rows=users.filter(u=>u.role==='guru').sort((a,b)=>(a.nama||'').localeCompare(b.nama||'','id'));
    this.assignments=assign;this.journals=journal;this.tasks=tasks;this.exams=exams;this.attendance=att;

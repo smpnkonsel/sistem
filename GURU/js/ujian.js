@@ -1,4 +1,4 @@
-/* SAGU - Ujian Guru.
+/* SAKTI - Ujian Guru.
    Sumber soal: (1) Bank Soal manual (bank_soal): disalin ke ujian/<id>/soal, kunci privat di ujian/<id>/kunci/privat.
                 (2) Paket DOCX Google Drive (bank_soal_paket): ujian hanya menyimpan soalFile/soalSumber/soalPaketId;
                     siswa membaca DOCX langsung (gambar, PG kompleks, benar/salah, menjodohkan), dinilai otomatis.
@@ -6,7 +6,7 @@
    Daftar Ujian dan Hasil Ujian digabung: "Lihat hasil" membuka tabel hasil di halaman yang sama (tanpa pindah halaman).
    Hemat kuota: cache bermasa berlaku (daftar ujian, bank soal, paket, hasil),
    perubahan lokal setelah tulis (tanpa baca ulang), tombol "Muat ulang" untuk paksa baca dari server. */
-window.SAGUUjianGuru=(()=>{
+window.SAKTIUjianGuru=(()=>{
  const $=id=>document.getElementById(id), col=id=>fs.collection('ujian').doc(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const KOLEKSI_PAKET='bank_soal_paket';
  const TTL=2*60*1000, TTL_BANK=5*60*1000; /* masa berlaku cache */
@@ -58,7 +58,7 @@ window.SAGUUjianGuru=(()=>{
  .uj-kosong{text-align:center;color:var(--nm-muted);padding:28px!important}
  @media(max-width:650px){.uj-grid{grid-template-columns:1fr}.uj-field.full{grid-column:auto}}
  </style>`;
- function shell(title,body,sub){$('main').innerHTML=css+`<div class="uj-wrap"><div><h1>${title}</h1><p class="uj-muted">${sub||'Pengelolaan ujian online SAGU'}</p></div>${body}</div>`}
+ function shell(title,body,sub){$('main').innerHTML=css+`<div class="uj-wrap"><div><h1>${title}</h1><p class="uj-muted">${sub||'Pengelolaan ujian online SAKTI'}</p></div>${body}</div>`}
 
  /* Daftar ujian guru: dibaca sekali, lalu dipakai ulang selama cache berlaku (paksa=true -> baca dari server) */
  async function load(paksa){
@@ -95,7 +95,7 @@ window.SAGUUjianGuru=(()=>{
   $('uj-reload').onclick=async()=>{try{await daftar(true);toast('Daftar ujian dimuat ulang.')}catch(err){toast('Gagal: '+err.message,false)}};
   $('uj-list').onclick=async ev=>{const p=ev.target.closest('[data-publish]'),c=ev.target.closest('[data-close]'),d=ev.target.closest('[data-detail]');
    try{
-    if(p){const e=exams.find(x=>x.id===p.dataset.publish);if(!e) return;if(!(await SAGUUI.confirm('Terbitkan ujian ini? Siswa di kelas '+e.kelas+' akan dapat melihatnya.')))return;await col(e.id).update({status:'terbit',diterbitkan:firebase.firestore.FieldValue.serverTimestamp()});e.status='terbit';toast('Ujian diterbitkan.');tampilDaftar()}
+    if(p){const e=exams.find(x=>x.id===p.dataset.publish);if(!e) return;if(!(await SAKTIUI.confirm('Terbitkan ujian ini? Siswa di kelas '+e.kelas+' akan dapat melihatnya.')))return;await col(e.id).update({status:'terbit',diterbitkan:firebase.firestore.FieldValue.serverTimestamp()});e.status='terbit';toast('Ujian diterbitkan.');tampilDaftar()}
     else if(c){const e=exams.find(x=>x.id===c.dataset.close);await col(c.dataset.close).update({status:'selesai'});if(e)e.status='selesai';toast('Ujian ditutup.');tampilDaftar()}
     else if(d){await hasil(false,d.dataset.detail)} /* tampil di halaman yang sama */
    }catch(err){toast('Gagal: '+err.message,false)}}
@@ -105,7 +105,7 @@ window.SAGUUjianGuru=(()=>{
  shell('Buat Ujian',`<form id="uj-form" class="card"><div class="uj-grid">
   <div class="uj-field"><label>Judul ujian *</label><input id="uj-judul" required maxlength="120" placeholder="Contoh: Ulangan Harian Pythagoras"></div>
   <div class="uj-field"><label>Kelas dan mata pelajaran *</label><select id="uj-pair">${P.map(p=>`<option value="${esc(p.key)}">${esc(p.kelas)} — ${esc(p.mapel)}</option>`).join('')}</select></div>
-  <div class="uj-field full"><label>Masuk ke nilai *</label><select id="uj-tujuan" required>${SAGUNilaiOnline.opsi('ujian')}</select></div>
+  <div class="uj-field full"><label>Masuk ke nilai *</label><select id="uj-tujuan" required>${SAKTINilaiOnline.opsi('ujian')}</select></div>
   <div class="uj-field"><label>Waktu mulai *</label><input id="uj-mulai" type="datetime-local" required></div>
   <div class="uj-field"><label>Waktu selesai *</label><input id="uj-selesai" type="datetime-local" required></div>
   <div class="uj-field"><label>Durasi (menit) *</label><input id="uj-durasi" type="number" min="5" max="300" value="60" required></div>
@@ -124,19 +124,19 @@ window.SAGUUjianGuru=(()=>{
  drawBank();
  $('uj-form').onsubmit=async ev=>{ev.preventDefault();const pair=$('uj-pair').value,[kelas,mapel]=pair.split('|'),src=$('uj-sumber').value,start=new Date($('uj-mulai').value),end=new Date($('uj-selesai').value),dur=Number($('uj-durasi').value);
  if(isNaN(start)||isNaN(end)||end<=start)return toast('Waktu selesai harus setelah waktu mulai.',false);if(!Number.isInteger(dur)||dur<5||dur>300)return toast('Durasi harus 5–300 menit.',false);if(end-start<dur*60000)return toast('Rentang jadwal harus cukup untuk durasi ujian.',false);
- const tujuanNilai=$('uj-tujuan').value;if(!await SAGUNilaiOnline.bolehPakai('ujian',tujuanNilai,kelas,mapel))return;
+ const tujuanNilai=$('uj-tujuan').value;if(!await SAKTINilaiOnline.bolehPakai('ujian',tujuanNilai,kelas,mapel))return;
  const dasar={tujuanNilai,guruId:ME.uid,guru:ME.nama,kelas,mapel,tingkat:tingkat(kelas),ta:TA(),sem:SEM(),judul:$('uj-judul').value.trim(),petunjuk:$('uj-petunjuk').value.trim(),mulai:firebase.firestore.Timestamp.fromDate(start),selesai:firebase.firestore.Timestamp.fromDate(end),durasiMenit:dur,status:'draft',dibuat:firebase.firestore.FieldValue.serverTimestamp()};
  const btn=$('uj-save');
  if(src==='paket'){
   const p=paketList.find(x=>x.id===$('uj-paket').value);if(!p||!p.file)return toast('Pilih paket DOCX terlebih dahulu.',false);
   btn.disabled=true;btn.textContent='Menyimpan...';
-  try{await fs.collection('ujian').doc().set({...dasar,soalFile:p.file,soalSumber:p.sumber||'drive',soalPaketId:p.id,soalPaketNama:p.nama||'',jumlahSoal:0,totalBobot:0});examsT=0;toast('Ujian tersimpan sebagai draf.');window.SAGURouter?.go(new URL('daftar-ujian.html',location.href).href)}
+  try{await fs.collection('ujian').doc().set({...dasar,soalFile:p.file,soalSumber:p.sumber||'drive',soalPaketId:p.id,soalPaketNama:p.nama||'',jumlahSoal:0,totalBobot:0});examsT=0;toast('Ujian tersimpan sebagai draf.');window.SAKTIRouter?.go(new URL('daftar-ujian.html',location.href).href)}
   catch(err){console.error(err);btn.disabled=false;btn.textContent='Simpan sebagai Draf';toast('Gagal menyimpan ujian: '+err.message,false)}
   return}
  const ids=[...$('uj-bank').querySelectorAll('input:checked')].map(x=>x.value),selected=pool.filter(x=>ids.includes(x.id));if(!selected.length)return toast('Pilih minimal satu soal.',false);
  btn.disabled=true;btn.textContent='Menyimpan...';try{const ref=fs.collection('ujian').doc(),publicQuestions=[],keys=[];selected.forEach((q,i)=>{const no=i+1;publicQuestions.push({nomor:no,bankSoalId:q.id,tipe:q.tipe,pertanyaan:q.pertanyaan,opsi:q.tipe==='pilihan_ganda'?(q.opsi||[]).map(o=>({id:o.id,teks:o.teks})):[],bobot:Number(q.bobot)||1,materiId:q.materiId||'',tpId:q.tpId||'',tpKode:q.tpKode||''});keys.push({nomor:no,tipe:q.tipe,kunci:q.kunci??'',bobot:Number(q.bobot)||1,pembahasan:q.pembahasan||''})});
  await ref.set({...dasar,jumlahSoal:publicQuestions.length,totalBobot:publicQuestions.reduce((s,q)=>s+q.bobot,0)});
- const batch=fs.batch();publicQuestions.forEach(q=>batch.set(ref.collection('soal').doc(String(q.nomor).padStart(3,'0')),q));batch.set(ref.collection('kunci').doc('privat'),{items:keys});await batch.commit();examsT=0;toast('Ujian tersimpan sebagai draf.');window.SAGURouter?.go(new URL('daftar-ujian.html',location.href).href);
+ const batch=fs.batch();publicQuestions.forEach(q=>batch.set(ref.collection('soal').doc(String(q.nomor).padStart(3,'0')),q));batch.set(ref.collection('kunci').doc('privat'),{items:keys});await batch.commit();examsT=0;toast('Ujian tersimpan sebagai draf.');window.SAKTIRouter?.go(new URL('daftar-ujian.html',location.href).href);
  }catch(err){console.error(err);btn.disabled=false;btn.textContent='Simpan sebagai Draf';toast('Gagal menyimpan ujian: '+err.message,false)}}}
 
  /* ---- HASIL UJIAN (tabel), tampil di halaman Daftar Ujian ---- */
@@ -192,22 +192,42 @@ window.SAGUUjianGuru=(()=>{
   $('uj-results').onclick=ev=>{const b=ev.target.closest('[data-open]');if(!b)return;const s=subs.find(x=>x._id===b.dataset.open);if(!s)return;
    const done=patch=>{Object.assign(s,patch);tampilHasil(id,H)}; /* perbarui baris lokal, tanpa baca ulang Firestore */
    if(docx)reviewDocx(ref,s,e,done);else review(ref,s,Q,K,e,done)}
-  try{SAGUNilaiOnline.pasang({el:$('uj-tujuan-panel'),sumber:'ujian',ref,doc:e,ambil:()=>subs.filter(s=>s.status==='dinilai'&&s.nilai!=null).map(s=>({nis:s.nis||s._id,nama:s.nama,nilai:s.nilai}))});}catch(err){console.error(err);toast('Panel kolom nilai gagal dimuat: '+err.message,false)}
+  try{SAKTINilaiOnline.pasang({el:$('uj-tujuan-panel'),sumber:'ujian',ref,doc:e,ambil:()=>subs.filter(s=>s.status==='dinilai'&&s.nilai!=null).map(s=>({nis:s.nis||s._id,nama:s.nama,nilai:s.nilai}))});}catch(err){console.error(err);toast('Panel kolom nilai gagal dimuat: '+err.message,false)}
+ }
+
+ /* Jendela penilaian: memakai komponen modal global (.sakti-modal) agar selalu di tengah layar
+    dan mengikuti warna tema terang/gelap. */
+ function buatDialog(lebar){
+  if(window.SAKTIUI&&typeof SAKTIUI.buka==='function')return SAKTIUI.buka(lebar||720); /* modal global: tengah layar, Esc, tutup saat pindah halaman */
+  const ov=document.createElement('div');ov.className='sakti-modal-layer';
+  const dlg=document.createElement('div');dlg.className='sakti-modal lebar';dlg.style.width=`min(100%,${lebar||720}px)`;
+  ov.append(dlg);dlg.remove=()=>ov.remove();ov.onclick=ev=>{if(ev.target===ov)ov.remove()};
+  document.body.append(ov);requestAnimationFrame(()=>ov.classList.add('sakti-modal-show'));
+  return dlg;
+ }
+
+ /* Kirim nilai ujian ke Penilaian Akademik. Dipisah dari penyimpanan nilai ujian:
+    bila pengiriman gagal, nilai ujian tetap tersimpan dan guru mendapat pesan yang jelas. */
+ async function kirimAkademik(ref,e,s,nilai){
+  try{
+   await SAKTINilaiOnline.simpan({sumber:'ujian',sumberId:ref.id,ta:e.ta,sem:e.sem,tujuan:e.tujuanNilai,nis:s.nis,nama:s.nama,kelas:e.kelas,mapel:e.mapel,judul:e.judul,nilai});
+   toast('Nilai tersimpan dan masuk ke Penilaian Akademik.');
+  }catch(err){console.error(err);toast('Nilai ujian tersimpan, tetapi gagal masuk ke Penilaian Akademik: '+(err.code||err.message),false)}
  }
 
  /* ---- penilaian ujian DOCX: nilai otomatis dari siswa, guru menyetujui / mengubah ---- */
  function reviewDocx(ref,s,e,done){
-  const dlg=document.createElement('div');dlg.className='card';dlg.style.cssText='position:fixed;inset:8vh 3vw;z-index:10000;overflow:auto;background:var(--nm-card);box-shadow:0 10px 50px #0005';
+  const dlg=buatDialog(560);
   dlg.innerHTML=`<div class="uj-actions" style="justify-content:space-between"><h2>Penilaian ${esc(s.nama||s.nis)}</h2><button class="btn2" id="rev-close">Tutup</button></div><p class="uj-note">Nilai otomatis dihitung di perangkat siswa dari soal DOCX. Simpan untuk mengonfirmasi, atau ubah bila perlu.</p><div class="uj-q"><p>Benar ${esc(s.benar??'-')} dari ${esc(s.jumlahSoal??'-')} soal · Pelanggaran keluar halaman: ${esc(s.pelanggaran??0)}</p><label>Nilai (0–100) <input id="rev-nilai" type="number" min="0" max="100" step="0.5" value="${s.nilai??s.nilaiOtomatis??''}"></label><label>Catatan guru <textarea id="rev-note" rows="3">${esc(s.catatanGuru||'')}</textarea></label><button class="btn" id="rev-save">Simpan Penilaian</button></div>`;
-  document.body.append(dlg);dlg.querySelector('#rev-close').onclick=()=>dlg.remove();
+  dlg.querySelector('#rev-close').onclick=()=>dlg.remove();
   dlg.querySelector('#rev-save').onclick=async()=>{const raw=dlg.querySelector('#rev-nilai').value,n=Number(raw);if(raw===''||!Number.isFinite(n)||n<0||n>100)return toast('Masukkan nilai 0–100.',false);const b=dlg.querySelector('#rev-save');b.disabled=true;
    try{const patch={nilai:n,nilaiPoin:n,nilaiMaks:100,catatanGuru:dlg.querySelector('#rev-note').value.trim(),status:'dinilai'};
     await ref.collection('jawaban').doc(String(s.nis)).update({...patch,diperiksaPada:firebase.firestore.FieldValue.serverTimestamp()});
-    await SAGUNilaiOnline.simpan({sumber:'ujian',sumberId:ref.id,ta:e.ta,sem:e.sem,tujuan:e.tujuanNilai,nis:s.nis,nama:s.nama,kelas:e.kelas,mapel:e.mapel,judul:e.judul,nilai:n});toast('Nilai tersimpan dan masuk ke Penilaian Akademik.');dlg.remove();done(patch)}catch(err){b.disabled=false;toast('Gagal menyimpan nilai: '+err.message,false)}}}
+    await kirimAkademik(ref,e,s,n);dlg.remove();done(patch)}catch(err){b.disabled=false;toast('Gagal menyimpan nilai: '+err.message,false)}}}
 
  /* ---- penilaian ujian Bank Soal manual (pilihan ganda otomatis, uraian manual) ---- */
  function review(ref,s,Q,K,e,done){const ans=s.jawaban||{};let pg=0,pgMax=0,essayMax=0;const blocks=Q.map(q=>{const k=K.find(x=>x.nomor===q.nomor)||{},a=ans[q.nomor]??'';if(q.tipe==='pilihan_ganda'){pgMax+=q.bobot;if(String(a)===String(k.kunci))pg+=q.bobot;return `<div class="uj-q"><b>${q.nomor}. ${esc(q.pertanyaan)}</b><div class="uj-muted">Jawaban siswa: ${esc((q.opsi||[]).find(x=>String(x.id)===String(a))?.teks||'Belum dijawab')}</div><div class="uj-muted">Kunci: ${esc((q.opsi||[]).find(x=>String(x.id)===String(k.kunci))?.teks||'-')}</div><span class="uj-pill">${String(a)===String(k.kunci)?'Benar':'Belum benar'}</span></div>`}essayMax+=q.bobot;return `<div class="uj-q"><b>${q.nomor}. ${esc(q.pertanyaan)}</b><div class="uj-muted">Jawaban siswa</div><div>${esc(a||'Belum dijawab')}</div><div class="uj-note">Pedoman: ${esc(k.pembahasan||'Belum ada pedoman jawaban.')}</div><label>Nilai uraian (maks. ${q.bobot}) <input type="number" min="0" max="${q.bobot}" step="0.5" class="uj-essay-score" data-no="${q.nomor}" value="${Number(s.nilaiUraian?.[q.nomor]??0)}"></label></div>`}).join('');
- const totalMax=pgMax+essayMax,old=s.nilai??'';const dlg=document.createElement('div');dlg.className='card';dlg.style.cssText='position:fixed;inset:4vh 3vw;z-index:10000;overflow:auto;background:var(--nm-card);box-shadow:0 10px 50px #0005';dlg.innerHTML=`<div class="uj-actions" style="justify-content:space-between"><h2>Periksa ${esc(s.nama||s.nis)}</h2><button class="btn2" id="rev-close">Tutup</button></div><p class="uj-note">Koreksi pilihan ganda dihitung pada perangkat guru menggunakan kunci privat. Periksa nilai uraian secara manual.</p>${blocks}<div class="uj-q"><b>Ringkasan nilai</b><p>PG: ${pg} / ${pgMax}</p><label>Nilai uraian total (maks. ${essayMax}) <input id="rev-essay-total" type="number" min="0" max="${essayMax}" step="0.5" value="${Number(s.nilaiUraianTotal||0)}"></label><label>Catatan guru <textarea id="rev-note" rows="3">${esc(s.catatanGuru||'')}</textarea></label><p>Nilai akhir: <b id="rev-total">${old!==''?old:'Belum disimpan'} / ${totalMax}</b></p><button class="btn" id="rev-save">Simpan Penilaian</button></div>`;document.body.append(dlg);dlg.querySelector('#rev-close').onclick=()=>dlg.remove();const calc=()=>{const v=Math.max(0,Math.min(essayMax,Number(dlg.querySelector('#rev-essay-total').value)||0));dlg.querySelector('#rev-total').textContent=(pg+v)+' / '+totalMax};dlg.querySelector('#rev-essay-total').oninput=calc;dlg.querySelector('#rev-save').onclick=async()=>{const v=Number(dlg.querySelector('#rev-essay-total').value)||0;if(v<0||v>essayMax)return toast('Nilai uraian di luar rentang.',false);const scores={};dlg.querySelectorAll('.uj-essay-score').forEach(x=>scores[x.dataset.no]=Number(x.value)||0);for(const q of Q.filter(x=>x.tipe==='uraian'))if(scores[q.nomor]<0||scores[q.nomor]>q.bobot)return toast('Nilai soal uraian nomor '+q.nomor+' tidak valid.',false);const b=dlg.querySelector('#rev-save');b.disabled=true;try{const nilaiAkhir=Math.round((pg+v)/totalMax*100*100)/100;const patch={nilai:nilaiAkhir,nilaiPoin:pg+v,nilaiMaks:totalMax,nilaiPG:pg,nilaiUraianTotal:v,nilaiUraian:scores,catatanGuru:dlg.querySelector('#rev-note').value.trim(),status:'dinilai'};await ref.collection('jawaban').doc(String(s.nis)).update({...patch,diperiksaPada:firebase.firestore.FieldValue.serverTimestamp()});await SAGUNilaiOnline.simpan({sumber:'ujian',sumberId:ref.id,ta:e.ta,sem:e.sem,tujuan:e.tujuanNilai,nis:s.nis,nama:s.nama,kelas:e.kelas,mapel:e.mapel,judul:e.judul,nilai:nilaiAkhir});toast('Nilai tersimpan dan masuk ke Penilaian Akademik.');dlg.remove();done(patch)}catch(err){b.disabled=false;toast('Gagal menyimpan nilai: '+err.message,false)}}}
+ const totalMax=pgMax+essayMax,old=s.nilai??'';const dlg=buatDialog(760);dlg.innerHTML=`<div class="uj-actions" style="justify-content:space-between"><h2>Periksa ${esc(s.nama||s.nis)}</h2><button class="btn2" id="rev-close">Tutup</button></div><p class="uj-note">Koreksi pilihan ganda dihitung pada perangkat guru menggunakan kunci privat. Periksa nilai uraian secara manual.</p>${blocks}<div class="uj-q"><b>Ringkasan nilai</b><p>PG: ${pg} / ${pgMax}</p><label>Nilai uraian total (maks. ${essayMax}) <input id="rev-essay-total" type="number" min="0" max="${essayMax}" step="0.5" value="${Number(s.nilaiUraianTotal||0)}"></label><label>Catatan guru <textarea id="rev-note" rows="3">${esc(s.catatanGuru||'')}</textarea></label><p>Nilai akhir: <b id="rev-total">${old!==''?old:'Belum disimpan'} / ${totalMax}</b></p><button class="btn" id="rev-save">Simpan Penilaian</button></div>`;dlg.querySelector('#rev-close').onclick=()=>dlg.remove();const calc=()=>{const v=Math.max(0,Math.min(essayMax,Number(dlg.querySelector('#rev-essay-total').value)||0));dlg.querySelector('#rev-total').textContent=(pg+v)+' / '+totalMax};dlg.querySelector('#rev-essay-total').oninput=calc;dlg.querySelector('#rev-save').onclick=async()=>{const v=Number(dlg.querySelector('#rev-essay-total').value)||0;if(v<0||v>essayMax)return toast('Nilai uraian di luar rentang.',false);const scores={};dlg.querySelectorAll('.uj-essay-score').forEach(x=>scores[x.dataset.no]=Number(x.value)||0);for(const q of Q.filter(x=>x.tipe==='uraian'))if(scores[q.nomor]<0||scores[q.nomor]>q.bobot)return toast('Nilai soal uraian nomor '+q.nomor+' tidak valid.',false);const b=dlg.querySelector('#rev-save');b.disabled=true;try{const nilaiAkhir=Math.round((pg+v)/totalMax*100*100)/100;const patch={nilai:nilaiAkhir,nilaiPoin:pg+v,nilaiMaks:totalMax,nilaiPG:pg,nilaiUraianTotal:v,nilaiUraian:scores,catatanGuru:dlg.querySelector('#rev-note').value.trim(),status:'dinilai'};await ref.collection('jawaban').doc(String(s.nis)).update({...patch,diperiksaPada:firebase.firestore.FieldValue.serverTimestamp()});await kirimAkademik(ref,e,s,nilaiAkhir);dlg.remove();done(patch)}catch(err){b.disabled=false;toast('Gagal menyimpan nilai: '+err.message,false)}}}
  /* mode 'hasil' (tautan lama hasil-ujian.html): bila ada ?id= buka hasilnya, bila tidak tampilkan daftar */
  async function render(m){if(ME.role!=='guru')throw Error('Menu ini khusus guru.');mode=m;if(m==='buat')return buat();if(m==='hasil')return hasil();return daftar()}
  return {render};

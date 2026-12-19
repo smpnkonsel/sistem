@@ -5,7 +5,7 @@
 // Periode yang dipilih pengguna di bilah atas (jika belum memilih, memakai periode aktif dari Pengaturan Aplikasi).
 const TA=()=>LS.get('taPilih')||AKTIF.ta,SEM=()=>LS.get('semPilih')||AKTIF.sem;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(t,ok=true){if(window.SAGUUI){window.SAGUUI.toast(t,ok);return}const e=document.createElement('div');e.id='toast';e.textContent=t;e.style.background=ok?'var(--nm-bg)':'var(--nm-warn)';if(!ok)e.style.color='#fff';document.body.append(e);setTimeout(()=>e.remove(),2800)}
+function toast(t,ok=true){if(window.SAKTIUI){window.SAKTIUI.toast(t,ok);return}const e=document.createElement('div');e.id='toast';e.textContent=t;e.style.background=ok?'var(--nm-bg)':'var(--nm-warn)';if(!ok)e.style.color='#fff';document.body.append(e);setTimeout(()=>e.remove(),2800)}
 function exportCSV(name,head,rows){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
  const b=new Blob(['\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'.csv';a.click()}
@@ -117,7 +117,7 @@ async function Page(c){
  $('tb').onclick=async e=>{const b=e.target,r=id=>rows.find(x=>x.id==id);
   if(b.dataset.more){lim+=200;draw()}
   if(b.dataset.e)form(r(b.dataset.e));
-  if(b.dataset.d&&await SAGUUI.confirm('Hapus data ini?',{judul:'Hapus data',bahaya:true,ok:'Ya, hapus'})){try{if(c.col=='siswa'){if(!window.SiswaUmum)throw Error('SiswaUmum belum dimuat. Periksa tag script siswa-umum.js.');await SiswaUmum.hapus(r(b.dataset.d))}else await DB.remove(c.col,b.dataset.d);if(c.col=='penugasan')syncAkses().catch(()=>{});toast('Data dihapus');load()}catch(x){toast('Gagal menghapus: '+x.message,false)}}
+  if(b.dataset.d&&await SAKTIUI.confirm('Hapus data ini?',{judul:'Hapus data',bahaya:true,ok:'Ya, hapus'})){try{if(c.col=='siswa'){if(!window.SiswaUmum)throw Error('SiswaUmum belum dimuat. Periksa tag script siswa-umum.js.');await SiswaUmum.hapus(r(b.dataset.d))}else await DB.remove(c.col,b.dataset.d);if(c.col=='penugasan')syncAkses().catch(()=>{});toast('Data dihapus');load()}catch(x){toast('Gagal menghapus: '+x.message,false)}}
   if(b.dataset.w){const x=r(b.dataset.w);open('https://wa.me/'+String(x.hp).replace(/\D/g,'').replace(/^0/,'62')+'?text='+encodeURIComponent(x.pesan||''))}};
  load();const api={reload:()=>load(true),rows:()=>rows};(c.extra||[]).forEach((x,i)=>{const b=$('xb'+i);if(b)b.onclick=()=>x[1](api)});return api}
 

@@ -2,4 +2,4 @@
 #hasil td input[type=checkbox]{width:18px;height:18px;cursor:pointer}
 #hasil td{text-align:left}
 #hasil table td:nth-child(n+3){min-width:34px}
-input.nl{width:78px}
+input.nl.nl-rchk{width:78px}   /* khusus tabel RCHK; sebelumnya menimpa lebar input.nl halaman Penilaian setelah berpindah halaman */

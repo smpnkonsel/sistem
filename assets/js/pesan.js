@@ -23,7 +23,7 @@ function kirimPesanUI(o){
  f.onsubmit=async e=>{e.preventDefault();const v=f.querySelector('[name=tj]:checked').value,teks=f.querySelector('[name=pesan]').value.trim();let T=[];
   if(v=='semua')T=S;else if(v=='kelas'){const ks=[...tk.querySelectorAll('input:checked')].map(c=>c.value);T=S.filter(s=>ks.includes(s.kelas))}else T=S.filter(s=>pil.has(String(s.nis)));
   if(!T.length)return toast('Pilih tujuan pesan terlebih dahulu.',false);if(!teks)return;
-  if(T.length>20&&!(await SAGUUI.confirm(`Kirim pesan ke ${T.length} orang tua?`)))return;
+  if(T.length>20&&!(await SAKTIUI.confirm(`Kirim pesan ke ${T.length} orang tua?`)))return;
   const bt=f.querySelector('.btn');bt.disabled=true;
   try{for(let i=0;i<T.length;i+=400){const b=fs.batch();
     T.slice(i,i+400).forEach(s=>b.set(fs.collection('pesan').doc(),{nis:String(s.nis),nama:s.nama,kelas:s.kelas,hp:s.hp||'',pesan:teks,tanggal:hariIni(),dari:o.dari,peran:o.peran,guruId:ME.uid,guru:ME.nama,ta:TA(),sem:SEM(),dibuat:Date.now()}));

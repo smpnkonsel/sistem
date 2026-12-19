@@ -1,4 +1,4 @@
-/* SAGU SISWA — Mengerjakan Tugas
+/* SAKTI SISWA — Mengerjakan Tugas
    Membaca : tugas_online/<id>
    Menulis : tugas_online/<id>/pengumpulan/<nis>  (dibaca guru di Pengumpulan & Nilai)
    Dua mode:
@@ -8,7 +8,7 @@
    Setelah dikirim (atau dinilai) jawaban terkunci.
    Field tugas_online untuk mode 2: soalFile (ID Drive), soalSumber (bawaan 'drive'), menit (opsional).
    Membutuhkan global: fs, firebase, ME (nis, nama, kelas). */
-window.SAGUTugasKerjakan = (() => {
+window.SAKTITugasKerjakan = (() => {
  const $ = n => document.getElementById('kj-' + n);
  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const DAFTAR = 'daftar.html';
@@ -37,7 +37,7 @@ window.SAGUTugasKerjakan = (() => {
   clearInterval(tick); running = false;
   $('mo').classList.add('kj-hide'); $('tmr').classList.add('kj-hide'); $('qs').classList.add('kj-hide'); $('sub').textContent = '';
   $('panel').innerHTML = `<div class="kj-card kj-gate"><h2>${esc(judul)}</h2><p>${esc(teks)}</p><div class="kj-acts">${ulang ? '<button class="btn" id="kj-ulang" type="button">Coba lagi</button>' : ''}<a class="btn2" href="${DAFTAR}">Kembali ke daftar tugas</a></div></div>`;
-  if (ulang) $('ulang').onclick = () => window.SAGURouter?.refresh();
+  if (ulang) $('ulang').onclick = () => window.SAKTIRouter?.refresh();
  }
  function konfirmasi(teks, fn, judul) {
   $('mj').textContent = judul || 'Kumpulkan tugas?';
@@ -149,7 +149,7 @@ window.SAGUTugasKerjakan = (() => {
 
  async function muatSoal(utamakanCache) {
   let storage, parser;
-  try { [storage, parser] = await Promise.all([import('./storage.js'), import('./parser.js')]) }
+  try { [storage, parser] = await Promise.all([import('../../assets/js/soal/storage.js'), import('../../assets/js/soal/parser.js')]) }
   catch (e) { console.error(e); throw new Error('Gagal memuat storage.js / parser.js di folder js/ siswa: ' + (e.message || e)) }
   await muatMammoth();
   const buffer = await storage.ambilDokumen({ sumber: T.soalSumber || 'drive', file: T.soalFile }, { utamakanCache: !!utamakanCache });
@@ -158,7 +158,7 @@ window.SAGUTugasKerjakan = (() => {
   let list;
   if (idx >= 0) {
    let khusus;
-   try { khusus = await import('./parser-khusus.js') } catch { throw new Error('Berkas parser-khusus.js tidak ditemukan di folder js/.') }
+   try { khusus = await import('../../assets/js/soal/parser-khusus.js') } catch { throw new Error('Berkas assets/js/soal/parser-khusus.js tidak ditemukan.') }
    let pg = []; try { pg = parser.parseSoalBaru(html.slice(0, idx), '') } catch {}
    list = pg.map(q => ({ ...q, t: 'pg' })); list = list.concat(khusus.parseKhusus(html.slice(idx), list.length));
   } else list = parser.parseSoalBaru(html, '').map(keModel);

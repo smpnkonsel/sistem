@@ -23,7 +23,7 @@
    Tutup dengan Esc atau klik di luar kotak = batal. Fokus terkunci di dalam dialog.
    bahaya:true -> fokus awal di tombol Batal dan tombol utama berwarna merah.
 ===================================================== */
-function dialogKonfirm(pesan, opsi={}){return window.SAGUUI?window.SAGUUI.confirm(pesan,opsi):Promise.resolve(false)}
+function dialogKonfirm(pesan, opsi={}){return window.SAKTIUI?window.SAKTIUI.confirm(pesan,opsi):Promise.resolve(false)}
 
 /* =====================================================
    KALENDER AKADEMIK: data & fungsi bantu

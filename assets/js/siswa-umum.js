@@ -315,7 +315,7 @@
     form.onsubmit = async e => {
       e.preventDefault(); const bt = form.querySelector('[type=submit]'); bt.disabled = true;
       try { await ajukanKoreksi(me, nis, field.value, form.elements.nilaiBaru.value, form.elements.alasan.value); d.close(); if (typeof toast === 'function') toast('Permintaan koreksi dikirim. Menunggu persetujuan admin.'); }
-      catch (err) { if (typeof toast === 'function') toast('Gagal mengajukan koreksi: ' + err.message, false); else if (global.SAGUUI) await global.SAGUUI.alert('Gagal mengajukan koreksi: ' + err.message, { judul: 'Permintaan koreksi' }); else console.warn(err); }
+      catch (err) { if (typeof toast === 'function') toast('Gagal mengajukan koreksi: ' + err.message, false); else if (global.SAKTIUI) await global.SAKTIUI.alert('Gagal mengajukan koreksi: ' + err.message, { judul: 'Permintaan koreksi' }); else console.warn(err); }
       bt.disabled = false;
     };
     d.addEventListener('close', () => d.remove(), { once: true }); d.showModal();
@@ -367,7 +367,7 @@
     const r = await rencanaGantiNis(lama, baru);
     if (r.sudah) return { sudah: true, jumlah: 0, ditulis: 0 };
     const pesan = `Ganti NIS ${r.lama} menjadi ${r.baru}?\n\nJumlah dokumen terdampak: ${r.jumlah}. Termasuk Data Siswa, presensi, nilai, catatan, pembinaan, penugasan wali siswa, akun siswa/orang tua, dan indeks KK bila ada.\n\nPastikan cadangan terbaru sudah diunduh.`;
-    const setuju = opsi.konfirmasi === false ? true : (typeof dialogApp === 'function' ? await dialogApp(pesan, { bahaya: true }) : global.SAGUUI ? await global.SAGUUI.confirm(pesan, { judul: 'Konfirmasi penggantian NIS', bahaya: true, ok: 'Ganti NIS' }) : false);
+    const setuju = opsi.konfirmasi === false ? true : (typeof dialogApp === 'function' ? await dialogApp(pesan, { bahaya: true }) : global.SAKTIUI ? await global.SAKTIUI.confirm(pesan, { judul: 'Konfirmasi penggantian NIS', bahaya: true, ok: 'Ganti NIS' }) : false);
     if (!setuju) return { dibatalkan: true, jumlah: r.jumlah, ditulis: 0 };
     let ditulis = 0;
     for (let i = 0; i < r.ops.length; i += 400) { const bagian = r.ops.slice(i, i + 400), b = db().batch(); bagian.forEach(o => { if (o.jenis === 'delete') b.delete(o.ref); else if (o.jenis === 'set') b.set(o.ref, o.data); else b.update(o.ref, o.data); }); try { await b.commit(); ditulis += bagian.length; } catch (e) { throw new Error('Migrasi NIS berhenti pada batch ' + (Math.floor(i / 400) + 1) + '. ' + e.message + '. Dokumen master siswa belum dipindahkan sampai seluruh referensi berhasil. Jalankan ulang persetujuan yang sama untuk melanjutkan; referensi yang sudah berubah tidak akan diproses ulang.'); } }

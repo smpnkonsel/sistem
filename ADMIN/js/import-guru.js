@@ -75,8 +75,8 @@ function ImportGuru() {
       if(!await konfirmasi("Impor data guru",pesan,detail,"Impor"))return;
       await GuruUmum.simpan(q.daftar());
       toast(`${baru} guru baru, ${ubah} diperbarui, ${tetap} tidak berubah.`+(lewat.length?` ${lewat.length} baris dilewati.`:""),"ok");
-      if (window.SAGURouter && typeof window.SAGURouter.refresh === "function") {
-        await window.SAGURouter.refresh();
+      if (window.SAKTIRouter && typeof window.SAKTIRouter.refresh === "function") {
+        await window.SAKTIRouter.refresh();
       } else {
         toast("Data berhasil diimpor. Buka ulang halaman Data Guru untuk melihat hasilnya.", "ok");
       }

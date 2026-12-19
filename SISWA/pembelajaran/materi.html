@@ -4,19 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Materi Belajar</title>
-<link rel="stylesheet" href="../../assets/css/style.css">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/ui-global.css">
 <link rel="stylesheet" href="../../assets/css/tema.css">
 <style>
-.mt-alat{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-.mt-alat input,.mt-alat select{padding:10px;border:1px solid var(--line,#cbd5e1);border-radius:10px;font:inherit;background:var(--card,#fff);color:inherit}
-.mt-alat input{flex:1;min-width:180px}
-.mt-item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line,#e2e8f0);border-left:4px solid #2B86E8;border-radius:12px;background:var(--card,#fff)}
-.mt-item.selesai{border-left-color:#1F8A57}
-.mt-item>div:first-child{flex:1;min-width:220px}
-.mt-item h3{margin:0 0 4px;font-size:16px}
-.mt-item p{margin:2px 0;font-size:13px;color:var(--muted,#64748b)}
-.mt-aksi{display:flex;align-items:center;gap:12px}
+.mt{--mt-aksen:#2B86E8;--mt-ok:#1F8A57;--mt-card:var(--card,#fff);--mt-line:var(--line,#e2e8f0);--mt-muted:var(--muted,#64748b)}
+.mt *{box-sizing:border-box}
+.mt-ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}
+.mt-stat{padding:14px 16px;border:1px solid var(--mt-line);border-radius:14px;background:var(--mt-card)}
+.mt-stat b{display:block;font-size:24px;line-height:1.2}
+.mt-stat span{font-size:12px;color:var(--mt-muted)}
+.mt-prog{margin:0 0 18px;padding:14px 16px;border:1px solid var(--mt-line);border-radius:14px;background:var(--mt-card)}
+.mt-prog-t{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px}
+.mt-bar{height:10px;border-radius:999px;background:rgba(100,116,139,.2);overflow:hidden}
+.mt-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--mt-aksen),var(--mt-ok));transition:width .35s}
+.mt-alat{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.mt-alat input,.mt-alat select{padding:10px 12px;border:1px solid var(--mt-line);border-radius:10px;font:inherit;background:var(--mt-card);color:inherit;min-height:42px}
+.mt-alat input{flex:1;min-width:200px}
+.mt-mapel{margin:26px 0 8px;display:flex;align-items:center;gap:10px;font-size:19px}
+.mt-mapel:before{content:"";width:6px;height:22px;border-radius:4px;background:var(--mt-aksen)}
+.mt-sem{margin:14px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mt-muted)}
+.mt-bab{border:1px solid var(--mt-line);border-radius:14px;background:var(--mt-card);margin-bottom:12px;overflow:hidden}
+.mt-bab[data-tuntas="1"]{border-color:var(--mt-ok)}
+.mt-bab>summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:600}
+.mt-bab>summary::-webkit-details-marker{display:none}
+.mt-no{flex:none;display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:12px;background:var(--mt-aksen);color:#fff;font-size:13px;font-weight:700}
+.mt-bab[data-tuntas="1"] .mt-no{background:var(--mt-ok)}
+.mt-jdl{flex:1;min-width:0}
+.mt-jdl small{display:block;font-weight:400;color:var(--mt-muted);margin-top:2px}
+.mt-panah{flex:none;transition:transform .2s;color:var(--mt-muted)}
+.mt-bab[open] .mt-panah{transform:rotate(180deg)}
+.mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:14px 16px 16px;border-top:1px solid var(--mt-line)}
+.mt-sub{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid var(--mt-line);border-top:4px solid var(--mt-aksen);border-radius:14px;background:var(--mt-card);box-shadow:0 2px 8px rgba(15,23,42,.06);transition:transform .15s,box-shadow .15s}
+.mt-sub:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.12)}
+.mt-sub.ok{border-top-color:var(--mt-ok)}
+.mt-lb{display:none;align-self:flex-start;padding:2px 10px;border-radius:999px;background:rgba(31,138,87,.14);color:var(--mt-ok);font-size:12px;font-weight:700}
+.mt-sub.ok .mt-lb{display:inline-block}
+.mt-nm{flex:1;font-weight:600;line-height:1.4}
+.mt-nm small{display:block;font-weight:400;color:var(--mt-muted);margin-top:6px}
+.mt-aks{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.mt-buka{text-align:center}
+.mt-nol{text-align:center;padding:8px 0}
+.mt-aks label{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.mt-aks input{width:18px;height:18px;accent-color:var(--mt-ok)}
+.mt-buka{display:inline-block;padding:8px 14px;border-radius:10px;background:var(--mt-aksen);color:#fff!important;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.mt-buka:hover{filter:brightness(1.08)}
+.mt-nol{color:var(--mt-muted);font-size:13px}
+.mt-kosong{padding:36px 16px;text-align:center;border:1px dashed var(--mt-line);border-radius:14px;color:var(--mt-muted)}
+.mt-skel{height:64px;border-radius:14px;margin-bottom:12px;background:linear-gradient(90deg,rgba(100,116,139,.12),rgba(100,116,139,.22),rgba(100,116,139,.12));background-size:200% 100%;animation:mtk 1.2s infinite}
+@keyframes mtk{to{background-position:-200% 0}}
+@media(max-width:560px){.mt-grid{grid-template-columns:1fr}}
 </style>
+<link rel="icon" href="../../favicon.ico?v=2" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="../../assets/image/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/image/favicon-192.png?v=2">
+<link rel="apple-touch-icon" href="../../assets/image/apple-touch-icon.png?v=2">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#3b63f0">
+<script src="../../assets/js/ui-global.js"></script>
+<meta name="robots" content="noindex, nofollow">
 </head>
 <body>
 <main id="main"></main>
@@ -28,51 +73,97 @@
 <script src="../../assets/js/tema.js"></script>
 <script src="../../assets/js/auth.js"></script>
 <script src="../../assets/js/helper.js"></script>
-<script src="../../assets/js/util.js"></script>
+<script src="../../assets/js/util.js"></script><script src="../../assets/js/siswa-data.js"></script>
 <script src="../../assets/js/sidebar.js"></script>
 <script src="../../assets/js/bantuan.js"></script>
 <script>
 Boot(async()=>{
- Q('main').innerHTML=`<h1>Materi Belajar</h1><p>Materi untuk kelas ${esc(ME.kelas||'-')}</p>
- <div class="mt-alat"><input id="cari" type="search" placeholder="Cari judul materi" aria-label="Cari judul materi">
- <select id="mapel" aria-label="Pilih mata pelajaran"><option value="">Semua mapel</option></select></div>
- <div id="daftar">Memuat materi...</div>`;
+ const tk=typeof tingkat==='function'?tingkat(ME.kelas||''):String(ME.kelas||'').trim().split(/[\s-]+/)[0];
+ const num=(a,b)=>String(a||'').localeCompare(String(b||''),'id',{numeric:true});
+ Q('main').innerHTML='<h1>Materi Belajar</h1><div class="mt" id="mt"><div class="mt-skel"></div><div class="mt-skel"></div><div class="mt-skel"></div></div>';
 
- let data;
+ let docs=[];
  try{
-  const s=await fs.collection('materi').where('kelas','==',ME.kelas||'').limit(100).get();
-  data=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.tanggal||'').localeCompare(String(a.tanggal||'')));
- }catch(e){Q('daftar').textContent='Materi gagal dimuat. Periksa koneksi, lalu muat ulang halaman.';console.warn(e.message);return}
+  docs=await SiswaData.materi(tk,ME.kelas||'');   // cache 10 menit, dibagi antar kunjungan
+ }catch(e){
+  console.error(e);
+  Q('mt').innerHTML='<div class="mt-kosong">Materi gagal dimuat ('+esc(e.code||e.message)+'). '+
+   (e.code==='permission-denied'?'Aturan Firestore belum mengizinkan siswa membaca materi.':'Periksa koneksi, lalu muat ulang halaman.')+'</div>';
+  return}
 
- // Tanda "sudah dipelajari" hanya disimpan di perangkat ini.
+ const seen=new Set();
+ const data=docs.filter(d=>!seen.has(d.id)&&seen.add(d.id)).map(d=>{
+  const x=d,mapel=x.mapel||'Lainnya',babNo=x.babNo??x.bab??'',babNama=x.babNama||'';
+  return{id:d.id,mapel,semester:x.semester||'',babNo,babNama,
+   babId:x.babId||`${mapel}|${babNo}|${babNama}`,
+   sub:x.subNama||x.judul||'Tanpa judul',link:x.tautan||x.link||'',
+   ket:x.ket||x.deskripsi||'',urut:x.urut||0}});
+
+ if(!data.length){
+  Q('mt').innerHTML=`<p>Materi untuk kelas <b>${esc(ME.kelas||'-')}</b></p><div class="mt-kosong"><b>Belum ada materi</b><br>Guru belum membagikan materi untuk kelasmu.</div>`;return}
+
  const kunci='materi_selesai_'+ME.nis;
  let selesai=[];try{selesai=JSON.parse(localStorage.getItem(kunci))||[]}catch(e){}
+ const simpan=()=>{try{localStorage.setItem(kunci,JSON.stringify(selesai))}catch(e){}};
+ const jBab=new Set(data.map(x=>x.babId)).size,MP=[...new Set(data.map(x=>x.mapel))].sort(num);
 
- [...new Set(data.map(m=>m.mapel).filter(Boolean))].sort().forEach(mp=>Q('mapel').add(new Option(mp,mp)));
+ Q('mt').innerHTML=`
+  <p style="margin:0 0 14px">Materi untuk kelas <b>${esc(ME.kelas||'-')}</b></p>
+  <div class="mt-ringkas">
+   <div class="mt-stat"><b>${MP.length}</b><span>Mata pelajaran</span></div>
+   <div class="mt-stat"><b>${jBab}</b><span>BAB</span></div>
+   <div class="mt-stat"><b>${data.length}</b><span>Subbab materi</span></div>
+   <div class="mt-stat"><b id="mt_n">0</b><span>Sudah dipelajari</span></div></div>
+  <div class="mt-prog"><div class="mt-prog-t"><span>Kemajuan belajar</span><b id="mt_pt">0%</b></div><div class="mt-bar"><i id="mt_pb"></i></div></div>
+  <div class="mt-alat">
+   <input id="mt_q" type="search" placeholder="Cari BAB atau subbab" aria-label="Cari materi">
+   <select id="mt_mp" aria-label="Mata pelajaran"><option value="">Semua mapel</option>${MP.map(x=>`<option>${esc(x)}</option>`).join('')}</select>
+   <select id="mt_sm" aria-label="Semester"><option value="">Semua semester</option><option>Ganjil</option><option>Genap</option></select>
+   <select id="mt_st" aria-label="Status"><option value="">Semua status</option><option value="belum">Belum dipelajari</option><option value="sudah">Sudah dipelajari</option></select></div>
+  <div id="mt_h"></div>`;
 
- const tampil=()=>{
-  const q=Q('cari').value.trim().toLowerCase(),mp=Q('mapel').value;
-  const hasil=data.filter(m=>(!mp||m.mapel===mp)&&String(m.judul||'').toLowerCase().includes(q));
-  Q('daftar').innerHTML=hasil.map(m=>{
-   const ok=selesai.includes(m.id),aman=/^https:\/\//i.test(m.link||'');
-   return `<article class="mt-item ${ok?'selesai':''}"><div>
-    <h3>${esc(m.judul||'Tanpa judul')}</h3>
-    <p>${esc(m.mapel||'-')}${m.tanggal?', '+esc(tglID(m.tanggal,1)):''}</p>
-    ${m.tp?`<p>Tujuan: ${esc(m.tp)}</p>`:''}${m.deskripsi?`<p>${esc(m.deskripsi)}</p>`:''}</div>
-    <div class="mt-aksi">${aman?`<a class="btn" href="${esc(m.link)}" target="_blank" rel="noopener">Buka materi</a>`:'<p>Belum ada tautan</p>'}
-    <label><input type="checkbox" data-id="${esc(m.id)}" ${ok?'checked':''}> Sudah dipelajari</label></div></article>`;
-  }).join('')||`<p>${data.length?'Tidak ada materi yang cocok dengan pencarian.':'Guru belum membagikan materi untuk kelasmu.'}</p>`;
- };
+ const hitungAtas=()=>{
+  const n=data.filter(x=>selesai.includes(x.id)).length,p=Math.round(n/data.length*100);
+  Q('mt_n').textContent=n;Q('mt_pt').textContent=p+'%  ('+n+'/'+data.length+')';Q('mt_pb').style.width=p+'%'};
 
- Q('cari').oninput=tampil;
- Q('mapel').onchange=tampil;
- Q('daftar').onchange=e=>{
-  const id=e.target.dataset.id;if(!id)return;
-  selesai=e.target.checked?[...selesai,id]:selesai.filter(x=>x!==id);
-  try{localStorage.setItem(kunci,JSON.stringify(selesai))}catch(err){}
-  tampil();
- };
- tampil();
+ const gam=()=>{
+  const q=Q('mt_q').value.trim().toLowerCase(),mp=Q('mt_mp').value,sm=Q('mt_sm').value,st=Q('mt_st').value;
+  const L=data.filter(x=>(!mp||x.mapel===mp)&&(!sm||!x.semester||x.semester===sm)&&
+   (!st||(st==='sudah')===selesai.includes(x.id))&&
+   `${x.babNama} ${x.babNo} ${x.sub} ${x.ket} ${x.mapel}`.toLowerCase().includes(q));
+  if(!L.length){Q('mt_h').innerHTML='<div class="mt-kosong">Tidak ada materi yang cocok dengan pilihanmu.</div>';return}
+  let out='';
+  [...new Set(L.map(x=>x.mapel))].sort(num).forEach(m=>{
+   out+=`<h2 class="mt-mapel">${esc(m)}</h2>`;
+   ['Ganjil','Genap',''].forEach(s=>{
+    const S=L.filter(x=>x.mapel===m&&x.semester===s);if(!S.length)return;
+    if(s)out+=`<div class="mt-sem">Semester ${s}</div>`;
+    const babs=new Map();S.forEach(x=>{if(!babs.has(x.babId))babs.set(x.babId,[]);babs.get(x.babId).push(x)});
+    [...babs.entries()].sort((a,b)=>(+a[1][0].babNo||0)-(+b[1][0].babNo||0)||num(a[1][0].babNama,b[1][0].babNama)).forEach(([bid,g])=>{
+     const f=g[0],tot=data.filter(x=>x.babId===bid&&x.mapel===m).length,sel=data.filter(x=>x.babId===bid&&x.mapel===m&&selesai.includes(x.id)).length;
+     out+=`<details class="mt-bab" open data-bab="${esc(bid)}" data-mapel="${esc(m)}" data-tuntas="${sel===tot?1:0}">
+      <summary><span class="mt-no">${f.babNo!==''?'BAB '+esc(f.babNo):'•'}</span>
+       <span class="mt-jdl">${esc(f.babNama||'Materi')}<small class="mt-cnt">${sel} dari ${tot} subbab dipelajari</small></span>
+       <span class="mt-panah">▾</span></summary>`+
+      '<div class="mt-grid">'+g.sort((a,b)=>a.urut-b.urut||num(a.sub,b.sub)).map(x=>{
+       const ok=selesai.includes(x.id),aktif=/^https:\/\//i.test(x.link);
+       return`<div class="mt-sub${ok?' ok':''}"><span class="mt-lb">✓ Selesai</span><div class="mt-nm">${esc(x.sub)}${x.ket?`<small>${esc(x.ket)}</small>`:''}</div>
+        <div class="mt-aks">${aktif?`<a class="mt-buka" href="${esc(x.link)}" target="_blank" rel="noopener">Buka materi</a>`:'<span class="mt-nol">Belum ada tautan</span>'}
+        <label><input type="checkbox" data-id="${esc(x.id)}"${ok?' checked':''}> Sudah dipelajari</label></div></div>`}).join('')+'</div></details>'})})});
+  Q('mt_h').innerHTML=out};
+
+ Q('mt_h').onchange=e=>{
+  const id=e.target.dataset&&e.target.dataset.id;if(!id)return;
+  selesai=e.target.checked?[...new Set([...selesai,id])]:selesai.filter(x=>x!==id);simpan();hitungAtas();
+  if(Q('mt_st').value){gam();return}
+  e.target.closest('.mt-sub').classList.toggle('ok',e.target.checked);
+  const bab=e.target.closest('.mt-bab'),bid=bab.dataset.bab,m=bab.dataset.mapel,
+   tot=data.filter(x=>x.babId===bid&&x.mapel===m).length,sel=data.filter(x=>x.babId===bid&&x.mapel===m&&selesai.includes(x.id)).length;
+  bab.querySelector('.mt-cnt').textContent=`${sel} dari ${tot} subbab dipelajari`;
+  bab.dataset.tuntas=sel===tot?1:0};
+ ['mt_mp','mt_sm','mt_st'].forEach(i=>Q(i).onchange=gam);
+ Q('mt_q').oninput=gam;
+ hitungAtas();gam();
 });
 </script>
 </body>

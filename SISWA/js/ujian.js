@@ -1,12 +1,13 @@
-/* SAGU SISWA — Ujian (daftar, hasil, kerjakan)
-   Dipanggil dari HTML: Boot(()=>SAGUUjianSiswa.render('daftar' | 'hasil' | 'kerjakan'))
-   - 'kerjakan' diteruskan ke window.SAGUUjianKerjakan (ujian-kerjakan.js, wajib dimuat sebelum file ini).
+/* SAKTI SISWA — Ujian (daftar, hasil, kerjakan)
+   Dipanggil dari HTML: Boot(()=>SAKTIUjianSiswa.render('daftar' | 'hasil' | 'kerjakan'))
+   - 'kerjakan' diteruskan ke window.SAKTIUjianKerjakan (ujian-kerjakan.js, wajib dimuat sebelum file ini).
    Membutuhkan global: fs, firebase, ME (role, nis, nama, kelas).
-   fs otomatis menambah awalan 'sagu_' (ujian → sagu_ujian, siswa → sagu_siswa), sama seperti modul guru. */
-window.SAGUUjianSiswa = (() => {
+   fs otomatis menambah awalan 'sagu_' (ujian → sagu_ujian, siswa → sagu_siswa), sama seperti modul guru.
+   TAMPILAN: daftar & hasil memakai KARTU dalam grid (.sus-cards / .sus-kt). */
+window.SAKTIUjianSiswa = (() => {
  const COL = 'ujian';
  /* ---- sesuaikan nama halaman dengan struktur folder siswa ---- */
-const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.html' };
+ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.html' };
  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const dt = v => v?.toDate ? v.toDate() : v ? new Date(v) : null, ms = v => dt(v)?.getTime() || 0;
  const fmt = v => { const d = dt(v); return d && !isNaN(d) ? d.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-' };
@@ -34,18 +35,23 @@ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.ht
  .sus-dl dd{margin:0;font-weight:600;font-size:.95rem}
  .sus-cta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
  .sus-cta .btn{padding:12px 22px;font-size:1rem;text-decoration:none}
- .sus-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px;flex-wrap:wrap}
- .sus-row.wr{border-left:4px solid var(--wr)}.sus-row.in{border-left:4px solid var(--in)}.sus-row.ok{border-left:4px solid var(--ok)}.sus-row.no{border-left:4px solid var(--nm-line,#cbd5e1)}
- .sus-row b{display:block;font-size:1.02rem}
- .sus-row small{color:var(--nm-muted,var(--mt));font-size:.85rem}
  .sus-ket{text-align:right;display:grid;gap:2px;font-size:.88rem}
  .sus-ket .st{font-weight:700}
- .sus-ket .st.wr{color:var(--wr)}.sus-ket .st.in{color:var(--in)}.sus-ket .st.ok{color:var(--ok)}.sus-ket .st.no{color:var(--nm-muted,var(--mt))}
  .sus-ket a{color:var(--ok);font-weight:600;text-decoration:none}
  .sus-nilai{font-size:2.2rem;font-weight:800;line-height:1;color:var(--ok);font-variant-numeric:tabular-nums}
  .sus-kosong{padding:24px 22px;text-align:left;display:grid;gap:6px;justify-items:start}
  .sus-kosong b{font-size:1.05rem}.sus-kosong span{color:var(--nm-muted,var(--mt))}
- @media(max-width:560px){.sus h1{font-size:1.35rem}.sus-open{padding:16px}.sus-ket{text-align:left}.sus-row{align-items:flex-start}}`;
+ .sus-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+ .sus-cards>.sus-open{grid-column:1/-1}
+ .sus-kt{display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-top:4px solid var(--nm-line,#cbd5e1);transition:transform .15s,box-shadow .15s}
+ .sus-kt:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,.12)}
+ .sus-kt.wr{border-top-color:var(--wr)}.sus-kt.in{border-top-color:var(--in)}.sus-kt.ok{border-top-color:var(--ok)}
+ .sus-kt b{display:block;font-size:1.05rem;line-height:1.3}
+ .sus-kt small{color:var(--nm-muted,var(--mt));font-size:.85rem}
+ .sus-kt .sus-ket{text-align:left;margin-top:auto}
+ .sus-badge{align-self:flex-start;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:rgba(100,116,139,.14);color:var(--nm-muted,var(--mt))}
+ .sus-badge.wr{background:rgba(180,83,9,.14);color:var(--wr)}.sus-badge.in{background:rgba(29,78,216,.14);color:var(--in)}.sus-badge.ok{background:rgba(21,128,61,.14);color:var(--ok)}
+ @media(max-width:560px){.sus h1{font-size:1.35rem}.sus-open{padding:16px}.sus-cards{grid-template-columns:1fr}}`;
 
  function gaya() {
   if (document.getElementById('sus-css')) return;
@@ -77,7 +83,7 @@ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.ht
   clearInterval(ticker);
   main().innerHTML = `<div class="sus"><div class="card sus-kosong"><b>${esc(judul)}</b><span>${esc(teks)}</span>
    ${diag ? `<small style="word-break:break-word">Info teknis: NIS ${esc(diag.nis)}, kelas sesi "${esc(diag.kelasSesi)}", kelas di data siswa "${esc(diag.kelasDok)}", langkah gagal: ${esc(diag.langkah)}, kode: ${esc(diag.kode || '-')}</small>` : ''}
-   <div class="sus-cta" style="margin-top:8px"><button class="btn" type="button" onclick="window.SAGURouter.refresh()">Coba lagi</button></div></div></div>`;
+   <div class="sus-cta" style="margin-top:8px"><button class="btn" type="button" onclick="window.SAKTIRouter.refresh()">Coba lagi</button></div></div></div>`;
  }
 
  /* ---- ambil ujian untuk kelas siswa + jawaban siswa pada tiap ujian ---- */
@@ -137,9 +143,10 @@ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.ht
     <dl class="sus-dl"><div><dt>Durasi mengerjakan</dt><dd>${esc(e.durasiMenit || '-')} menit</dd></div><div><dt>Dibuka</dt><dd>${fmt(e.mulai)}</dd></div><div><dt>Ditutup</dt><dd>${fmt(e.selesai)}</dd></div></dl>
     <div class="sus-cta"><a class="btn" href="${link(e)}">${lanjut ? 'Lanjutkan mengerjakan' : 'Mulai mengerjakan'}</a>${lanjut ? '<small class="sus-sub">Waktumu sudah berjalan.</small>' : ''}</div></article>`;
   };
-  const baris = (e, cls, status, ekstra) => `<article class="card sus-row ${cls}"><div><b>${esc(e.judul || 'Ujian')}</b><small>${esc(e.mapel || '-')}</small></div>
-   <div class="sus-ket"><span class="st ${cls}">${status}</span>${ekstra}</div></article>`;
-  const grup = (judul, arr, isi) => arr.length ? `<section class="sus-grup"><div class="sus-gh"><h2>${judul}</h2><span>${arr.length}</span></div>${arr.map(isi).join('')}</section>` : '';
+  const baris = (e, cls, status, ekstra) => `<article class="card sus-kt ${cls}"><span class="sus-badge ${cls}">${status}</span>
+   <div><b>${esc(e.judul || 'Ujian')}</b><small>${esc(e.mapel || '-')}</small></div>
+   <div class="sus-ket">${ekstra}</div></article>`;
+  const grup = (judul, arr, isi) => arr.length ? `<section class="sus-grup"><div class="sus-gh"><h2>${judul}</h2><span>${arr.length}</span></div><div class="sus-cards">${arr.map(isi).join('')}</div></section>` : '';
 
   const semua = list.length;
   main().innerHTML = `<div class="sus">${kepala('Ujian saya', 'Kelas ' + esc(ME.kelas || '-'), 'daftar')}
@@ -157,12 +164,13 @@ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.ht
   main().innerHTML = `<div class="sus">${kepala('Hasil ujian', 'Memuat…', 'hasil')}</div>`;
   const list = (await ambilData()).filter(e => e._j && ['terkumpul', 'dinilai'].includes(e._j.status)).sort((a, b) => ms(b._j.dikumpulkan) - ms(a._j.dikumpulkan));
   const kartu = e => {
-   const j = e._j, n = nilaiTampil(j);
-   return `<article class="card sus-row ${n !== null ? 'ok' : 'wr'}"><div><b>${esc(e.judul || 'Ujian')}</b><small>${esc(e.mapel || '-')}, dikumpulkan ${fmt(j.dikumpulkan)}</small>${j.otomatis ? '<br><small>Terkumpul otomatis karena waktu habis</small>' : ''}${n !== null && j.catatanGuru ? `<br><small>Catatan guru: ${esc(j.catatanGuru)}</small>` : ''}</div>
-    ${n !== null ? `<div class="sus-ket"><span class="sus-nilai">${esc(String(n))}</span><span>Nilai</span></div>` : '<div class="sus-ket"><span class="st wr">Menunggu nilai</span><span>Guru sedang memeriksa jawabanmu</span></div>'}</article>`;
+   const j = e._j, n = nilaiTampil(j), c = n !== null ? 'ok' : 'wr';
+   return `<article class="card sus-kt ${c}"><span class="sus-badge ${c}">${n !== null ? 'Sudah dinilai' : 'Menunggu nilai'}</span>
+    <div><b>${esc(e.judul || 'Ujian')}</b><small>${esc(e.mapel || '-')}, dikumpulkan ${fmt(j.dikumpulkan)}</small>${j.otomatis ? '<br><small>Terkumpul otomatis karena waktu habis</small>' : ''}${n !== null && j.catatanGuru ? `<br><small>Catatan guru: ${esc(j.catatanGuru)}</small>` : ''}</div>
+    ${n !== null ? `<div class="sus-ket"><span class="sus-nilai">${esc(String(n))}</span><span>Nilai</span></div>` : '<div class="sus-ket"><span>Guru sedang memeriksa jawabanmu</span></div>'}</article>`;
   };
   main().innerHTML = `<div class="sus">${kepala('Hasil ujian', 'Kelas ' + esc(ME.kelas || '-'), 'hasil')}
-   ${list.length ? `<section class="sus-grup">${list.map(kartu).join('')}</section>` : kosong('Belum ada hasil', 'Hasil muncul di sini setelah kamu mengumpulkan ujian.')}</div>`;
+   ${list.length ? `<section class="sus-grup"><div class="sus-cards">${list.map(kartu).join('')}</div></section>` : kosong('Belum ada hasil', 'Hasil muncul di sini setelah kamu mengumpulkan ujian.')}</div>`;
  }
 
  /* ---- pintu masuk ---- */
@@ -172,14 +180,14 @@ const HAL = { daftar: 'daftar.html', hasil: 'hasil.html', kerjakan: 'kerjakan.ht
    if (ME.role !== 'siswa') throw new Error('Halaman ini khusus siswa.');
    gaya();
    if (mode === 'kerjakan') {
-    if (!window.SAGUUjianKerjakan) throw new Error('Modul pengerjaan ujian (ujian-kerjakan.js) belum dimuat. Periksa tag <script> di halaman.');
-    return await window.SAGUUjianKerjakan.render();
+    if (!window.SAKTIUjianKerjakan) throw new Error('Modul pengerjaan ujian (ujian-kerjakan.js) belum dimuat. Periksa tag <script> di halaman.');
+    return await window.SAKTIUjianKerjakan.render();
    }
    if (mode === 'hasil') return await hasil();
    return await daftar();
   } catch (e) {
    console.error(e);
-   if (mode === 'kerjakan' && window.SAGUUjianKerjakan) throw e;
+   if (mode === 'kerjakan' && window.SAKTIUjianKerjakan) throw e;
    galat('Halaman belum bisa dimuat', (e && e.message ? e.message + ' ' : '') + 'Jika masih gagal, periksa koneksi internet atau hubungi admin.');
   }
  }

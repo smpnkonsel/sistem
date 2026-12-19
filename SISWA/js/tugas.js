@@ -1,5 +1,5 @@
-/* SAGU Tahap 4 — Daftar tugas siswa. Tombol membuka kerjakan.html?id=... */
-window.SAGUTugasSiswa=(()=>{
+/* SAKTI Tahap 4 — Daftar tugas siswa. Tombol membuka kerjakan.html?id=... */
+window.SAKTITugasSiswa=(()=>{
  const $=id=>document.getElementById(id);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const col=()=>fs.collection('tugas_online');

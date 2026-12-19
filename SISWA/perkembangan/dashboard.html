@@ -1,66 +1,35 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perkembangan Belajar</title>
-<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/tema.css">
-<style>.pb-card{margin-bottom:14px;padding:16px;border:1px solid var(--nm-line);border-radius:14px;background:var(--nm-card)}.pb-card h2{margin:0 0 4px;font-size:18px}.pb-muted{color:var(--nm-muted);font-size:13px}.pb-tp{padding:10px 0;border-top:1px solid var(--nm-line)}.pb-atas{display:flex;justify-content:space-between;gap:12px}.pb-bar{height:8px;margin-top:6px;border-radius:8px;background:var(--nm-line)}.pb-bar i{display:block;height:100%;border-radius:8px;background:#1F8A57}.pb-low i{background:#D9534F}.pb-pilih{padding:10px;margin-bottom:14px;border:1px solid var(--nm-line);border-radius:10px;background:var(--nm-card);color:var(--nm-text);font:inherit}</style>
-</head><body><main id="main"></main>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ringkasan Nilai</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/ui-global.css">
+<link rel="stylesheet" href="../../assets/css/tema.css">
+<link rel="stylesheet" href="../css/perkembangan.css">
+<link rel="icon" href="../../favicon.ico?v=2" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="../../assets/image/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="../../assets/image/favicon-192.png?v=2">
+<link rel="apple-touch-icon" href="../../assets/image/apple-touch-icon.png?v=2">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#3b63f0">
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+<main id="main"></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../../assets/js/cache.js"></script>
 <script src="../../assets/js/firebase-config.js"></script>
 <script src="../../assets/js/tema.js"></script>
-<script src="../../assets/js/auth.js"></script>
-<script src="../../assets/js/helper.js"></script>
-<script src="../../assets/js/util.js"></script>
+<script src="../../assets/js/ui-global.js"></script>
+<script src="../../assets/js/auth.js"></script><script src="../../assets/js/helper.js"></script>
+<script src="../../assets/js/util.js"></script><script src="../../assets/js/siswa-data.js"></script>
 <script src="../../assets/js/sidebar.js"></script>
 <script src="../../assets/js/bantuan.js"></script>
-<script>
-Boot(async()=>{
- if(ME.role!=='siswa')throw Error('Halaman ini khusus siswa.');
- const main=Q('main');
- main.innerHTML='<h1>Perkembangan Belajar</h1><p>Memuat data...</p>';
- let rows,mi;
- try{
-  const [snap,info]=await Promise.all([
-   fs.collection('nilai').where('nis','==',String(ME.nis)).get(),
-   infoMapel().catch(()=>null)
-  ]);
-  mi=info;
-  rows=snap.docs.map(d=>d.data()).filter(x=>(!x.ta||x.ta===TA())&&(!x.sem||x.sem===SEM())&&x.nilai!==''&&x.nilai!=null&&!isNaN(x.nilai));
- }catch(e){main.innerHTML=`<h1>Perkembangan Belajar</h1><p>Gagal memuat data: ${esc(e.message)}</p>`;return}
-
- const rata=a=>a.reduce((t,v)=>t+v,0)/a.length;
- const mapel={};
- rows.forEach(x=>{
-  const m=mapel[x.mapel||'Mata pelajaran lain']??={tp:{},kktp:mi?Number(kk(mi,x.mapel,x.kelas||ME.kelas))||75:75,tanpaTP:0};
-  if(x.tp)(m.tp[x.tp]??=[]).push(Number(x.nilai));else m.tanpaTP++;
- });
- const nama=Object.keys(mapel).sort((a,b)=>a.localeCompare(b,'id'));
- const semua=nama.flatMap(n=>Object.values(mapel[n].tp).map(v=>rata(v)>=mapel[n].kktp));
- const tercapai=semua.filter(Boolean).length;
-
- main.innerHTML=`<h1>Perkembangan Belajar</h1>
- <p class="pb-muted">Tahun Pelajaran ${esc(TA())}, Semester ${esc(SEM())}</p>
- <section class="pb-card"><h2>${semua.length?`${tercapai} dari ${semua.length} tujuan pembelajaran tercapai`:'Belum ada tujuan pembelajaran yang dinilai'}</h2></section>
- <select id="pb-mapel" class="pb-pilih" aria-label="Pilih mata pelajaran"><option value="">Semua mata pelajaran</option></select>
- <div id="pb-isi"></div>`;
- nama.forEach(n=>Q('pb-mapel').add(new Option(n,n)));
-
- const tampil=()=>{
-  const pilih=Q('pb-mapel').value;
-  Q('pb-isi').innerHTML=nama.filter(n=>!pilih||n===pilih).map(n=>{
-   const m=mapel[n];
-   // TP dengan nilai terendah tampil paling atas.
-   const tp=Object.entries(m.tp).map(([t,v])=>[t,rata(v)]).sort((a,b)=>a[1]-b[1]);
-   return `<section class="pb-card"><h2>${esc(n)}</h2><div class="pb-muted">KKTP ${esc(m.kktp)}</div>
-   ${tp.map(([t,v])=>`<div class="pb-tp"><div class="pb-atas"><span>${esc(t)}</span><b>${v.toLocaleString('id-ID',{maximumFractionDigits:1})}</b></div>
-    <div class="pb-muted">${v>=m.kktp?'Tercapai':'Perlu dipelajari lagi'}</div>
-    <div class="pb-bar ${v>=m.kktp?'':'pb-low'}"><i style="width:${Math.max(0,Math.min(100,v))}%"></i></div></div>`).join('')}
-   ${m.tanpaTP?`<p class="pb-muted">${m.tanpaTP} nilai belum dikaitkan dengan tujuan pembelajaran.</p>`:''}</section>`;
-  }).join('')||'<p>Belum ada nilai pada semester ini.</p>';
- };
- Q('pb-mapel').onchange=tampil;
- tampil();
-});
-</script>
-</body></html>
+<script src="../js/perkembangan.js"></script>
+<script>Boot(()=>{PerkembanganSiswa.ringkasan()})</script>
+</body>
+</html>

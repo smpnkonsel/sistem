@@ -230,7 +230,7 @@ function Boot(fn) {
       await muatProfil(u.uid);
     } catch (e) {
       if (seq !== _bootSeq) return;
-      await SAGUUI.alert(e.message,{jenis:'error',judul:'Gagal memuat profil'});
+      await SAKTIUI.alert(e.message,{jenis:'error',judul:'Gagal memuat profil'});
       return keluar();
     }
 
@@ -297,7 +297,7 @@ function Boot(fn) {
       console.error(e);
       toast('Terjadi kesalahan: ' + (e.message || e), false);
     } finally {
-      document.dispatchEvent(new CustomEvent('sagu:page-ready', {
+      document.dispatchEvent(new CustomEvent('sakti:page-ready', {
         detail: { path: location.pathname, sequence: seq }
       }));
     }

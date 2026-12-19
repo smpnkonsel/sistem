@@ -547,7 +547,7 @@ const AdmSusunJadwal = {
 
         const sisa = lama.filter(x => !kb.has(kunci(x))),
           bentrok = baru.filter(x => sisa.some(y => y.hari == x.hari && y.jam == x.jam && y.guruId == x.guruId && y.kelas != x.kelas));
-        if (bentrok.length && !(await SAGUUI.confirm(`${bentrok.length} entri membuat ${GN[g] || 'guru'} mengajar di dua kelas pada jam yang sama (mis. ${hari} jam ${bentrok[0].jam}). Tetap simpan?`))) return;
+        if (bentrok.length && !(await SAKTIUI.confirm(`${bentrok.length} entri membuat ${GN[g] || 'guru'} mengajar di dua kelas pada jam yang sama (mis. ${hari} jam ${bentrok[0].jam}). Tetap simpan?`))) return;
 
         /* id dokumen deterministik: dokumen yang sama cukup ditimpa (set), tidak dihapus lalu dibuat ulang;
            dokumen yang isinya identik dilewati */
@@ -1483,7 +1483,7 @@ const AdmSusunJadwal = {
           if (!hasil.length) return toast('Tidak ada jadwal untuk disimpan.', false);
           try {
             const lamaDraf = await muatDraf(TTL_AMAN);
-            if (lamaDraf.length && !(await SAGUUI.confirm('Sudah ada draf jadwal. Draf lama akan diganti dengan yang baru ini. Lanjutkan?'))) return;
+            if (lamaDraf.length && !(await SAKTIUI.confirm('Sudah ada draf jadwal. Draf lama akan diganti dengan yang baru ini. Lanjutkan?'))) return;
 
             /* id dokumen draf deterministik: dokumen yang sama ditimpa, yang identik dilewati,
                hanya dokumen yang tidak ada lagi di draf baru yang dihapus */
@@ -1615,7 +1615,7 @@ const AdmSusunJadwal = {
       const terapkan = async () => {
         if (!ents.length) return toast('Draf masih kosong.', false);
         const nb = bentrokan();
-        if (nb && !(await SAGUUI.confirm(`Masih ada ${nb} bentrok guru di draf. Tetap terapkan?`))) return;
+        if (nb && !(await SAKTIUI.confirm(`Masih ada ${nb} bentrok guru di draf. Tetap terapkan?`))) return;
 
         /* data jadwal berlaku dipastikan tidak lebih tua dari 1 menit sebelum menimpa/menghapus */
         try { await api.segarkan(); } catch (er) { return toast('Gagal memuat jadwal berlaku: ' + er.message, false); }
@@ -1634,7 +1634,7 @@ const AdmSusunJadwal = {
           tulis = docs.filter(d => !sama(byId.get(d.id), d.data));
 
         if (!hapusRow.length && !tulis.length) return toast('Jadwal Pelajaran sudah sama dengan draf, tidak ada yang ditulis.');
-        if (!(await SAGUUI.confirm(`Terapkan ${ents.length} JP (${gab.length} entri setelah digabung) ke Jadwal Pelajaran?\n${lama.length} jadwal lama (kelas & hari pada draf) akan diganti: ${tulis.length} ditulis, ${hapusRow.length} dihapus, sisanya tidak berubah. Draf tetap tersimpan.`,{judul:"Terapkan jadwal",ok:"Ya, terapkan"}))) return;
+        if (!(await SAKTIUI.confirm(`Terapkan ${ents.length} JP (${gab.length} entri setelah digabung) ke Jadwal Pelajaran?\n${lama.length} jadwal lama (kelas & hari pada draf) akan diganti: ${tulis.length} ditulis, ${hapusRow.length} dihapus, sisanya tidak berubah. Draf tetap tersimpan.`,{judul:"Terapkan jadwal",ok:"Ya, terapkan"}))) return;
 
         try {
           /* hanya menulis ke koleksi 'jadwal'; koleksi 'jadwal_draf' tidak disentuh */
@@ -1652,7 +1652,7 @@ const AdmSusunJadwal = {
       };
 
       const hapus = async () => {
-        if (!(await SAGUUI.confirm('Hapus seluruh draf jadwal? Jadwal Pelajaran yang sudah berlaku tidak terpengaruh.',{judul:'Hapus draf',bahaya:true,ok:'Ya, hapus'}))) return;
+        if (!(await SAKTIUI.confirm('Hapus seluruh draf jadwal? Jadwal Pelajaran yang sudah berlaku tidak terpengaruh.',{judul:'Hapus draf',bahaya:true,ok:'Ya, hapus'}))) return;
         try {
           const lamaDraf = await muatDraf(TTL_AMAN);
           if (lamaDraf.length) await jalankanBatch(lamaDraf.map(x => b => b.delete(fs.collection('jadwal_draf').doc(x.id))));

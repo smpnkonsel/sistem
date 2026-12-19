@@ -1,5 +1,5 @@
 /* =====================================================
-   IMPOR EXCEL/CSV + UNDUH TEMPLAT — Data Siswa (SAGU)
+   IMPOR EXCEL/CSV + UNDUH TEMPLAT — Data Siswa (SAKTI)
    Seluruh aturan validasi, pencocokan, penulisan, indeks KK, dan cache
    berada di assets/js/siswa-umum.js (SiswaUmum).
 ===================================================== */
@@ -89,7 +89,7 @@ function ImportSiswa() {
         (lewat.length ? ` ${lewat.length} baris dilewati.` : ''), 'ok'
       );
       if (hasilSimpan.rambatGagal) toast(`${hasilSimpan.rambatGagal} siswa: sinkronisasi catatan terkait gagal. Jalankan Pemeliharaan Data > Periksa & selaraskan relasi.`, 'error');
-      setTimeout(() => window.SAGURouter?.refresh(), 0);
+      setTimeout(() => window.SAKTIRouter?.refresh(), 0);
     } catch (e) {
       console.error('Impor siswa:', e);
       toast('Gagal saat ' + tahap + ': ' + ((e && (e.code || e.message)) || String(e)), 'error');

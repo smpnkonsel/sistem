@@ -304,16 +304,17 @@ async permintaanKoreksi(){
  if(!ADM())throw Error('Halaman ini hanya untuk admin sekolah.');
  if(!window.SiswaUmum)throw Error('SiswaUmum belum dimuat.');
  const escK=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const muat=async()=>{Q('main').innerHTML='<h1>Permintaan Koreksi</h1><p>Memuat permintaan...</p>';
-  const q=await fs.collection('koreksi').orderBy('dibuat','desc').get(),rows=q.docs.map(d=>({id:d.id,...d.data()}));
+ const muat=async(paksa)=>{Q('main').innerHTML='<h1>Permintaan Koreksi</h1><p>Memuat permintaan...</p>';
+  // Cache 3 menit; setujui/tolak (update ke koreksi) otomatis membuatnya kedaluwarsa, tombol Muat ulang memaksa baca baru.
+  const rows=await Memo.ambilTTL('koreksi:semua',3*6e4,async()=>(await fs.collection('koreksi').orderBy('dibuat','desc').get()).docs.map(d=>({id:d.id,...d.data()})),paksa===true,{deps:['koreksi']});
   const tunggu=rows.filter(x=>x.status==='menunggu');
   Q('main').innerHTML=`<h1>Permintaan Koreksi Data Siswa</h1><p>Periksa data dan alasan sebelum menyetujui. Perubahan baru diterapkan setelah admin menyetujui.</p>
    <div class="card"><b>${tunggu.length}</b> permintaan menunggu</div><div id="list-koreksi">${rows.length?rows.map(x=>`<article class="card" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>${escK(x.field==='nis'?'NIS':x.field==='kelas'?'Kelas':'No. KK')} · NIS ${escK(x.nis)}</b><span class="badge">${escK(x.status||'')}</span></div>
    <p>${escK(x.nilaiLama||'-')} → <b>${escK(x.nilaiBaru||'-')}</b></p><p>Alasan: ${escK(x.alasan||'-')}</p><small>Pemohon: ${escK(x.oleh||'-')} · Peran: ${escK(x.peran||'-')}</small>
    ${x.catatanAdmin?`<p>Catatan admin: ${escK(x.catatanAdmin)}</p>`:''}${x.status==='menunggu'?`<div class="alat"><button class="btn" data-setuju="${escK(x.id)}">Setujui</button><button class="btn2" data-tolak="${escK(x.id)}">Tolak</button></div>`:''}</article>`).join(''):'<div class="card">Belum ada permintaan koreksi.</div>'}</div><div class="alat"><button class="btn2" id="muat-koreksi">Muat ulang</button></div>`;
-  Q('muat-koreksi').onclick=muat;
+  Q('muat-koreksi').onclick=()=>muat(true);
   document.querySelectorAll('[data-setuju]').forEach(b=>b.onclick=async()=>{const id=b.dataset.setuju,x=rows.find(a=>a.id===id);if(!x)return;
-   const catatan=await SAGUUI.prompt('Catatan admin untuk pemohon (opsional):',{judul:'Catatan persetujuan',nilai:'Disetujui admin',ok:'Simpan'});if(catatan===null)return;
+   const catatan=await SAKTIUI.prompt('Catatan admin untuk pemohon (opsional):',{judul:'Catatan persetujuan',nilai:'Disetujui admin',ok:'Simpan'});if(catatan===null)return;
    try{b.disabled=true;
     if(x.field==='nis'){
       const h=await SiswaUmum.gantiNis(x.nis,x.nilaiBaru);if(h.dibatalkan){b.disabled=false;return;}if(h.sudah)toast('NIS sudah pernah dipindahkan; permintaan ditandai selesai.');
@@ -325,7 +326,7 @@ async permintaanKoreksi(){
     await fs.collection('koreksi').doc(id).update({status:'disetujui',catatanAdmin:String(catatan||'').trim(),diprosesPada:firebase.firestore.FieldValue.serverTimestamp(),diprosesOleh:ME.uid});toast('Permintaan disetujui.');await muat();
    }catch(e){toast('Gagal menyetujui: '+e.message,false);b.disabled=false;}
   });
-  document.querySelectorAll('[data-tolak]').forEach(b=>b.onclick=async()=>{const id=b.dataset.tolak,catatan=await SAGUUI.prompt('Catatan alasan penolakan:',{judul:'Alasan penolakan',ok:'Simpan'});if(catatan===null)return;if(String(catatan).trim().length<3){toast('Catatan penolakan minimal 3 karakter.',false);return;}b.disabled=true;try{await fs.collection('koreksi').doc(id).update({status:'ditolak',catatanAdmin:String(catatan).trim(),diprosesPada:firebase.firestore.FieldValue.serverTimestamp(),diprosesOleh:ME.uid});toast('Permintaan ditolak.');await muat()}catch(e){toast('Gagal menolak: '+e.message,false);b.disabled=false}});
+  document.querySelectorAll('[data-tolak]').forEach(b=>b.onclick=async()=>{const id=b.dataset.tolak,catatan=await SAKTIUI.prompt('Catatan alasan penolakan:',{judul:'Alasan penolakan',ok:'Simpan'});if(catatan===null)return;if(String(catatan).trim().length<3){toast('Catatan penolakan minimal 3 karakter.',false);return;}b.disabled=true;try{await fs.collection('koreksi').doc(id).update({status:'ditolak',catatanAdmin:String(catatan).trim(),diprosesPada:firebase.firestore.FieldValue.serverTimestamp(),diprosesOleh:ME.uid});toast('Permintaan ditolak.');await muat()}catch(e){toast('Gagal menolak: '+e.message,false);b.disabled=false}});
  };
  await muat();
 },

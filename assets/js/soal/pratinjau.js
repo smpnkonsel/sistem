@@ -5,8 +5,8 @@
    dan menjodohkan. Dipakai bersama oleh token.js dan paket.js.
 ========================================================= */
 
-import { esc } from './util.js';
-import { JENIS_LABEL, punyaKunci } from './parser.js?v=6';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+import { JENIS_LABEL, punyaKunci } from './parser.js';
 
 /* ---------- Gaya tambahan (hanya untuk jenis soal baru) ---------- */
 

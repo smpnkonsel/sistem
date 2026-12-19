@@ -1,4 +1,4 @@
-/* SAGU — SATU PENGHUBUNG NILAI ONLINE KE PENILAIAN AKADEMIK.
+/* SAKTI — SATU PENGHUBUNG NILAI ONLINE KE PENILAIAN AKADEMIK.
    Sumber tunggal: koleksi Firestore `nilai`, format yang sama dengan Input Nilai.
    Dokumen nilai memakai ID deterministik yang sama dengan input manual:
    sid('n', TA(), SEM(), kelas, mapel, jenis, tp, nis).
@@ -97,49 +97,67 @@
     const ada = sumberRows.find(d =>
       d.tujuanNilai === tujuan && d.kelas === kelas && d.mapel === mapel && d.ta === TA() && d.sem === SEM()
     );
-    return !ada || await SAGUUI.confirm(`Kolom ${namaTujuan(tujuan)} sudah dipakai oleh "${ada.judul || 'penilaian lain'}". Jika dipakai lagi, nilainya dapat berbenturan. Tetap lanjutkan?`);
+    return !ada || await SAKTIUI.confirm(`Kolom ${namaTujuan(tujuan)} sudah dipakai oleh "${ada.judul || 'penilaian lain'}". Jika dipakai lagi, nilainya dapat berbenturan. Tetap lanjutkan?`);
   }
 
   function pasang({ el, sumber, ref, doc, ambil }) {
     if (!el || !ref || !doc) throw new Error('Panel pemetaan nilai tidak menerima data sumber yang lengkap.');
-    el.innerHTML = `<div class="card" style="display:grid;gap:8px"><b>Masukkan hasil ke Penilaian Akademik</b><label>Kolom tujuan<select data-no="tujuan">${opsi(sumber, doc.tujuanNilai || '')}</select></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2" data-no="kirim">Kirim ulang nilai</button></div><small data-no="info" role="status"></small></div>`;
+
+    // Tujuan sudah dipilih saat membuat tugas/ujian: tampilkan sebagai teks saja.
+    // Dropdown hanya muncul untuk data lama yang tujuannya masih kosong.
+    const ada = !!doc.tujuanNilai;
+    el.innerHTML = `<div class="card" style="display:grid;gap:8px"><b>Masukkan hasil ke Penilaian Akademik</b>${
+      ada
+        ? `<div>Kolom tujuan: <b>${escO(namaTujuan(doc.tujuanNilai))}</b> <small>(dipilih saat membuat tugas)</small></div>`
+        : `<label>Kolom tujuan<select data-no="tujuan">${opsi(sumber, '')}</select></label>`
+    }<div><button type="button" class="btn2" data-no="kirim" hidden>Timpa dengan nilai tugas ini</button></div><small data-no="info" role="status"></small></div>`;
+
     const q = k => el.querySelector(`[data-no="${k}"]`);
     const select = q('tujuan'), tombol = q('kirim'), info = q('info');
     const periodeValid = !!doc.ta && !!doc.sem && doc.ta === TA() && doc.sem === SEM();
     let sibuk = false;
+
     if (!periodeValid) {
-      select.disabled = true; tombol.disabled = true;
+      if (select) select.disabled = true;
+      tombol.disabled = true;
       info.textContent = `Hanya baca: sumber ini tercatat pada periode ${doc.ta || 'tidak tercatat'} / ${doc.sem || 'tidak tercatat'}, sedangkan periode pilihan ${TA()} / ${SEM()}. Ganti periode pilihan untuk menyinkronkan data ini.`;
     }
+
     async function kirim(timpa) {
       if (sibuk) return;
       if (!periodeValid) { info.textContent = 'Periode sumber dan periode pilihan tidak sama. Nilai tidak dikirim.'; return; }
       if (!doc.tujuanNilai) { info.textContent = 'Pilih kolom tujuan agar nilai masuk ke Penilaian Akademik.'; return; }
-      sibuk = true; tombol.disabled = true; select.disabled = true; info.textContent = 'Menyinkronkan nilai...';
+      sibuk = true; tombol.disabled = true; if (select) select.disabled = true; info.textContent = 'Menyinkronkan nilai...';
       try {
         const h = await simpanSemua({ sumber, sumberId: ref.id, judul: doc.judul, tujuan: doc.tujuanNilai, kelas: doc.kelas, mapel: doc.mapel, ta: doc.ta, sem: doc.sem, list: ambil(), timpa });
-        info.textContent = `${h.tulis} nilai disimpan; ${h.sama} sudah sesuai` + (h.beda ? `; ${h.beda} tidak ditimpa karena kolom berisi nilai dari sumber lain. Periksa sebelum mengirim ulang.` : '.');
+        info.textContent = `${h.tulis} nilai disimpan; ${h.sama} sudah sesuai` + (h.beda ? `; ${h.beda} tidak ditimpa karena kolom berisi nilai dari sumber lain. Periksa sebelum menimpa.` : '.');
+        tombol.hidden = !h.beda; // tombol timpa hanya muncul jika ada nilai yang bentrok
       } catch (e) {
         console.error(e); info.textContent = 'Sinkronisasi gagal: ' + (e.code || e.message);
-      } finally { sibuk = false; tombol.disabled = false; select.disabled = false; }
+      } finally { sibuk = false; tombol.disabled = !periodeValid; if (select) select.disabled = !periodeValid; }
     }
-    select.onchange = async () => {
-      const lama = doc.tujuanNilai || '', baru = select.value;
-      try {
-        if (!periodeValid) throw new Error('Periode sumber tidak sama dengan periode pilihan.');
-        if (baru) validasiTujuan(sumber, baru);
-        await ref.update({ tujuanNilai: baru });
-        doc.tujuanNilai = baru;
-        await kirim(false);
-      } catch (e) { select.value = lama; toast('Gagal mengubah tujuan nilai: ' + e.message, false); }
-    };
+
+    if (select) {
+      select.onchange = async () => {
+        const lama = doc.tujuanNilai || '', baru = select.value;
+        try {
+          if (!periodeValid) throw new Error('Periode sumber tidak sama dengan periode pilihan.');
+          if (baru) validasiTujuan(sumber, baru);
+          await ref.update({ tujuanNilai: baru });
+          doc.tujuanNilai = baru;
+          await kirim(false);
+        } catch (e) { select.value = lama; toast('Gagal mengubah tujuan nilai: ' + e.message, false); }
+      };
+    }
+
     tombol.onclick = async () => {
       if (!doc.tujuanNilai) return;
-      if (!(await SAGUUI.confirm(`Kirim ulang nilai ke kolom ${namaTujuan(doc.tujuanNilai)}? Nilai yang sudah ada dari sumber lain dapat ditimpa.`,{judul:'Kirim ulang nilai',bahaya:true,ok:'Ya, kirim ulang'}))) return;
+      if (!(await SAKTIUI.confirm(`Timpa nilai di kolom ${namaTujuan(doc.tujuanNilai)} dengan nilai dari tugas ini? Nilai yang sudah ada dari sumber lain akan diganti.`,{judul:'Timpa nilai',bahaya:true,ok:'Ya, timpa'}))) return;
       kirim(true);
     };
+
     if (doc.tujuanNilai) kirim(false);
   }
 
-  w.SAGUNilaiOnline = { opsi, simpan, simpanSemua, bolehPakai, pasang };
+  w.SAKTINilaiOnline = { opsi, simpan, simpanSemua, bolehPakai, pasang };
 })(window);

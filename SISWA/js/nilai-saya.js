@@ -1,5 +1,5 @@
-/* SAGU Tahap 5 — nilai akademik siswa */
-window.SAGUNilaiSiswa=(()=>{
+/* SAKTI Tahap 5 — nilai akademik siswa */
+window.SAKTINilaiSiswa=(()=>{
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const angka=v=>v===''||v==null||isNaN(Number(v))?null:Number(v);
  const fmt=v=>v==null?'-':v.toLocaleString('id-ID',{maximumFractionDigits:2});
@@ -10,7 +10,7 @@ window.SAGUNilaiSiswa=(()=>{
   const main=Q('main');main.innerHTML='<h1>Nilai Saya</h1><p>Memuat nilai akademik...</p>';
   try{
    const [snap,mi]=await Promise.all([
-    Memo.ambilTTL(`siswa:nilai:${ME.nis}:${TA()}:${SEM()}`,45e3,async()=>{const s=await fs.collection('nilai').where('nis','==',String(ME.nis)).get();return s.docs.map(d=>({id:d.id,...d.data()}))},false,{deps:['nilai']}),
+    SiswaData.nilai(),
     infoMapel().catch(()=>null)
    ]);
    // Hanya tahun pelajaran dan semester aktif.

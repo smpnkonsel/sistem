@@ -1,12 +1,12 @@
-/* SAGU Tahap 4 — Penugasan Online Guru
+/* SAKTI Tahap 4 — Penugasan Online Guru
    Soal opsional dapat disisipkan ke tugas dari: (1) Bank Soal manual (bank_soal), (2) Paket DOCX Google Drive (bank_soal_paket).
    Soal dicocokkan per TINGKAT + mapel, jadi soal kelas VII bisa dipakai di VII A maupun VII B.
    Mode teks   : hanya teks soal dan pilihan jawaban disisipkan ke deskripsi; kunci jawaban dan pembahasan TIDAK ikut.
    Mode online : bila "Dikerjakan online" dicentang pada sumber Paket DOCX, tugas menyimpan soalFile/soalSumber/menit
                  sehingga siswa mengerjakan seperti remedial (timer, navigasi, nilai otomatis). */
-window.SAGUTugasGuru=(()=>{
+window.SAKTITugasGuru=(()=>{
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const PATH_DUKUNG='./';               // lokasi storage.js, parser.js (samakan dengan bank-soal.js)
+ const PATH_DUKUNG='../../assets/js/soal/';   // lokasi storage.js, parser.js (modul bersama GURU & SISWA)
  const KOLEKSI_PAKET='bank_soal_paket', MAKS_DESKRIPSI=8000;
  const col=()=>fs.collection('tugas_online'); let rows=[],bank=[],paketList=[],paketPool=[],pool=[];
  const pairs=()=> (ME.pairs||[]).map(s=>{const [kelas,mapel]=s.split('|');return {kelas,mapel,key:s}});
@@ -43,7 +43,7 @@ window.SAGUTugasGuru=(()=>{
 .tg-tabel th{background:#1d6fd1;color:#fff;font-size:13px}.tg-tabel tbody tr:nth-child(even){background:rgba(127,127,127,.07)}
 .tg-tabel .angka{text-align:center}.tg-tabel td.skor{text-align:center;font-weight:700;font-size:16px}
 </style>`;
- function shell(title,body){$('main').innerHTML=css+`<div class="tg-wrap"><div><h1>${title}</h1><p class="tg-muted">Penugasan dan pengumpulan tugas online SAGU</p></div>${body}</div>`}
+ function shell(title,body){$('main').innerHTML=css+`<div class="tg-wrap"><div><h1>${title}</h1><p class="tg-muted">Penugasan dan pengumpulan tugas online SAKTI</p></div>${body}</div>`}
  async function load(paksa=false){rows=await Memo.ambilTTL('guru:tugas-online:'+ME.uid,45e3,async()=>{const s=await col().where('guruId','==',ME.uid).get();return s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(dt(b.dibuat)?.getTime()||0)-(dt(a.dibuat)?.getTime()||0))},paksa,{deps:['tugas_online']})}
 
  /* ---- sumber soal: bank manual + paket DOCX ---- */
@@ -88,13 +88,13 @@ window.SAGUTugasGuru=(()=>{
    <div class="tg-kaki"><div class="tg-meta"><span>🕒 Batas: ${fmt(t.batasWaktu)}</span><span>${esc(t.nilaiMaks||100)} poin</span><span>📘 ${esc((t.tujuanNilai||'').split('|')[1]||'Kolom nilai belum dipilih')}</span></div>
    <div class="tg-actions"><button class="btn2" data-result="${esc(t.id)}">Pengumpulan & Nilai</button>${st==='draf'?`<button class="btn" data-pub="${esc(t.id)}">Terbitkan</button>`:''}${st==='terbit'?`<button class="btn2" data-end="${esc(t.id)}">Tutup Tugas</button>`:''}</div></div></article>`;
  }
- async function daftar(){await load();shell('Daftar Penugasan',`<div class="tg-top"><span class="tg-muted">${rows.length} tugas</span><a class="btn" href="buat-tugas.html">+ Buat Tugas</a></div><div class="tg-kisi" id="tg-list">${rows.length?rows.map(card).join(''):'<div class="card tg-muted">Belum ada tugas yang dibuat.</div>'}</div>`);$('tg-list').onclick=async e=>{const p=e.target.closest('[data-pub]'),x=e.target.closest('[data-end]'),r=e.target.closest('[data-result]');try{if(p){if(!(await SAGUUI.confirm('Terbitkan tugas ini untuk siswa kelas '+rows.find(t=>t.id===p.dataset.pub)?.kelas+'?')))return;await col().doc(p.dataset.pub).update({status:'terbit',diterbitkan:firebase.firestore.FieldValue.serverTimestamp()});toast('Tugas diterbitkan.');daftar()}else if(x){await col().doc(x.dataset.end).update({status:'ditutup'});toast('Tugas ditutup.');daftar()}else if(r)window.SAGURouter?.go(new URL('hasil-tugas.html?id='+encodeURIComponent(r.dataset.result),location.href).href)}catch(err){toast('Gagal: '+err.message,false)}}}
+ async function daftar(){await load();shell('Daftar Penugasan',`<div class="tg-top"><span class="tg-muted">${rows.length} tugas</span><a class="btn" href="buat-tugas.html">+ Buat Tugas</a></div><div class="tg-kisi" id="tg-list">${rows.length?rows.map(card).join(''):'<div class="card tg-muted">Belum ada tugas yang dibuat.</div>'}</div>`);$('tg-list').onclick=async e=>{const p=e.target.closest('[data-pub]'),x=e.target.closest('[data-end]'),r=e.target.closest('[data-result]');try{if(p){if(!(await SAKTIUI.confirm('Terbitkan tugas ini untuk siswa kelas '+rows.find(t=>t.id===p.dataset.pub)?.kelas+'?')))return;await col().doc(p.dataset.pub).update({status:'terbit',diterbitkan:firebase.firestore.FieldValue.serverTimestamp()});toast('Tugas diterbitkan.');daftar()}else if(x){await col().doc(x.dataset.end).update({status:'ditutup'});toast('Tugas ditutup.');daftar()}else if(r)window.SAKTIRouter?.go(new URL('hasil-tugas.html?id='+encodeURIComponent(r.dataset.result),location.href).href)}catch(err){toast('Gagal: '+err.message,false)}}}
 
  async function buat(){const P=pairs();if(!P.length)return shell('Buat Tugas','<div class="card">Admin belum menetapkan penugasan kelas dan mata pelajaran untuk akun ini.</div>');await loadBank(P[0].key);paketPool=[];pool=[];
  shell('Buat Tugas',`<form id="tg-form" class="tg-card"><div class="tg-grid">
   <div class="tg-field"><label>Judul tugas *</label><input id="tg-title" required maxlength="140" placeholder="Contoh: Latihan soal Pythagoras"></div>
   <div class="tg-field"><label>Kelas dan mata pelajaran *</label><select id="tg-pair">${P.map(p=>`<option value="${esc(p.key)}">${esc(p.kelas)} — ${esc(p.mapel)}</option>`).join('')}</select></div>
-  <div class="tg-field full"><label>Masuk ke nilai (LM - TG) *</label><select id="tg-tujuan" required>${SAGUNilaiOnline.opsi('tugas')}</select></div>
+  <div class="tg-field full"><label>Masuk ke nilai (LM - TG) *</label><select id="tg-tujuan" required>${SAKTINilaiOnline.opsi('tugas')}</select></div>
   <div class="tg-field full"><label>Petunjuk / deskripsi *</label><textarea id="tg-desc" rows="4" required maxlength="4000" placeholder="Tuliskan instruksi, langkah pengerjaan, dan ketentuan tugas..."></textarea></div>
   <div class="tg-field full"><label>Sisipkan soal dari Bank Soal (opsional)</label>
    <div class="tg-grid"><select id="tg-sumber"><option value="bank">Bank Soal (soal manual)</option><option value="paket">Paket DOCX (Google Drive)</option></select>
@@ -131,7 +131,7 @@ window.SAGUTugasGuru=(()=>{
    if(selected.length)deskripsi+=`\n\nSoal (${selected.length}):\n\n`+teksSoal(selected);
   }
   if(deskripsi.length>MAKS_DESKRIPSI)return toast(`Deskripsi dan soal terlalu panjang (${deskripsi.length} dari ${MAKS_DESKRIPSI} karakter). Kurangi jumlah soal.`,false);
-  const tujuanNilai=$('tg-tujuan').value;const b=$('tg-save');b.disabled=true;try{if(!await SAGUNilaiOnline.bolehPakai('tugas_online',tujuanNilai,kelas,mapel)){b.disabled=false;return}await col().add({tujuanNilai,guruId:ME.uid,guru:ME.nama,kelas,mapel,tingkat:tingkat(kelas),ta:TA(),sem:SEM(),judul:$('tg-title').value.trim(),deskripsi,batasWaktu:firebase.firestore.Timestamp.fromDate(due),nilaiMaks:max,linkMateri:$('tg-link').value.trim(),status:'draf',dibuat:firebase.firestore.FieldValue.serverTimestamp(),...extra});toast('Draf tugas berhasil disimpan.');window.SAGURouter?.go(new URL('daftar-tugas.html',location.href).href)}catch(err){b.disabled=false;toast('Gagal menyimpan: '+err.message,false)}}}
+  const tujuanNilai=$('tg-tujuan').value;const b=$('tg-save');b.disabled=true;try{if(!await SAKTINilaiOnline.bolehPakai('tugas_online',tujuanNilai,kelas,mapel)){b.disabled=false;return}await col().add({tujuanNilai,guruId:ME.uid,guru:ME.nama,kelas,mapel,tingkat:tingkat(kelas),ta:TA(),sem:SEM(),judul:$('tg-title').value.trim(),deskripsi,batasWaktu:firebase.firestore.Timestamp.fromDate(due),nilaiMaks:max,linkMateri:$('tg-link').value.trim(),status:'draf',dibuat:firebase.firestore.FieldValue.serverTimestamp(),...extra});toast('Draf tugas berhasil disimpan.');window.SAKTIRouter?.go(new URL('daftar-tugas.html',location.href).href)}catch(err){b.disabled=false;toast('Gagal menyimpan: '+err.message,false)}}}
 
  /* ---- pengumpulan & penilaian ---- */
  function kartuSiswa(d,t){
@@ -165,7 +165,7 @@ window.SAGUTugasGuru=(()=>{
   kartu.querySelector('.tg-status').textContent='Sudah dinilai';kartu.querySelector('.tg-status').classList.add('ok');kartu.classList.replace('belum','sudah');b.textContent='Ubah Nilai';
   // Langkah 2: salin ke Penilaian Akademik.
   try{
-   await SAGUNilaiOnline.simpan({sumber:'tugas',sumberId:ref.id,ta:t.ta,sem:t.sem,tujuan:t.tujuanNilai,nis:a.nis||kartu.dataset.id,nama:a.nama,kelas:t.kelas,mapel:t.mapel,judul:t.judul,nilai:Math.round(n/maks*10000)/100});
+   await SAKTINilaiOnline.simpan({sumber:'tugas',sumberId:ref.id,ta:t.ta,sem:t.sem,tujuan:t.tujuanNilai,nis:a.nis||kartu.dataset.id,nama:a.nama,kelas:t.kelas,mapel:t.mapel,judul:t.judul,nilai:Math.round(n/maks*10000)/100});
    tulis('ok','Nilai tersimpan dan masuk ke Penilaian Akademik.');
   }catch(err){console.error(err);tulis('err','Nilai tugas tersimpan, tetapi gagal masuk ke Penilaian Akademik: '+(err.code||err.message))}
   b.disabled=false;
@@ -176,7 +176,7 @@ window.SAGUTugasGuru=(()=>{
   const urut=[...docs].sort((x,y)=>String(x.data().nama||'').localeCompare(String(y.data().nama||''),'id'));
   return `<div class="tg-panel"><p class="tg-pesan" id="tg-info" role="status"></p><div class="tg-gulir"><table class="tg-tabel"><thead><tr><th class="angka">No</th><th>Nama siswa</th><th>NIS</th><th>Dikumpulkan</th><th class="angka">Benar</th><th class="angka">Nilai</th></tr></thead><tbody>${urut.map((d,i)=>{const a=d.data();return `<tr><td class="angka">${i+1}</td><td>${esc(a.nama||a.nis)}</td><td>${esc(a.nis||d.id)}</td><td>${fmt(a.dikumpulkan)}</td><td class="angka">${esc(a.benar??'-')} / ${esc(a.jumlahSoal??'-')}</td><td class="skor">${esc(nilaiAkhir(a)??'-')}</td></tr>`}).join('')}</tbody></table></div></div>`;
  }
- // Tandai nilai otomatis sebagai dinilai. Pengiriman ke Penilaian dilakukan oleh panel SAGUNilaiOnline.
+ // Tandai nilai otomatis sebagai dinilai. Pengiriman ke Penilaian dilakukan oleh panel SAKTINilaiOnline.
  async function sahkanOtomatis(subs,ref){
   let gagal=0;
   for(const a of subs.filter(a=>a.status!=='dinilai'&&a.nilaiOtomatis!=null)){
@@ -196,11 +196,11 @@ window.SAGUTugasGuru=(()=>{
   $('tg-results').onsubmit=e=>{e.preventDefault();simpanNilai(e.target,ref,t,subs)};
   if(t.soalFile)await sahkanOtomatis(subs,ref);
   const maks=Number(t.nilaiMaks)||100;
-  // Pengaman: panel pemilih kolom nilai hanya dipasang bila SAGUNilaiOnline.pasang tersedia.
-  if(typeof SAGUNilaiOnline!=='undefined'&&typeof SAGUNilaiOnline.pasang==='function'){
-   await SAGUNilaiOnline.pasang({el:$('tg-tujuan-panel'),sumber:'tugas',ref,doc:t,ambil:()=>subs.filter(a=>a.status==='dinilai'&&a.nilai!=null).map(a=>({nis:a.nis||a._id,nama:a.nama,nilai:Number(a.nilai)/maks*100}))});
+  // Pengaman: panel pemilih kolom nilai hanya dipasang bila SAKTINilaiOnline.pasang tersedia.
+  if(typeof SAKTINilaiOnline!=='undefined'&&typeof SAKTINilaiOnline.pasang==='function'){
+   await SAKTINilaiOnline.pasang({el:$('tg-tujuan-panel'),sumber:'tugas',ref,doc:t,ambil:()=>subs.filter(a=>a.status==='dinilai'&&a.nilai!=null).map(a=>({nis:a.nis||a._id,nama:a.nama,nilai:Number(a.nilai)/maks*100}))});
   }else{
-   console.warn('SAGUNilaiOnline.pasang belum tersedia; panel kolom nilai dilewati. Pastikan nilai-online.js versi terbaru sudah di-deploy.');
+   console.warn('SAKTINilaiOnline.pasang belum tersedia; panel kolom nilai dilewati. Pastikan nilai-online.js versi terbaru sudah di-deploy.');
   }
  }
  async function render(mode){if(ME.role!=='guru')throw Error('Menu ini khusus guru.');if(mode==='buat')return buat();if(mode==='hasil')return hasil();return daftar()}

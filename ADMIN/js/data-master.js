@@ -48,7 +48,7 @@ _tombolKK(){
  const b=document.createElement('button');b.type='button';b.className='btn2';b.id='kk-sinkron';b.textContent='Sinkron indeks KK';
  bar.appendChild(b);
  b.onclick=async()=>{
-  if(!(await SAGUUI.confirm('Bangun ulang indeks No. KK dari Data Siswa? Indeks ini dipakai orang tua saat mendaftar.')))return;
+  if(!(await SAKTIUI.confirm('Bangun ulang indeks No. KK dari Data Siswa? Indeks ini dipakai orang tua saat mendaftar.')))return;
   b.disabled=true;const teks=b.textContent;b.textContent='Memproses…';
   try{Memo.buang('siswa');const d=await Memo.ambil('siswa');toast(await KKIndeks.isiUlangIndeksKK(d))}
   catch(x){console.error('Sinkron KK:',x);toast('Gagal: '+(x.code||x.message),false)}
@@ -68,10 +68,10 @@ _tambahManual(col,F,label){
     const ix=await GuruUmum.muatIndeks(),hasil=GuruUmum.terapkan(ix,d);
     if(hasil.status==='galat')throw new Error(hasil.galat);
     if(hasil.status==='tetap')throw new Error('Guru sudah ada dan datanya sama.');
-    if(hasil.pindah&&!(await SAGUUI.confirm('NIP atau ID guru berubah. Lanjutkan pemindahan dokumen ke ID baru?'))){if(btn)btn.disabled=false;return;}
+    if(hasil.pindah&&!(await SAKTIUI.confirm('NIP atau ID guru berubah. Lanjutkan pemindahan dokumen ke ID baru?'))){if(btn)btn.disabled=false;return;}
     const q=GuruUmum.antrian();if(hasil.tulis)q.masuk(hasil.tulis.ref,hasil.tulis.data,{hapus:hasil.tulis.hapus,uid:hasil.tulis.uid});
     await GuruUmum.simpan(q.daftar());
-    tutupModal();toast(hasil.status==='baru'?'Guru baru berhasil ditambahkan.':'Data guru berhasil diperbarui.');setTimeout(()=>window.SAGURouter?.refresh(),0)
+    tutupModal();toast(hasil.status==='baru'?'Guru baru berhasil ditambahkan.':'Data guru berhasil diperbarui.');setTimeout(()=>window.SAKTIRouter?.refresh(),0)
    }catch(x){if(btn)btn.disabled=false;toast('Gagal menyimpan: '+x.message,false)}}}},
 
 /* ---------- Data Mapel: Mata Pelajaran / Kokurikuler / Ekstrakurikuler ---------- */
@@ -244,7 +244,7 @@ kelas(){
   const l=e.target.closest('[data-lihat]');if(l){lihatSiswa(baris.find(x=>x.kunci===l.dataset.lihat));return}
   const b=e.target.closest('[data-hapus]');if(!b)return;const r=baris.find(x=>x.kunci===b.dataset.hapus);if(!r||!r.docId||r.jumlah>0)return;
   {const pakai=await Sinkron.dipakai('kelas',{id:r.docId,nama:r.nama});if(pakai.length){toast('Kelas '+r.nama+' tidak dapat dihapus: masih dipakai di '+pakai.join(', ')+'.',false);return}}
-  if(!(await SAGUUI.confirm('Hapus kelas '+r.nama+'?',{judul:'Hapus kelas',bahaya:true,ok:'Ya, hapus'})))return;
+  if(!(await SAKTIUI.confirm('Hapus kelas '+r.nama+'?',{judul:'Hapus kelas',bahaya:true,ok:'Ya, hapus'})))return;
   try{await db.collection('sagu_kelas').doc(r.docId).delete();hapusK(r.docId);bersih('opts:@kelas');syncAkses().catch(()=>{});await muat();toast('Kelas dihapus.')}catch(x){toast('Gagal menghapus: '+(x.code||x.message),false)}});
  $('dk-tambah').onclick=async()=>{const nama=rapikan($('dk-baru').value).toUpperCase();if(!nama)return toast('Isi nama kelas terlebih dahulu.',false);if(baris.some(r=>r.kunci===kunci(nama)))return toast('Kelas '+nama+' sudah ada.',false);
   try{await db.collection('sagu_kelas').doc(idDok(nama)).set({nama,wali:'',waliId:'',jumlah:0,jam:0,dibuat:Date.now()},{merge:true});
@@ -275,7 +275,7 @@ async terpadu(paksa=false){
   <div class=card><h3>B. Wali siswa (siswa binaan)</h3><div id=pc></div></div>
   <div class=alat id=bw style="margin-top:12px"></div>`;
  let PN=[],edit=false;
- Q('mu').onclick=async()=>{if(edit&&!(await SAGUUI.confirm('Perubahan yang belum disimpan akan hilang. Lanjutkan?')))return;AdmDataMaster.terpadu(true)};
+ Q('mu').onclick=async()=>{if(edit&&!(await SAKTIUI.confirm('Perubahan yang belum disimpan akan hilang. Lanjutkan?')))return;AdmDataMaster.terpadu(true)};
  if(!gr.length)return;if(qg&&GN[qg])Q('gu').value=qg;
  /* 'penugasan' dari cache (semua tahun); paksa=true membaca segar. Hasil sudah disaring ke tahun aktif. */
  const ambilPN=async paksa=>(await Memo.ambil('penugasan',paksa)).filter(x=>!x.ta||x.ta==AKTIF.ta);

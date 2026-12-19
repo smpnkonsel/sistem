@@ -1,10 +1,10 @@
-/* SAGU — GURU > BANK SOAL (gabungan)
+/* SAKTI — GURU > BANK SOAL (gabungan)
    Tab 1 "Soal Uraian" : koleksi bank_soal (soal uraian dibuat satu per satu, tanpa kunci jawaban)
    Tab 2 "Paket DOCX"  : koleksi bank_soal_paket (tautan DOCX Google Drive, pratinjau lewat Mammoth)
    Di layar soal dikelompokkan per tingkat (VII, VIII, IX). Field "kelas" diisi salah satu rombel penugasan agar lolos pemeriksaan database; penugasan/ujian sebaiknya mencocokkan field "tingkat". */
 window.GuruBankSoal = (() => {
   const $ = id => document.getElementById(id), H = v => esc(String(v ?? ''));
-  const PATH_DUKUNG = './';   // lokasi storage.js, parser.js, pratinjau.js (relatif terhadap berkas ini)
+  const PATH_DUKUNG = '../../assets/js/soal/';   // modul bersama GURU & SISWA: storage.js, parser.js, pratinjau.js (relatif terhadap berkas ini)
   const KOLEKSI_PAKET = 'bank_soal_paket';
   const JENIS = [['SAS','SAS – Sumatif Akhir Semester'],['PTS','PTS – Penilaian Tengah Semester'],['UH','UH – Ulangan Harian'],['RM','RM – Remedial']];
   let rows=[], paket=[], paketGalat='', tab='soal', filter={pair:'',q:''}, pf='';
@@ -188,7 +188,7 @@ function form(key=null){
     }catch(e){console.error(e);box.innerHTML=`<p style="color:#c0392b">${H(e.message||'Gagal membaca dokumen.')}</p>`}
   }
   async function hapusPaket(id){
-    const p=paket.find(x=>x.id===id);if(!p||!(await SAGUUI.confirm(`Hapus paket "${p.nama||'ini'}" secara permanen?`,{judul:'Hapus paket soal',bahaya:true,ok:'Ya, hapus'})))return;
+    const p=paket.find(x=>x.id===id);if(!p||!(await SAKTIUI.confirm(`Hapus paket "${p.nama||'ini'}" secara permanen?`,{judul:'Hapus paket soal',bahaya:true,ok:'Ya, hapus'})))return;
     try{await DB.remove(KOLEKSI_PAKET,p.id);toast('Paket soal dihapus.');await load()}catch(err){toast('Gagal menghapus: '+err.message,false)}
   }
 

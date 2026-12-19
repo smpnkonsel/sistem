@@ -44,6 +44,7 @@ function normalisasiKoleksi(nama) {
   return c.replace(/^(sagu_)+/, '');
 }
 
+
 const fs = {
   collection(nama) {
     const c = normalisasiKoleksi(nama);
@@ -54,11 +55,17 @@ const fs = {
     return _fs.batch();
   },
 
-  // Akses Firestore asli hanya jika memang diperlukan.
+  // Transaksi Firestore
+  runTransaction(callback, options) {
+    return _fs.runTransaction(callback, options);
+  },
+
+  // Akses Firestore asli
   get app() {
     return _fs.app;
   }
 };
+
 
 
 

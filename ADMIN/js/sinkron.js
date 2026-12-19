@@ -99,8 +99,8 @@ const Sinkron = (() => {
 
   /* ---------- Antrian profil mandiri: salinan lintas dokumen hanya diproses admin ---------- */
   function badgeProfil(teks, tampil=true) {
-    let el=document.getElementById('sagu-sinkron-profil-badge');
-    if(!el){el=document.createElement('div');el.id='sagu-sinkron-profil-badge';el.style.cssText='position:fixed;right:16px;top:76px;z-index:9999;padding:8px 12px;border-radius:999px;background:#fff4d6;color:#805400;border:1px solid #f1d48a;box-shadow:0 3px 14px #0002;font:600 12px system-ui;max-width:80vw';document.body.append(el)}
+    let el=document.getElementById('sakti-sinkron-profil-badge');
+    if(!el){el=document.createElement('div');el.id='sakti-sinkron-profil-badge';el.style.cssText='position:fixed;right:16px;top:76px;z-index:9999;padding:8px 12px;border-radius:999px;background:#fff4d6;color:#805400;border:1px solid #f1d48a;box-shadow:0 3px 14px #0002;font:600 12px system-ui;max-width:80vw';document.body.append(el)}
     el.textContent=teks;el.hidden=!tampil;
   }
   async function prosesAntrianProfil() {

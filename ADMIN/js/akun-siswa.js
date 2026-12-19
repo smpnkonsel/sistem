@@ -5,7 +5,7 @@
 const AkunSiswa=(()=>{
  const TTL=5*60*1000;
  const TITIK='••••••••••••';
- const email=nis=>String(nis).trim()+'@siswa.sagu.id';
+ const email=nis=>emailLoginSiswa(nis);   // definisi tunggal di assets/js/auth.js
  const acak=()=>{const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#';const a=new Uint32Array(12);crypto.getRandomValues(a);return Array.from(a,x=>chars[x%chars.length]).join('')};
  const escA=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const tunggu=ms=>new Promise(r=>setTimeout(r,ms));
@@ -68,36 +68,24 @@ const AkunSiswa=(()=>{
   }
 
   try {
-    console.group('PEMUATAN AKUN SISWA');
 
-    console.log('UID admin:', auth.currentUser?.uid);
-    console.log('Project:', firebase.app().options.projectId);
 
-    // TAHAP 1: Membaca data master siswa.
-    console.log('1. Membaca sagu_siswa...');
 
     const ss = await DB.list('siswa', {
       all: true,
       paksa: !!paksa
     });
 
-    console.log('Siswa berhasil dibaca:', ss.length);
 
-    // TAHAP 2: Membaca akun siswa.
-    console.log('2. Membaca sagu_users...');
 
     const us = await fs.collection('users')
       .where('role', '==', 'siswa')
       .get();
 
-    console.log('Akun siswa berhasil dibaca:', us.size);
 
-    // TAHAP 3: Membaca kredensial siswa.
-    console.log('3. Membaca sagu_kredensial...');
 
     const ks = await fs.collection('kredensial').get();
 
-    console.log('Kredensial berhasil dibaca:', ks.size);
 
     // Susun data siswa.
     rows = ss.slice().sort((a, b) =>
@@ -138,8 +126,6 @@ const AkunSiswa=(()=>{
 
     render();
 
-    console.log('PEMUATAN AKUN SISWA BERHASIL');
-    console.groupEnd();
 
   } catch (e) {
     console.error(
@@ -149,7 +135,6 @@ const AkunSiswa=(()=>{
       e
     );
 
-    console.groupEnd();
 
     toast(
       'Gagal memuat akun siswa: ' +
@@ -216,7 +201,7 @@ const AkunSiswa=(()=>{
    return{ok:false,e};
   }
  }
- const pesanGagal=e=>e.code==='auth/email-already-in-use'?'Akun Auth untuk NIS ini sudah ada, tetapi profil SAGU belum tersinkron. Perlu pemeriksaan admin.':(e.code==='auth/too-many-requests'?'Terlalu banyak permintaan ke Firebase. Tunggu beberapa menit lalu coba lagi.':(e.message||'Gagal membuat akun.'));
+ const pesanGagal=e=>e.code==='auth/email-already-in-use'?'Akun Auth untuk NIS ini sudah ada, tetapi profil SAKTI belum tersinkron. Perlu pemeriksaan admin.':(e.code==='auth/too-many-requests'?'Terlalu banyak permintaan ke Firebase. Tunggu beberapa menit lalu coba lagi.':(e.message||'Gagal membuat akun.'));
  async function bukaApp(){const app=firebase.initializeApp(CFG,'sagu_siswa_'+Date.now());await app.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);return app}
  async function tutupApp(app){if(!app)return;try{await app.auth().signOut()}catch(_){}await app.delete().catch(()=>{})}
  function segarkanPanel(){if(panelBuka)panelKred()}
@@ -239,7 +224,7 @@ const AkunSiswa=(()=>{
   if(sibuk)return;
   const T=target();if(!T.length)return toast('Semua siswa sudah punya akun.',false);
   const lewat=rows.filter(s=>!akun.has(String(s.nis).trim())&&!/^[0-9]+$/.test(String(s.nis).trim())).length;
-  if(!confirm(`Buat ${T.length} akun siswa sekarang?${lewat?`\n${lewat} siswa dilewati karena NIS bukan angka.`:''}\nSetelah selesai, klik "Tampilkan daftar user" untuk melihat sandinya.`))return;
+  if(!(await UI.confirm(`Buat ${T.length} akun siswa sekarang?${lewat?`\n${lewat} siswa dilewati karena NIS bukan angka.`:''}\nSetelah selesai, klik "Tampilkan daftar user" untuk melihat sandinya.`)))return;
   sibuk=true;batal=false;ringkas();
   const P=Q('as-progress');let app=null,ok=0,gagal=[],i=0;
   P.innerHTML=`<div class="as-prog"><i id="as-bar"></i></div><div class="as-tools"><span class="as-note" id="as-ptxt" style="margin:0"></span><button class="as-btn bad sm" id="as-cancel" type="button">Batalkan</button></div>`;
@@ -292,8 +277,8 @@ const AkunSiswa=(()=>{
    if(eye){const k=eye.dataset.eye;lihat.has(k)?lihat.delete(k):lihat.add(k);barisKred()}
    else if(rs&&!rs.disabled)reset(rs.dataset.reset,rs);
   };
-  Q('as-eyeall').onclick=()=>{
-   if(!lihatSemua&&!confirm('Tampilkan semua sandi awal di layar? Pastikan tidak ada orang lain yang melihat.'))return;
+  Q('as-eyeall').onclick=async()=>{
+   if(!lihatSemua&&!(await UI.confirm('Tampilkan semua sandi awal di layar? Pastikan tidak ada orang lain yang melihat.')))return;
    lihatSemua=!lihatSemua;if(!lihatSemua)lihat.clear();barisKred();
   };
   Q('as-tutup').onclick=()=>{panelBuka=false;lihat.clear();lihatSemua=false;Q('as-result').innerHTML=''};
@@ -310,7 +295,7 @@ const AkunSiswa=(()=>{
   const s=rows.find(x=>String(x.nis).trim()===String(nis).trim()),lama=sandi.get(nis);
   if(!s||!akun.has(nis))return toast('Akun tidak ditemukan.',false);
   if(!lama)return toast('Sandi awal tidak tersimpan, reset tidak dapat dilakukan dari sini.',false);
-  if(!confirm(`Reset sandi ${s.nama||nis} (NIS ${nis})?\nSandi baru dibuat acak dan sandi lama tidak berlaku lagi.`))return;
+  if(!(await UI.confirm(`Reset sandi ${s.nama||nis} (NIS ${nis})?\nSandi baru dibuat acak dan sandi lama tidak berlaku lagi.`,{danger:true,ok:'Reset'})))return;
   sibuk=true;ringkas();btn.disabled=true;btn.textContent='Mereset…';
   let app=null,baru=acak(),uid=akun.get(nis).uid,diganti=false;
   try{
@@ -322,7 +307,7 @@ const AkunSiswa=(()=>{
    catch(e1){
     await tunggu(500);
     try{await fs.collection('sagu_kredensial').doc(uid).set({nis,pw:baru,diubah:Date.now()})}
-    catch(e2){alert(`Sandi sudah diganti tetapi gagal tersimpan di database.\nCatat sekarang:\nNIS: ${nis}\nSandi baru: ${baru}`);throw e2}
+    catch(e2){await UI.alert(`Sandi sudah diganti tetapi gagal tersimpan di database.\nCatat sekarang:\nNIS: ${nis}\nSandi baru: ${baru}`);throw e2}
    }
    sandi.set(nis,baru);lihat.add(nis);
    toast(`Sandi ${s.nama||nis} berhasil direset.`);

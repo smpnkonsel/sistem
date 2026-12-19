@@ -1,0 +1,83 @@
+/* Gaya halaman Siswa > Perkembangan (kartu). Warna mengikuti variabel tema bila ada. */
+.sd-head{margin-bottom:18px}
+.sd-head h1{margin:0;font-size:24px}
+.sd-head p{margin:4px 0 0;color:var(--muted,#64748b);font-size:14px}
+
+.pk-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.pk-card{padding:16px;border:1px solid var(--line,#e2e8f0);border-radius:14px;background:var(--card,#fff);min-width:0;box-sizing:border-box}
+.pk-card h3{margin:0;font-size:15px}
+.pk-card small,.pk-ket{font-size:12px;color:var(--muted,#64748b)}
+.pk-card p{margin:6px 0 0;font-size:14px}
+
+/* Kartu angka */
+.pk-stat{position:relative;padding:14px 16px 14px 20px;overflow:hidden}
+.pk-stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--aksen,#3b63f0)}
+.pk-stat b{display:block;font-size:26px;line-height:1.2}
+.pk-stat span{font-size:13px;color:var(--muted,#64748b)}
+.pk-stat.biru{--aksen:#3b63f0}.pk-stat.hijau{--aksen:#1F8A57}.pk-stat.kuning{--aksen:#F0A400}.pk-stat.merah{--aksen:#D9534F}
+
+/* Kartu mata pelajaran dengan lingkaran progres */
+.pk-mapel{display:flex;gap:14px;align-items:center}
+.pk-ring{--p:0;--w:#1F8A57;flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--w) calc(var(--p) * 1%),var(--line,#e2e8f0) 0)}
+.pk-ring::before{content:"";grid-area:1/1;width:58px;height:58px;border-radius:50%;background:var(--card,#fff)}
+.pk-ring span{grid-area:1/1;font-weight:700;font-size:18px}
+.pk-ring.low{--w:#D9534F}
+.pk-info{min-width:0;flex:1}
+.pk-info h3{margin-bottom:2px}
+.pk-info .pk-chip{margin-top:8px}
+
+/* Judul kartu dengan penanda di kanan */
+.pk-judul{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+
+/* Skala nilai dengan tanda KKTP */
+.pk-skala{position:relative;height:8px;border-radius:8px;background:var(--line,#e2e8f0);margin:14px 0 6px}
+.pk-skala i{display:block;height:100%;border-radius:8px;background:#1F8A57}
+.pk-skala.low i{background:#D9534F}
+.pk-skala u{position:absolute;top:-4px;bottom:-4px;width:2px;background:currentColor;opacity:.55}
+
+/* Penanda */
+.pk-chip{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(100,116,139,.14);font-size:12px;font-weight:600;white-space:nowrap}
+.pk-chip.warn{background:rgba(240,164,0,.18);color:#b97800}
+.pk-chip.bad{background:rgba(217,83,79,.16);color:#c0392b}
+.pk-chip.ok{background:rgba(31,138,87,.16);color:#1F8A57}
+
+/* Baris di dalam kartu */
+.pk-baris{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line,#e2e8f0);font-size:14px}
+.pk-baris:first-of-type{border-top:0}
+.pk-baris small{display:block}
+
+/* Kartu tautan */
+.pk-nav{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.pk-nav:hover{border-color:#3b63f0}
+.pk-nav div:nth-child(2){flex:1;min-width:0}
+.pk-nav b{display:block;font-size:14px}
+.pk-nav>svg{flex:none;width:18px;height:18px;opacity:.5}
+.pk-sub{margin:20px 0 10px;font-size:14px;font-weight:600}
+
+/* Ikon bulat */
+.pk-ikon{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(59,99,240,.12);color:#3b63f0}
+.pk-ikon svg{width:22px;height:22px}
+.pk-ikon.hijau{background:rgba(31,138,87,.14);color:#1F8A57}
+.pk-ikon.abu{background:rgba(100,116,139,.14);color:#64748b}
+
+/* Keadaan kosong */
+.pk-kosong{display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 16px}
+.pk-kosong .pk-ikon{width:52px;height:52px;border-radius:50%;margin-bottom:10px}
+.pk-kosong .pk-ikon svg{width:26px;height:26px}
+.pk-kosong p{max-width:420px;color:var(--muted,#64748b)}
+
+/* Langkah belajar */
+.pk-langkah{margin:10px 0 0;padding-left:20px;font-size:14px}
+.pk-langkah li{margin:5px 0}
+.pk-catatan{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(217,83,79,.1);font-size:13px}
+.pk-catatan a{font-weight:600}
+.pk-materi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* Kartu remedial */
+.pk-nilai{display:flex;align-items:center;gap:10px;margin-top:12px}
+.pk-kotak{flex:1;padding:8px 10px;border-radius:10px;background:rgba(100,116,139,.1);text-align:center}
+.pk-kotak b{display:block;font-size:20px}
+.pk-kotak small{display:block}
+.pk-nilai>svg{flex:none;width:18px;height:18px;opacity:.5}
+.pk-foot{margin-top:10px;font-size:12px;color:var(--muted,#64748b)}

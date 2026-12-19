@@ -1,10 +1,10 @@
 /* =====================================================
-   ID CARD GURU — SAGU  (versi hemat kuota Firestore)
+   ID GURU SAKTI — Sistem Akademik Terpadu dan Informatif  (versi hemat kuota Firestore)
 
    Dimuat oleh ADMIN/data-master/id-card-guru.html, dijalankan lewat
    Boot(()=>{IdCardGuru.mulai()}).
 
-   Memakai sesi Admin yang sudah aktif di SPA SAGU:
+   Memakai sesi Admin yang sudah aktif di SPA SAKTI:
    ME, ADM(), Memo, fs, TA(), SEKOLAH, Boot()
 
    SUMBER DATA
@@ -20,7 +20,7 @@
    - Filter, ganti guru, ubah tanggal, dan cetak = 0 read.
    - Tulis hanya ID CAS yang baru (batch 400).
 
-   Dibungkus IIFE agar tidak bentrok dengan variabel global SAGU.
+   Dibungkus IIFE agar tidak bentrok dengan variabel global SAKTI.
 ===================================================== */
 (function(){
 'use strict';
@@ -85,7 +85,7 @@ async function muatProfilSekolah(paksa){
 }
 
 async function tanya(pesan){
- return (typeof dialogApp==='function') ? dialogApp(pesan) : confirm(pesan);
+ return (typeof dialogApp==='function') ? dialogApp(pesan) : UI.confirm(pesan);
 }
 
 // Baca koleksi lewat cache bersama Memo.
@@ -360,15 +360,15 @@ function lock(v){ sibuk=v; segarkanTombol(); }
 async function muatGuru(paksa){
  setStatus(paksa
   ? 'Membaca ulang data guru dari server…'
-  : 'Memeriksa sesi Admin dan memuat data guru SAGU…');
+  : 'Memeriksa sesi Admin dan memuat data guru SAKTI…');
  lock(true);
 
  try{
   if(typeof ME==='undefined' || !ME || typeof ADM!=='function' || !ADM()){
-   throw new Error('Sesi Admin Sekolah tidak ditemukan. Silakan masuk melalui halaman utama SAGU.');
+   throw new Error('Sesi Admin Sekolah tidak ditemukan. Silakan masuk melalui halaman utama SAKTI.');
   }
   if(typeof fs==='undefined'){
-   throw new Error('Koneksi database SAGU belum siap. Muat ulang halaman utama SAGU.');
+   throw new Error('Koneksi database SAKTI belum siap. Muat ulang halaman utama SAKTI.');
   }
 
   const [guruDocs,usersAll]=await Promise.all([

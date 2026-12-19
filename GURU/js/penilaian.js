@@ -909,7 +909,7 @@ const GuruPenilaian = {
       const el = document.createElement('div');
       el.id = 'konfirmasiNilai';
       el.style.cssText =
-        'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.58);' +
+        'position:fixed;inset:0;z-index:19000;background:rgba(0,0,0,.58);' +
         'display:flex;align-items:center;justify-content:center;padding:18px';
 
       el.innerHTML = `
@@ -1398,7 +1398,7 @@ const GuruPenilaian = {
       modalKonfirmasi().then(ok => {
         if (ok) {
           aktif = false;
-          window.SAGURouter?.go(a.href);
+          window.SAKTIRouter?.go(a.href);
         }
       });
     };
@@ -1407,12 +1407,12 @@ const GuruPenilaian = {
       aktif = false;
       window.removeEventListener('beforeunload', sebelumTutup);
       document.removeEventListener('click', jagaTautan, true);
-      document.removeEventListener('sagu:page-leave', bersihkanPenjagaNavigasi);
+      document.removeEventListener('sakti:page-leave', bersihkanPenjagaNavigasi);
       window.removeEventListener('pagehide', bersihkanPenjagaNavigasi);
     };
     window.addEventListener('beforeunload', sebelumTutup);
     document.addEventListener('click', jagaTautan, true);
-    document.addEventListener('sagu:page-leave', bersihkanPenjagaNavigasi, { once: true });
+    document.addEventListener('sakti:page-leave', bersihkanPenjagaNavigasi, { once: true });
     window.addEventListener('pagehide', bersihkanPenjagaNavigasi, { once: true });
 
     /* ---------- mulai ---------- */

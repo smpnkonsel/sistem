@@ -1,4 +1,4 @@
-/* SAGU SISWA — tampilan mengerjakan ujian & tugas (memakai variabel tema --nm-*) */
+/* SAKTI SISWA — tampilan mengerjakan ujian & tugas (memakai variabel tema --nm-*) */
 .kj{display:grid;gap:12px;max-width:1100px;margin:0 auto}
 .kj-hide{display:none!important}
 .kj-card{padding:16px;border:1px solid var(--nm-line,#dcdfe8);border-radius:14px;background:var(--nm-card,#fff);color:var(--nm-text,inherit);min-width:0;overflow-wrap:anywhere}

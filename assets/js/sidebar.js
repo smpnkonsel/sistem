@@ -23,7 +23,31 @@ guru:[['Dashboard',[['dashboard-guru.html','Dashboard Guru']]],
 ['Komunikasi',[[G+'komunikasi/notifikasi.html','Notifikasi Orang Tua']]],
 ['Laporan',[[G+'laporan/leger.html','Leger Nilai'],[G+'laporan/rekap-presensi.html','Rekap Presensi'],[G+'laporan/laporan-siswa.html','Laporan Siswa'],[G+'laporan/grafik.html','Grafik']]],
 ['Pengaturan',[[G+'pengaturan/profil.html','Profil Saya']]]],
-siswa:[['Dashboard',[['dashboard-siswa.html','Dashboard Siswa']]],['Pembelajaran', [['SISWA/pembelajaran/materi.html','Materi Belajar']]],['Aktivitas', [['SISWA/tugas/daftar.html','Tugas'],['SISWA/ujian/daftar.html','Ujian']]],['Akademik', [['SISWA/nilai/nilai-saya.html','Nilai Saya'],['SISWA/akademik/rapor.html','Rapor Digital'],['SISWA/perkembangan/dashboard.html','Perkembangan']]],['Profil', [['SISWA/profil/profil.html','Profil Saya']]]],
+siswa:[
+  ['Dashboard',[
+    ['dashboard-siswa.html','Dashboard Siswa']
+  ]],
+  ['Pembelajaran',[
+    ['SISWA/pembelajaran/materi.html','Materi Belajar']
+  ]],
+  ['Aktivitas',[
+    ['SISWA/tugas/daftar.html','Tugas'],
+    ['SISWA/ujian/daftar.html','Ujian']
+  ]],
+  ['Akademik',[
+    ['SISWA/nilai/nilai-saya.html','Nilai Saya'],
+    ['SISWA/akademik/rapor.html','Rapor Digital']
+  ]],
+  ['Perkembangan',[
+    ['SISWA/perkembangan/dashboard.html','Ringkasan Nilai'],
+    ['SISWA/perkembangan/kekurangan.html','Kekurangan Belajar'],
+    ['SISWA/perkembangan/rekomendasi.html','Rekomendasi'],
+    ['SISWA/perkembangan/remedial.html','Remedial']
+  ]],
+  ['Profil',[
+    ['SISWA/profil/profil.html','Profil Saya']
+  ]]
+],
 wali_murid:[['Dashboard',[['dashboard-orangtua.html','Beranda Orang Tua']]],
 ['Anak Saya',[[OT+'anak-saya/profil-anak.html','Profil Anak'],[OT+'anak-saya/kehadiran.html','Kehadiran'],[OT+'anak-saya/pelanggaran.html','Pelanggaran'],[OT+'anak-saya/jadwal.html','Jadwal & Informasi'],[OT+'akademik/rapor.html','Rapor Digital Anak']]],
 ['Pengaturan',[[OT+'pengaturan/profil.html','Profil Saya']]]]};
@@ -131,7 +155,7 @@ function buildSidebar(){
  isiHeaderSidebar();isiProfilSidebar();
  const q=id=>document.getElementById(id);
  q('ta').value=TA();q('sem').value=SEM();
- q('ta').onchange=()=>{LS.set('taPilih',q('ta').value);(window.SAGURouter?.refresh()||location.reload())};q('sem').onchange=()=>{LS.set('semPilih',q('sem').value);(window.SAGURouter?.refresh()||location.reload())};
+ q('ta').onchange=()=>{LS.set('taPilih',q('ta').value);(window.SAKTIRouter?.refresh()||location.reload())};q('sem').onchange=()=>{LS.set('semPilih',q('sem').value);(window.SAKTIRouter?.refresh()||location.reload())};
  q('th').onclick=balikMode;
  q('bt').onclick=()=>bukaBantuan();
  q('menu').onclick=()=>s.classList.toggle('open');
@@ -139,7 +163,7 @@ function buildSidebar(){
  buatModalTentang()}
 
 /* =====================================================
-   SAGU HYBRID SPA — LAYOUT PERSISTEN + PARTIAL RENDERING
+   SAKTI HYBRID SPA — LAYOUT PERSISTEN + PARTIAL RENDERING
    Sidebar/topbar/Firebase/Auth tetap hidup. Hanya #main yang diganti.
    Modul JS dimuat satu kali; inline Boot halaman dijalankan setiap kunjungan.
 ===================================================== */
@@ -173,7 +197,7 @@ function _urlAbsolutkan(root,base){
  });
 }
 function _skeleton(main){
- main.innerHTML=`<section class="sagu-page-loading" aria-live="polite"><div class="sagu-skel-title"></div><div class="sagu-skel-line"></div><div class="sagu-skel-card"></div><div class="sagu-skel-card"></div><span>Memuat bagian…</span></section>`;
+ main.innerHTML=`<section class="sakti-page-loading" aria-live="polite"><div class="sakti-skel-title"></div><div class="sakti-skel-line"></div><div class="sakti-skel-card"></div><div class="sakti-skel-card"></div><span>Memuat bagian…</span></section>`;
 }
 async function _muatCSS(doc,url,muat,id){
  for(const l of doc.head.querySelectorAll('link[rel="stylesheet"]')){
@@ -187,8 +211,8 @@ async function _muatCSS(doc,url,muat,id){
  const inline=[...doc.head.querySelectorAll('style')];
  inline.forEach(st=>{
   const key=st.textContent;
-  if(![...document.head.querySelectorAll('style[data-sagu-page-style]')].some(x=>x.dataset.saguPageStyle===String(hashText(key)))){
-   const n=document.createElement('style');n.dataset.saguPageStyle=String(hashText(key));n.textContent=key;document.head.appendChild(n)
+  if(![...document.head.querySelectorAll('style[data-sakti-page-style]')].some(x=>x.dataset.saktiPageStyle===String(hashText(key)))){
+   const n=document.createElement('style');n.dataset.saktiPageStyle=String(hashText(key));n.textContent=key;document.head.appendChild(n)
   }
  });
 }
@@ -224,7 +248,7 @@ async function pindah(url,push=true){
  _navController=new AbortController();
  let main=document.getElementById('main');
  if(!main){location.href=target.href;return}
- main.setAttribute('aria-busy','true');main.classList.add('sagu-main-loading');
+ main.setAttribute('aria-busy','true');main.classList.add('sakti-main-loading');
  if(!main.childElementCount)_skeleton(main);
  try{
   const r=await fetch(target.href,{credentials:'same-origin',cache:'default',signal:_navController.signal});
@@ -234,16 +258,16 @@ async function pindah(url,push=true){
   const baru=doc.getElementById('main');
   if(!baru)throw new Error('Struktur halaman tujuan tidak memiliki area #main.');
   if(id!==navId)return;
-  if(push)history.pushState({sagu:true},'',target.href);
-  else if(location.href!==target.href)history.replaceState({sagu:true},'',target.href);
+  if(push)history.pushState({sakti:true},'',target.href);
+  else if(location.href!==target.href)history.replaceState({sakti:true},'',target.href);
   _pathAktif=location.pathname+location.search;
-  document.title=(doc.title.split(' — ')[0]||'SAGU')+' — '+NAMA_APP();
+  document.title=(doc.title.split(' — ')[0]||'SAKTI')+' — '+NAMA_APP();
   await _muatCSS(doc,target.href,muat,id);
   if(id!==navId)return;
   // Hapus hanya overlay milik modul yang ditinggalkan; elemen layout persisten tidak disentuh.
   document.querySelectorAll('body > #md, body > .imp-lat, body > #imp-toast, body > .modal-halaman').forEach(e=>e.remove());
   // Beri kesempatan modul lama melepas listener/observer sebelum konten diganti.
-  document.dispatchEvent(new CustomEvent('sagu:page-leave',{detail:{from:_pathAktif,to:target.href}}));
+  document.dispatchEvent(new CustomEvent('sakti:page-leave',{detail:{from:_pathAktif,to:target.href}}));
   const frag=document.createElement('div');frag.innerHTML=baru.innerHTML;_urlAbsolutkan(frag,target.href);
   main.replaceChildren(...Array.from(frag.childNodes));
   main.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});
@@ -252,18 +276,18 @@ async function pindah(url,push=true){
    if(id!==navId)return;
   }
   tandaiMenuAktif();
-  document.dispatchEvent(new CustomEvent('sagu:route-scripts-ready',{detail:{url:target.href}}));
+  document.dispatchEvent(new CustomEvent('sakti:route-scripts-ready',{detail:{url:target.href}}));
  }catch(e){
   if(e.name==='AbortError')return;
-  console.error('Navigasi SAGU:',e);
+  console.error('Navigasi SAKTI:',e);
   // Tidak pernah fallback ke full reload: layout tetap utuh dan pengguna mendapat pesan di area utama.
   if(id===navId){
    const aman=String(e.message||e).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   main.innerHTML=`<section class="card" role="alert"><h2>Halaman belum dapat dimuat</h2><p>${aman}</p><button type="button" class="btn" onclick="SAGURouter.refresh()">Coba lagi</button></section>`;
-   history.replaceState({sagu:true},'',asal);_pathAktif=new URL(asal).pathname+new URL(asal).search;document.title=judulAsal;tandaiMenuAktif();
+   main.innerHTML=`<section class="card" role="alert"><h2>Halaman belum dapat dimuat</h2><p>${aman}</p><button type="button" class="btn" onclick="SAKTIRouter.refresh()">Coba lagi</button></section>`;
+   history.replaceState({sakti:true},'',asal);_pathAktif=new URL(asal).pathname+new URL(asal).search;document.title=judulAsal;tandaiMenuAktif();
   }
  }finally{
-  if(id===navId){const m=document.getElementById('main');if(m){m.removeAttribute('aria-busy');m.classList.remove('sagu-main-loading')}}
+  if(id===navId){const m=document.getElementById('main');if(m){m.removeAttribute('aria-busy');m.classList.remove('sakti-main-loading')}}
  }
 }
 function tandaiMenuAktif(){
@@ -274,7 +298,7 @@ function tandaiMenuAktif(){
   a.classList.toggle('on',on);if(on){const d=a.closest('details');if(d)d.open=true}
  });
 }
-window.SAGURouter={
+window.SAKTIRouter={
  go(url){return pindah(url,true)},
  refresh(){return pindah(location.href,false)},
  current(){return location.href},

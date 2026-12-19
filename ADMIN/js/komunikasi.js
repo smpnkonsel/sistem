@@ -118,14 +118,14 @@ const SURAT_PENUTUP = '<p style="margin-top:14px;text-align:justify">Demikian su
 /* ---------- Dialog konfirmasi & pilih WA (pengganti confirm bawaan browser) ---------- */
 const lapisModal = isi => {
   const o = document.createElement('div');
-  o.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px';
+  o.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:19000;padding:16px';
   o.innerHTML = '<div role=dialog aria-modal=true style="background:#fff;color:#1e293b;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.3)">' + isi + '</div>';
   document.body.appendChild(o);
   return o;
 };
 
 /* mengembalikan Promise<boolean>: true bila "Ya", false bila Batal / Esc / klik latar */
-const konfirmasi = (pesan, opsi = {}) => window.SAGUUI ? window.SAGUUI.confirm(pesan, {judul:opsi.judul,ok:opsi.ya,batal:opsi.batal,bahaya:opsi.bahaya}) : Promise.resolve(false);
+const konfirmasi = (pesan, opsi = {}) => window.SAKTIUI ? window.SAKTIUI.confirm(pesan, {judul:opsi.judul,ok:opsi.ya,batal:opsi.batal,bahaya:opsi.bahaya}) : Promise.resolve(false);
 
 /* daftar penerima untuk Kirim WA (dipakai bila surat lebih dari satu) */
 const pilihWA = (daftar, kirim) => {
@@ -210,7 +210,7 @@ const lihatSurat = async ({ x, SET, sk }) => {
   const kertas = rakitSurat({ s, isi: x.isi || '', no: x.nomor, lamp: x.lampiran, perihal: x.perihal, tgl: x.tanggal, J, sk });
 
   const o = document.createElement('div');
-  o.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;background:rgba(15,23,42,.9)';
+  o.style.cssText = 'position:fixed;inset:0;z-index:19000;display:flex;flex-direction:column;background:rgba(15,23,42,.9)';
   o.innerHTML =
     `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;background:#0f172a;color:#fff">
        <div style="flex:1;min-width:180px">
@@ -611,7 +611,7 @@ const AdmKomunikasi = {
 
     Q('m1').onclick = () => AdmKomunikasi.surat(false, 'ortu');
     Q('m2').onclick = () => AdmKomunikasi.surat(false, 'siswa');
-    Q('ba').onclick = () => { window.SAGURouter?.go(new URL('arsip.html?mode=' + mode, location.href).href); };
+    Q('ba').onclick = () => { window.SAKTIRouter?.go(new URL('arsip.html?mode=' + mode, location.href).href); };
 
     const pil = new Set();
     const jenis = () => SET[Q('js').value];

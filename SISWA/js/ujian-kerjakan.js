@@ -1,4 +1,4 @@
-/* SAGU SISWA — Mengerjakan Ujian (alur seperti remedial: petunjuk → OK → timer → navigasi soal → kumpulkan)
+/* SAKTI SISWA — Mengerjakan Ujian (alur seperti remedial: petunjuk → OK → timer → navigasi soal → kumpulkan)
    Dua mode:
    1. Soal Bank Soal manual : ujian/<id>/soal (tanpa kunci), jawaban teks per nomor; dikoreksi di perangkat guru.
    2. Soal DOCX (E.soalFile) : soal dibaca langsung dari Drive (gambar, PG, PG kompleks, benar/salah, menjodohkan),
@@ -7,7 +7,7 @@
    Menulis : ujian/<id>/jawaban/<nis>  (status: 'mengerjakan' → 'terkumpul' (manual) / 'dinilai' (DOCX)).
    Membutuhkan global: fs, firebase, ME (nis, nama, kelas).
    CATATAN: Firestore Rules harus mengizinkan siswa menulis status 'dinilai' dan field nilai/nilaiOtomatis/skor/benar/jumlahSoal. */
-window.SAGUUjianKerjakan = (() => {
+window.SAKTIUjianKerjakan = (() => {
  const COL = 'ujian';   // fs otomatis menambah awalan 'sagu_' (di Firestore menjadi sagu_ujian), sama seperti modul guru
  const $ = n => document.getElementById('kj-' + n);
  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,7 +72,7 @@ window.SAGUUjianKerjakan = (() => {
   running = false; clearInterval(tick); ['side', 'tmr', 'qs', 'intro', 'mo'].forEach(hide); $('body').classList.add('solo');
   $('ttl').textContent = 'Ujian'; $('sub').textContent = '';
   $('panel').innerHTML = `<div class="kj-card kj-gate"><h2>${esc(judul)}</h2><p>${esc(teks)}</p><div class="kj-acts">${ulang ? '<button class="btn" id="kj-ulang" type="button">Coba lagi</button>' : ''}<a class="btn2" href="${DAFTAR}">Kembali ke daftar ujian</a></div></div>`;
-  if (ulang) $('ulang').onclick = () => window.SAGURouter?.refresh();
+  if (ulang) $('ulang').onclick = () => window.SAKTIRouter?.refresh();
  }
 
  /* ---- memuat soal DOCX dari Drive (sama seperti remedial / tugas online) ---- */
@@ -98,7 +98,7 @@ window.SAGUUjianKerjakan = (() => {
  }
  async function muatSoalDocx(utamakanCache) {
   let storage, parser;
-  try { [storage, parser] = await Promise.all([import('./storage.js'), import('./parser.js')]) }
+  try { [storage, parser] = await Promise.all([import('../../assets/js/soal/storage.js'), import('../../assets/js/soal/parser.js')]) }
   catch (e) { console.error(e); throw new Error('Gagal memuat storage.js / parser.js di folder js/ siswa: ' + (e.message || e)) }
   await muatMammoth();
   const buffer = await storage.ambilDokumen({ sumber: E.soalSumber || 'drive', file: E.soalFile }, { utamakanCache: !!utamakanCache });
@@ -107,7 +107,7 @@ window.SAGUUjianKerjakan = (() => {
   let list;
   if (idx >= 0) {
    let khusus;
-   try { khusus = await import('./parser-khusus.js') } catch { throw new Error('Berkas parser-khusus.js tidak ditemukan di folder js/.') }
+   try { khusus = await import('../../assets/js/soal/parser-khusus.js') } catch { throw new Error('Berkas assets/js/soal/parser-khusus.js tidak ditemukan.') }
    let pg = []; try { pg = parser.parseSoalBaru(html.slice(0, idx), '') } catch {}
    list = pg.map(q => ({ ...q, t: 'pg' })); list = list.concat(khusus.parseKhusus(html.slice(idx), list.length));
   } else list = parser.parseSoalBaru(html, '').map(keModel);

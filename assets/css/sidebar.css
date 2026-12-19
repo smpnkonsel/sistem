@@ -70,7 +70,7 @@
    MODAL TENTANG APLIKASI
 ===================================================== */
 body.modal-open{overflow:hidden}
-.modal-tentang{position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.60);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
+.modal-tentang{position:fixed;inset:0;z-index:19000;background:rgba(15,23,42,.60);display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)}
 .modal-tentang.show{display:flex}
 .modal-tentang-box{width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#f7faff;color:#0f2559;border:2px solid #cfe0ff;border-radius:26px;position:relative;box-shadow:0 25px 60px rgba(0,0,0,.35);animation:modalMasuk .22s ease}
 @keyframes modalMasuk{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
@@ -130,14 +130,14 @@ body.modal-open{overflow:hidden}
  .developer-tentang strong{font-size:14px}
  .developer-tentang p{font-size:13px}
 }
-/* Partial loading SAGU: layout dan sidebar tetap terlihat; hanya area konten yang diberi indikator. */
-#main.sagu-main-loading{min-height:220px;transition:opacity .12s ease}
+/* Partial loading SAKTI: layout dan sidebar tetap terlihat; hanya area konten yang diberi indikator. */
+#main.sakti-main-loading{min-height:220px;transition:opacity .12s ease}
 #main[aria-busy="true"]{cursor:progress}
-.sagu-page-loading{display:grid;gap:14px;padding:24px;max-width:100%;color:var(--muted,#64748b)}
-.sagu-page-loading>span{font-size:12px;letter-spacing:.02em}
-.sagu-skel-title,.sagu-skel-line,.sagu-skel-card{border-radius:12px;background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.24),rgba(148,163,184,.12));background-size:200% 100%;animation:saguShimmer 1.35s ease-in-out infinite}
-.sagu-skel-title{height:30px;width:min(280px,65%)}
-.sagu-skel-line{height:14px;width:min(520px,90%)}
-.sagu-skel-card{height:84px;width:100%}
-@keyframes saguShimmer{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){.sagu-skel-title,.sagu-skel-line,.sagu-skel-card{animation:none}}
+.sakti-page-loading{display:grid;gap:14px;padding:24px;max-width:100%;color:var(--muted,#64748b)}
+.sakti-page-loading>span{font-size:12px;letter-spacing:.02em}
+.sakti-skel-title,.sakti-skel-line,.sakti-skel-card{border-radius:12px;background:linear-gradient(90deg,rgba(148,163,184,.12),rgba(148,163,184,.24),rgba(148,163,184,.12));background-size:200% 100%;animation:saktiShimmer 1.35s ease-in-out infinite}
+.sakti-skel-title{height:30px;width:min(280px,65%)}
+.sakti-skel-line{height:14px;width:min(520px,90%)}
+.sakti-skel-card{height:84px;width:100%}
+@keyframes saktiShimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sakti-skel-title,.sakti-skel-line,.sakti-skel-card{animation:none}}
