@@ -677,7 +677,7 @@ const AdmAkademik = {
       Memo.ambil('piket', true)
     ]);
 
-    const pen = penSemua.filter(x => x.jenis != 'wali_siswa' && x.guruId && (!x.ta || x.ta == AKTIF.ta)),
+    const pen = penSemua.filter(x => x.jenis != 'wali_siswa' && x.guruId && pnBerlaku(x)),
       jmlTugas = {};
     pen.forEach(x => jmlTugas[x.guruId] = (jmlTugas[x.guruId] || 0) + 1);
 

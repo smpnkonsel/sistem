@@ -64,11 +64,12 @@ window.GuruBankSoal = (() => {
   }
 
   /* ---------- data ---------- */
-  async function load(){
+  /* paksa=true hanya bila dipanggil eksplisit; DB.add/update/remove sudah memperbarui cache lokal, jadi tidak perlu baca ulang tiap buka halaman atau tiap simpan. */
+  async function load(paksa=false){
     paketGalat='';
     [rows,paket]=await Promise.all([
-      DB.list('bank_soal',{paksa:true}),
-      DB.list(KOLEKSI_PAKET,{paksa:true}).catch(err=>{console.error(err);paketGalat=err.message||String(err);return []})]);
+      DB.list('bank_soal',{paksa}),
+      DB.list(KOLEKSI_PAKET,{paksa}).catch(err=>{console.error(err);paketGalat=err.message||String(err);return []})]);
     $('bs-filter-pair').innerHTML=pairOpts(filter.pair,'Semua kelas/mapel saya');
     $('bp-filter-pair').innerHTML=pairOpts(pf,'Semua kelas/mapel saya');
     draw();drawPaket();
@@ -129,7 +130,7 @@ function form(key=null){
       for(const id of dihapus)await DB.remove('bank_soal',id);
       toast(edit?'Perubahan disimpan.':`${isi.length} soal disimpan.`);close();await load();
     }catch(err){
-      console.error(err);toast('Sebagian gagal disimpan: '+err.message,false);close();await load();
+      console.error(err);toast('Sebagian gagal disimpan: '+err.message,false);close();await load(true);
     }};
 }
 

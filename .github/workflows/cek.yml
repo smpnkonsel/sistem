@@ -1,0 +1,18 @@
+name: Cek SAKTI
+on:
+  push:
+  pull_request:
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Pemeriksa otomatis (sintaks, referensi, bentrok global, rules vs kode, merek, z-index)
+        run: npm run cek
+      - name: Uji sidebar & router SPA (jsdom)
+        run: npm test
+      - name: Pastikan build produksi lolos pemeriksa
+        run: npm run bangun && node tools/cek/semua.js dist

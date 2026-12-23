@@ -1,0 +1,13 @@
+{
+  "keterangan": "Peta nama koleksi Firestore: awalan lama sagu_ -> awalan baru sakti_. Nama logis di kode (DB.list('users'), fs.collection('nilai'), ...) tidak berubah; hanya nama fisik di database. Koleksi yang tidak tercantum di 'peta' hanya berganti awalan.",
+  "awalanLama": "sagu_",
+  "awalanBaru": "sakti_",
+  "peta": {
+    "users": "pengguna",
+    "nilai": "penilaian",
+    "tp": "tujuan_pembelajaran",
+    "catatan": "catatan_sikap",
+    "penugasan": "penugasan_guru",
+    "tugas_online": "tugas"
+  }
+}

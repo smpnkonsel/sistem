@@ -14,7 +14,9 @@ assets/
         soal/ storage.js · storageConfig.js · parser.js · parser-khusus.js · pratinjau.js   (modul ES bersama GURU & SISWA)
   image/  template/
 ADMIN/ GURU/ SISWA/ ORANGTUA/   masing-masing: halaman tipis (*.html) + css/ + js/ bagian peran itu
-docs/   PANDUAN.md · RIWAYAT-PERUBAHAN.md · INSTRUKSI_FIRESTORE.md · LAPORAN-AUDIT-SAKTI.md
+docs/   PANDUAN.md · RIWAYAT-PERUBAHAN.md · INSTRUKSI_FIRESTORE.md · LAPORAN-AUDIT-SAKTI.md · OPERASIONAL.md
+tools/  cek/semua.js (pemeriksa otomatis) · bangun.js (dist/ + cap versi + staging)
+.github/workflows/  cek.yml · deploy.yml · staging.yml
 ```
 
 ## Aturan yang wajib diikuti
@@ -22,6 +24,9 @@ docs/   PANDUAN.md · RIWAYAT-PERUBAHAN.md · INSTRUKSI_FIRESTORE.md · LAPORAN-
 - **Firestore**: baca lewat `DB.list` / `getDok` / `Memo.ambilTTL` / `SiswaData`; lihat `docs/INSTRUKSI_FIRESTORE.md`. Tanpa `onSnapshot`.
 - **Nama teknis yang TIDAK BOLEH diubah**: awalan koleksi `sagu_` dan domain akun siswa `@siswa.sagu.id` (data & akun yang sudah ada bergantung padanya).
 - Satu salinan per berkas: modul yang dipakai dua peran diletakkan di `assets/`.
+
+## Pengembangan
+`npm install`, lalu `npm run cek` sebelum commit (CI menjalankannya juga). Publikasi hanya lewat `npm run bangun` / workflow *deploy* (docs, tools, rules tidak ikut terbit). Lihat `docs/OPERASIONAL.md`.
 
 ## Pemasangan
 1. Firebase Console → Firestore → Rules: gabungkan isi `firestore.rules` (blok SAKTI) dengan rules aplikasi lain di proyek yang sama, lalu publikasikan.

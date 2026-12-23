@@ -1,8 +1,8 @@
 /* =====================================================
    KONFIGURASI FIREBASE + LAPISAN DATA (DB)
    Satu-satunya tempat konfigurasi Firebase. Semua halaman memuat file ini SATU kali.
-   Proyek dipakai bersama aplikasi lain: semua koleksi diberi awalan "sagu_" di Firestore
-   (awalan hanya nama teknis di database, tidak tampil di layar).
+   Proyek dipakai bersama aplikasi lain: semua koleksi diberi awalan "sakti_" di Firestore
+   (awalan hanya nama teknis di database, tidak tampil di layar). Daftar nama: tools/peta-koleksi.json.
 ===================================================== */
 const CFG = {
   apiKey: "AIzaSyB1wir6FcFWJ7EtbsU746utZj2o5ccHASQ",
@@ -24,31 +24,40 @@ const _fs = firebase.firestore();
 
 /* =====================================================
    FIRESTORE COLLECTION ADAPTER
-   Semua koleksi otomatis menggunakan awalan sagu_.
-   Mendukung:
-   fs.collection('users')
-   fs.collection('sagu_users')
-   Keduanya menuju sagu_users, bukan sagu_sagu_users.
+   Kode memakai NAMA LOGIS (fs.collection('users'), DB.list('nilai'), ...). Nama fisik di Firestore:
+     sakti_ + peta (users -> sakti_pengguna, nilai -> sakti_penilaian, tp -> sakti_tujuan_pembelajaran,
+     catatan -> sakti_catatan_sikap, penugasan -> sakti_penugasan_guru, tugas_online -> sakti_tugas),
+     lainnya hanya berganti awalan (siswa -> sakti_siswa).
+   Nama yang ditulis dengan awalan lama (sagu_users) atau baru (sakti_pengguna) juga diterima,
+   termasuk lewat firebase.firestore().collection(...) langsung (prototipe Firestore ditambal di bawah).
+   Peta ini HARUS sama dengan tools/peta-koleksi.json.
 ===================================================== */
+const NS = 'sakti_';
+const PETA_KOLEKSI = { users: 'pengguna', nilai: 'penilaian', tp: 'tujuan_pembelajaran', catatan: 'catatan_sikap', penugasan: 'penugasan_guru', tugas_online: 'tugas' };
+const PETA_BALIK = Object.fromEntries(Object.entries(PETA_KOLEKSI).map(([k, v]) => [v, k]));
 
-const NS = 'sagu_';
-
+// Nama apa pun (logis / sagu_ / sakti_) -> nama logis.
 function normalisasiKoleksi(nama) {
   const c = String(nama || '').trim();
-
-  if (!c) {
-    throw new Error('Nama koleksi Firestore tidak boleh kosong.');
-  }
-
-  // Hilangkan awalan sagu_ jika sudah ditulis oleh pemanggil.
-  return c.replace(/^(sagu_)+/, '');
+  if (!c) throw new Error('Nama koleksi Firestore tidak boleh kosong.');
+  const dasar = c.replace(/^(sagu_|sakti_)+/, '');
+  return PETA_BALIK[dasar] || dasar;
 }
+// Nama logis -> nama fisik di Firestore.
+const namaFisik = logis => NS + (PETA_KOLEKSI[logis] || logis);
 
+// Tambal Firestore.collection agar semua pemanggilan langsung ber-awalan sagu_/sakti_ ikut terpetakan.
+(function () {
+  const P = Object.getPrototypeOf(_fs), asli = P.collection;
+  P.collection = function (n) {
+    const s = String(n);
+    return asli.call(this, /^(sagu_|sakti_)/.test(s) ? namaFisik(normalisasiKoleksi(s)) : s);
+  };
+})();
 
 const fs = {
   collection(nama) {
-    const c = normalisasiKoleksi(nama);
-    return _fs.collection(NS + c);
+    return _fs.collection(namaFisik(normalisasiKoleksi(nama)));
   },
 
   batch() {
@@ -65,9 +74,6 @@ const fs = {
     return _fs.app;
   }
 };
-
-
-
 
 /* =====================================================
    RELASI ID (Single Source of Truth)
@@ -132,6 +138,11 @@ const Rel = {
 
   // Tambahkan kelasId/mapelId pada data yang akan ditulis (salinan; objek pemanggil tidak diubah).
   cap(col, d) {
+    // Setiap dokumen yang membawa ta + sem otomatis diberi periodeId baku (semua jalur tulis).
+    if (d && typeof d == 'object' && !Array.isArray(d) && typeof d.ta == 'string' && typeof d.sem == 'string'
+      && d.ta && d.sem && !d.periodeId) {
+      d = { ...d, periodeId: idPeriode(d.ta, d.sem) };
+    }
     if (!REL_KOL.has(col) || !d || typeof d != 'object' || Array.isArray(d)) return d;
     let o = d;
     if (typeof d.kelas == 'string' && d.kelas) {
@@ -160,7 +171,11 @@ const Rel = {
   const bp = proto(_fs.batch());                         // prototipe WriteBatch
 
   // Nama koleksi tanpa awalan NS (null bila bukan koleksi sagu_*).
-  const nm = id => (typeof id == 'string' && id.startsWith(NS)) ? id.slice(NS.length) : null;
+  const nm = id => {
+    if (typeof id != 'string' || !id.startsWith(NS)) return null;
+    const d = id.slice(NS.length);
+    return PETA_BALIK[d] || d;   // nama fisik -> nama logis
+  };
   const kolDok = r => {
     try { return nm(r.parent.id); } catch (_) { return null; }
   };
@@ -259,6 +274,49 @@ function periodeDefault() {
 }
 let AKTIF = periodeDefault();
 
+/* =====================================================
+   PERIODE AKADEMIK (satu sumber kebenaran)
+   - ID baku: "2026/2027" + "Ganjil" -> "2026-2027_GANJIL" (id dokumen sagu_periode).
+   - Periode AKTIF sekolah hanya berasal dari sagu_pengaturan/utama (diubah Admin lewat
+     Akademik > Periode Akademik). Pilihan di localStorage TIDAK lagi dipakai.
+   - Melihat arsip adalah mode terpisah, HANYA BACA, disimpan per tab (sessionStorage).
+===================================================== */
+function idPeriode(ta, sem) {
+  const t = String(ta || '').trim().replace('/', '-');
+  const s = String(sem || '').trim().toUpperCase();
+  return t && s ? t + '_' + s : '';
+}
+AKTIF.periodeId = idPeriode(AKTIF.ta, AKTIF.sem);
+
+// Penugasan berlaku per tahun pelajaran + semester. Data lama tanpa "sem" berlaku di kedua semester.
+const pnBerlaku = (x, ta = AKTIF.ta, sem = AKTIF.sem) => (!x.ta || x.ta == ta) && (!x.sem || x.sem == sem);
+
+// Jadwal per semester. Data lama tanpa "sem" dianggap Ganjil.
+const jadwalBerlaku = (x, sem = Periode.tampil().sem) => (x.sem || 'Ganjil') == sem;
+
+const Periode = {
+  KUNCI: 'sakti.lihatPeriode',
+  id: idPeriode,
+  // Periode arsip yang sedang dilihat (null = periode aktif sekolah).
+  lihat() {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(Periode.KUNCI) || 'null');
+      return v && v.ta && v.sem && idPeriode(v.ta, v.sem) !== AKTIF.periodeId ? v : null;
+    } catch (_) { return null; }
+  },
+  setLihat(p) {
+    try {
+      if (p && p.ta && p.sem) sessionStorage.setItem(Periode.KUNCI, JSON.stringify({ ta: p.ta, sem: p.sem }));
+      else sessionStorage.removeItem(Periode.KUNCI);
+    } catch (_) {}
+  },
+  tampil() { const v = Periode.lihat(); return v ? { ta: v.ta, sem: v.sem } : { ta: AKTIF.ta, sem: AKTIF.sem }; },
+  hanyaBaca() { return !!Periode.lihat(); },
+  label(ta, sem) { return String(ta || '') + ' \u00b7 ' + String(sem || '').toUpperCase(); }
+};
+// Buang sisa pilihan periode lama di localStorage (dulu bisa mengalahkan periode aktif sekolah).
+LS.del('taPilih'); LS.del('semPilih');
+
 // Profil sekolah (nama aplikasi = nama sekolah).
 // Disimpan di cache agar halaman masuk langsung menampilkan nama.
 let SEKOLAH = (() => {
@@ -274,8 +332,8 @@ const NAMA_APP = () => SEKOLAH.nama || 'Aplikasi Sekolah';
 ===================================================== */
 const SC = {
   siswa: 'master', kelas: 'master', mapel: 'master',
-  kalender: 'open', jadwal: 'open', sekolah: 'open', pengaturan: 'open', kktp: 'open',
-  surat: 'adm', surat_siswa: 'adm', guru: 'adm',
+  kalender: 'open', jadwal: 'open', periode: 'open', sekolah: 'open', pengaturan: 'open', kktp: 'open',
+  surat: 'adm', surat_siswa: 'adm', guru: 'adm', log_perubahan: 'adm',
   penugasan: 'assign',
   users: 'users',
   aktivitas: 'log'
@@ -303,7 +361,7 @@ function getDok(col, id, o = {}) {
   const strict = o.strict || (col == 'sekolah' && id == 'publik') || col == 'setup';
   return Memo.ambilTTL(
     kunciDok(col, id, strict),
-    10 * 6e4,
+    (col == 'pengaturan' ? 2 : 10) * 6e4,   // periode aktif: perubahan Admin terlihat pengguna lain <= 2 menit
     async () => {
       const r = fs.collection(col);
       const s = await r.doc(id).get();
@@ -350,6 +408,7 @@ const DB = {
 
   canAdd(c, x) {
     if (x.ro) return false;
+    if (Periode.hanyaBaca() && c != 'periode' && c != 'pengaturan') return false;   // mode arsip: hanya baca
     if (x.acc) return ADM();
     if (x.mon) return false;
     const k = DB.kind(c);
@@ -358,6 +417,7 @@ const DB = {
   },
 
   can(c, d) {
+    if (Periode.hanyaBaca() && c != 'periode' && c != 'pengaturan') return false;
     const k = DB.kind(c);
     if (k == 'log') return false;
     if (k == 'users') return ADM() || d.uid == ME.uid;
@@ -397,7 +457,7 @@ const DB = {
       c,
       adm ? 'adm' : 'u',
       SCOPE,
-      (k == 'data') ? TA() + '|' + SEM() : '',
+      (k == 'data') ? TA() + '|' + SEM() : c == 'jadwal' ? Periode.tampil().sem : '',
       (!adm && o.all) ? 'all' : '',
       periodeServerAktif(c) ? 'srv' : '',
       (adm && o.kelas && k == 'data') ? 'k:' + o.kelas : ''
@@ -497,8 +557,9 @@ const DB = {
     if (!adm && !o.all) {
       if (c == 'kelas') r = r.filter(x => ME.kelasAll.includes(x.nama));
       if (c == 'mapel') r = r.filter(x => ME.mapel.includes(x.nama));
-      if (c == 'penugasan') r = r.filter(x => (!x.ta || x.ta == AKTIF.ta) && x.jenis != 'wali_siswa');
+      if (c == 'penugasan') r = r.filter(x => pnBerlaku(x) && x.jenis != 'wali_siswa' && x.status != 'berakhir');
     }
+    if (c == 'jadwal') r = r.filter(x => jadwalBerlaku(x));
     // bank soal dapat digunakan ulang lintas tahun/semester
     if (k == 'data') r = r.filter(x => c == 'bank_soal' ? true : DB.inPeriode(x));
     return r;
@@ -512,8 +573,8 @@ const DB = {
 
     const k = DB.kind(c);
     const s = k == 'data'
-      ? { guruId: ME.uid, guru: ME.nama, ta: TA(), sem: SEM() }
-      : c == 'penugasan' ? { ta: AKTIF.ta } : {};
+      ? { guruId: ME.uid, guru: ME.nama, ta: AKTIF.ta, sem: AKTIF.sem }   // data baru selalu masuk periode AKTIF
+      : c == 'penugasan' || c == 'jadwal' ? { ta: AKTIF.ta, sem: AKTIF.sem } : {};
 
     if (typeof Sinkron != 'undefined') await Sinkron.sebelumTambah(c, d);
 
@@ -537,6 +598,7 @@ const DB = {
   },
 
   async update(c, id, d) {
+    if (Periode.hanyaBaca() && c != 'periode' && c != 'pengaturan') throw Error('Mode arsip: periode ini hanya dapat dilihat, tidak dapat diubah.');
     // baris dari cache bila ada: hemat 1 read per ubah
     const lama = Memo.cariBaris(c, id);
     const r = fs.collection(c).doc(id);
@@ -573,6 +635,7 @@ const DB = {
   },
 
   async remove(c, id) {
+    if (Periode.hanyaBaca() && c != 'periode' && c != 'pengaturan') throw Error('Mode arsip: periode ini hanya dapat dilihat, tidak dapat diubah.');
     const lama = Memo.cariBaris(c, id);
     const r = fs.collection(c).doc(id);
     // salinan: baris cache akan ditambal di bawah, sedangkan nilai LAMA masih dibutuhkan (deteksi ganti nama)

@@ -233,6 +233,10 @@ window.SAKTITugasKerjakan = (() => {
   $('qs').onclick = () => { const s = $('side'); if (s) s.classList.toggle('open') };
   $('sub').textContent = Q.length + ' soal · ' + T.mapel + ' · Kelas ' + (U.kelas || T.kelas);
   clearInterval(tick); tick = setInterval(tickFn, 500);
+  if (window.SAKTIPage) {
+   SAKTIPage.cegah(() => running ? 'Pengerjaan tugas sedang berlangsung. Jawaban tersimpan di perangkat ini, tetapi waktu tetap berjalan. Tinggalkan halaman?' : '');
+   SAKTIPage.onLeave(() => { clearInterval(tick); if (running) simpanSesi(); running = false });
+  }
   rangka(); tickFn();
  }
  function tickFn() {

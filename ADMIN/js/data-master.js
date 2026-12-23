@@ -99,7 +99,7 @@ async penugasanGuru(paksa=false){
  // Siswa binaan satu guru: dari penugasan wali_siswa; cadangan dari array binaanNis di data guru.
  // Urut: kelas terkecil -> terbesar, lalu nama.
  const siswaGuru=g=>{
-  let sis=WS.filter(x=>x.guruId==g.uid&&(!x.ta||x.ta==AKTIF.ta)).map(x=>({nama:x.nama,nis:x.nis,kelas:x.kelas}));
+  let sis=WS.filter(x=>x.guruId==g.uid&&pnBerlaku(x)).map(x=>({nama:x.nama,nis:x.nis,kelas:x.kelas}));
   if(!sis.length&&Array.isArray(g.binaanNis))sis=g.binaanNis.map(n=>{const s=SW.find(y=>String(y.nis||y.id)==String(n));return{nama:s?s.nama:'(nama belum ditemukan)',nis:n,kelas:s?(s.kelas||'-'):'-'}});
   return sis.sort((a,b)=>urutKelas(String(a.kelas||''),String(b.kelas||''))||String(a.nama).localeCompare(String(b.nama),'id'))};
 
@@ -138,7 +138,7 @@ async penugasanGuru(paksa=false){
  const gambar=()=>{
   const q=Q('dq').value.toLowerCase().trim();
   const kartu=guruList.map(g=>{
-   const L=PN.filter(x=>x.guruId==g.uid&&(!x.ta||x.ta==AKTIF.ta));
+   const L=PN.filter(x=>x.guruId==g.uid&&pnBerlaku(x));
    const per=new Map();L.forEach(x=>{if(!per.has(x.kelas))per.set(x.kelas,[]);per.get(x.kelas).push(x)});
    const daftarKelas=[...per.keys()].sort(urutKelas);
    const daftarMapel=[...new Set(L.map(x=>x.mapel))].sort((a,b)=>String(a).localeCompare(String(b),'id'));
@@ -278,7 +278,7 @@ async terpadu(paksa=false){
  Q('mu').onclick=async()=>{if(edit&&!(await SAKTIUI.confirm('Perubahan yang belum disimpan akan hilang. Lanjutkan?')))return;AdmDataMaster.terpadu(true)};
  if(!gr.length)return;if(qg&&GN[qg])Q('gu').value=qg;
  /* 'penugasan' dari cache (semua tahun); paksa=true membaca segar. Hasil sudah disaring ke tahun aktif. */
- const ambilPN=async paksa=>(await Memo.ambil('penugasan',paksa)).filter(x=>!x.ta||x.ta==AKTIF.ta);
+ const ambilPN=async paksa=>(await Memo.ambil('penugasan',paksa)).filter(x=>pnBerlaku(x));
 
  const gambar=()=>{
   const uid=Q('gu').value,g=gr.find(x=>x.uid==uid);
@@ -336,24 +336,30 @@ async terpadu(paksa=false){
    try{
     PN=await ambilPN(true); // baca segar satu kali, supaya tidak menimpa penugasan guru lain
     const ambilLain=new Set(PN.filter(x=>x.jenis!='wali_siswa'&&x.guruId!=uid).map(x=>x.kelas+'|'+x.mapel)),nisLain=new Set(PN.filter(x=>x.jenis=='wali_siswa'&&x.guruId!=uid).map(x=>String(x.nis)));
-    const ops=[],tam=[],hap=[];let bentrok=0;   // tam/hap dipakai memperbarui cache lokal setelah commit
+    const ops=[],tam=[],hap=[];let bentrok=0,lama=false;
+    // Data lama (tanpa sem) berlaku dua semester: jangan dihapus, sisakan untuk semester lainnya.
+    const lepas=id=>{const x=PN.find(p=>p.id===id),ref=fs.collection('penugasan').doc(id);
+     if(x&&!x.sem){lama=true;ops.push(b=>b.set(ref,{ta:AKTIF.ta,sem:AKTIF.sem=='Ganjil'?'Genap':'Ganjil'},{merge:true}))}
+     else ops.push(b=>b.delete(ref));
+     hap.push(id)};   // tam/hap dipakai memperbarui cache lokal setelah commit
     // A: mengajar
     Q('pa').querySelectorAll('input[type=checkbox]').forEach(c=>{const key=c.dataset.k+'|'+c.dataset.m,id=has.get(key);
      if(c.checked&&!id){if(ambilLain.has(key)){bentrok++;return}
-      const did=idk('pm',AKTIF.ta,uid,c.dataset.k,c.dataset.m),dat={jenis:'mapel',guruId:uid,guru:g.nama,kelas:c.dataset.k,mapel:c.dataset.m,ta:AKTIF.ta,dibuat:Date.now()};
+      const did=idk('pm',AKTIF.ta,AKTIF.sem,uid,c.dataset.k,c.dataset.m),dat={jenis:'mapel',guruId:uid,guru:g.nama,kelas:c.dataset.k,mapel:c.dataset.m,ta:AKTIF.ta,sem:AKTIF.sem,dibuat:Date.now()};
       ops.push(b=>b.set(fs.collection('penugasan').doc(did),dat,{merge:true}));tam.push({id:did,...dat})}
-     if(!c.checked&&id){ops.push(b=>b.delete(fs.collection('penugasan').doc(id)));hap.push(id)}});
+     if(!c.checked&&id)lepas(id)});
     // B: siswa binaan
     pil.forEach(nis=>{if(awal.has(nis))return;if(nisLain.has(nis)){bentrok++;return}const s=SISW.find(x=>String(x.nis)==nis);if(!s)return;
-     const did=idk('ws',AKTIF.ta,uid,nis),dat={jenis:'wali_siswa',guruId:uid,guru:g.nama,nis,nama:s.nama,kelas:s.kelas,ta:AKTIF.ta,dibuat:Date.now()};
+     const did=idk('ws',AKTIF.ta,AKTIF.sem,uid,nis),dat={jenis:'wali_siswa',guruId:uid,guru:g.nama,nis,nama:s.nama,kelas:s.kelas,ta:AKTIF.ta,sem:AKTIF.sem,dibuat:Date.now()};
      ops.push(b=>b.set(fs.collection('penugasan').doc(did),dat,{merge:true}));tam.push({id:did,...dat})});
-    awal.forEach(nis=>{if(pil.has(nis))return;bn.filter(x=>String(x.nis)==nis).forEach(x=>{ops.push(b=>b.delete(fs.collection('penugasan').doc(x.id)));hap.push(x.id)})});
+    awal.forEach(nis=>{if(pil.has(nis))return;bn.filter(x=>String(x.nis)==nis).forEach(x=>lepas(x.id))});
     if(!ops.length){if(bentrok)toast('Sebagian sudah diambil guru lain; muat ulang halaman.',false);else toast('Tidak ada perubahan.');if(ada){edit=false;gambar()}return}
     for(let i=0;i<ops.length;i+=400){const b=fs.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
     /* perbarui cache lokal agar sama dengan isi server (tanpa baca ulang) */
     const c=Memo.lihat('penugasan');
     if(c){hap.forEach(id=>{const i=c.findIndex(x=>x.id===id);if(i>=0)c.splice(i,1)});
      tam.forEach(o=>{const i=c.findIndex(x=>x.id===o.id);i>=0?c[i]=o:c.push(o)});Memo.sahkan('penugasan')}
+    if(lama)Memo.buang('penugasan');
     await syncAkses();toast('Penugasan tersimpan'+(bentrok?` (${bentrok} dilewati karena sudah diambil guru lain)`:''));
     await muat()}
    catch(x){Memo.buang('penugasan');   // status penulisan tidak pasti: baca ulang saat dibutuhkan

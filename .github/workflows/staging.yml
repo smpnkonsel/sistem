@@ -1,0 +1,17 @@
+name: Bangun Staging
+# Membuat paket dengan konfigurasi Firebase PROYEK STAGING (sumber repo tetap produksi).
+# Isi secret repo FIREBASE_CONFIG_STAGING dengan JSON konfigurasi web app proyek staging.
+on: workflow_dispatch
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run cek
+      - run: node tools/bangun.js --staging
+        env: { FIREBASE_CONFIG_JSON: "${{ secrets.FIREBASE_CONFIG_STAGING }}" }
+      - uses: actions/upload-artifact@v4
+        with: { name: sakti-staging, path: dist }

@@ -21,7 +21,7 @@ const Sinkron = (() => {
   const KOL_MAPEL = ['penugasan', 'jadwal', 'jadwal_draf', 'presensi', 'nilai', 'jurnal', 'materi', 'tp', 'evaluasi', 'remedial', 'pengayaan', 'catatan', 'pelanggaran'];
   const KOL_GURU = [...KOL_MAPEL, 'kktp', 'piket'];
   const KOL_SISWA = ['presensi', 'nilai', 'catatan', 'pelanggaran', 'remedial', 'pengayaan'];
-  const pendek = (ref) => ref.parent.id.replace(/^sagu_/, '') + '/' + ref.id;
+  const pendek = (ref) => ref.parent.id.replace(/^(sagu_|sakti_)/, '') + '/' + ref.id;
 
   /* ---------- pembantu: kumpulkan dokumen (gabungan beberapa kriteria, tanpa ganda) & tulis aman ---------- */
   async function kumpulkan(kol, kriteria) {

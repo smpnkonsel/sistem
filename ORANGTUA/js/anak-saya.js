@@ -54,10 +54,10 @@ const ortuWali=kelas=>ortuAmbil('kelas:'+kelas,async()=>{if(!kelas)return'';cons
 // Wali siswa dibaca terpisah: bila data penugasan tidak bisa dibaca, halaman tetap tampil
 const ortuWaliSiswa=nis=>ortuAmbil('ws:'+nis,async()=>{try{
  const s=await fs.collection('penugasan').where('nis','==',String(nis)).where('jenis','==','wali_siswa').get();
- return [...new Set(s.docs.map(d=>d.data()).filter(x=>!x.ta||x.ta==AKTIF.ta).map(x=>x.guru).filter(Boolean))].join(', ')}catch(_){return''}});
+ return [...new Set(s.docs.map(d=>d.data()).filter(x=>pnBerlaku(x)).map(x=>x.guru).filter(Boolean))].join(', ')}catch(_){return''}});
 const ortuSiswa=a=>ortuAmbil('siswa:'+a.nis,async()=>{const s=await fs.collection('siswa').where('nis','==',String(a.nis)).limit(1).get();return s.empty?a:{...a,...s.docs[0].data()}});
 const ortuKalender=()=>ortuAmbil('kalender',async()=>(await DB.list('kalender')).slice().sort((a,b)=>String(a.tanggal||'').localeCompare(String(b.tanggal||''))));
-const ortuJadwal=k=>ortuAmbil('jadwal:'+k,async()=>(await fs.collection('jadwal').where('kelas','==',k).get()).docs.map(d=>({id:d.id,...d.data()})).filter(j=>!j.ta||j.ta==AKTIF.ta));
+const ortuJadwal=k=>ortuAmbil('jadwal:'+k,async()=>(await fs.collection('jadwal').where('kelas','==',k).get()).docs.map(d=>({id:d.id,...d.data()})).filter(x=>jadwalBerlaku(x)).filter(j=>!j.ta||j.ta==AKTIF.ta));
 
 /* Sinkron daftar anak dengan indeks sagu_kk/{nokk}: SEKALI per sesi tab.
    Biaya: 1 read; 1 write hanya bila daftar anak berbeda (mis. adik ditambahkan admin setelah pendaftaran).
@@ -244,12 +244,13 @@ async beranda(){
   const hari=hariIni(),bp=+AKTIF.batasPoin||50,gagal=[],aman=(p,n)=>p.catch(()=>{gagal.push(n);return[]}),
    kelas=[...new Set(ME.anak.map(a=>a.kelas).filter(Boolean))];
   const [data,w,pesan,kal]=await Promise.all([
-   Promise.all(ME.anak.map(async a=>{const [p,pl,ws]=await Promise.all([ortuPresensi(a.nis),ortuDoc('pelanggaran',a.nis),ortuWaliSiswa(a.nis)]);return{a,p,pl,ws}})),
+   Promise.all(ME.anak.map(async a=>{const [p,pl,ws,rp]=await Promise.all([ortuPresensi(a.nis),ortuDoc('pelanggaran',a.nis),ortuWaliSiswa(a.nis),fs.collection('rapor').where('nis','==',String(a.nis)).where('status','==','terbit').get().then(s=>s.docs.map(d=>d.data()).filter(DB.inPeriode)).catch(()=>[])]);return{a,p,pl,ws,rp}})),
    Promise.all(kelas.map(k=>ortuWali(k))),
    aman(pesanAnak(),'pesan'),
    aman(ortuKalender(),'kalender')]);
   const wali=Object.fromEntries(kelas.map((k,i)=>[k,w[i]])),info=[];
-  const kartu=data.map(({a,p,pl,ws})=>{
+  const kartu=data.map(({a,p,pl,ws,rp})=>{
+   if(rp.length)info.push(['w',`${a.nama}: rapor semester ini sudah terbit. Buka menu Rapor Digital.`]);
    const h=p.filter(x=>x.status=='Hadir').length,alpa=p.filter(x=>x.status=='Alpa').length,poin=ortuPoin(pl);
    if(poin>=bp)info.push(['r',`${a.nama}: total poin pelanggaran (${poin}) telah mencapai batas sekolah (${bp}). Mohon menghubungi pihak sekolah.`]);
    else if(poin>=bp*0.8)info.push(['w',`${a.nama}: total poin pelanggaran (${poin}) mendekati batas sekolah (${bp}).`]);

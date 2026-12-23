@@ -156,7 +156,7 @@ const AdmSusunJadwal = {
 
     const PN = penugasanL.filter(x =>
         x.jenis != 'wali_siswa' && x.kelas && x.mapel && x.guruId &&
-        (!x.ta || x.ta == AKTIF.ta) &&
+        pnBerlaku(x) &&
         KAT_JADWAL.includes(kategoriDari[x.mapel] || 'Mata Pelajaran')),
       GN = {};
     guruO.forEach(([u, n]) => GN[u] = n);
@@ -167,6 +167,7 @@ const AdmSusunJadwal = {
        Dokumen entri agama memakai id yang menyertakan nama mapel, supaya beberapa guru agama
        bisa berada di slot (hari+jam+kelas) yang sama tanpa saling menimpa. */
     const AGAMA = /agama/i,
+      idJ = x => idEnt('j', x) + (AKTIF.sem == 'Genap' ? '_genap' : ''),   /* Genap tidak menimpa Ganjil */
       idEnt = (pre, x) => x.agama
         ? sid(pre, x.hari, x.jam, x.kelas + '-' + x.mapel)
         : sid(pre, x.hari, x.jam, x.kelas);
@@ -551,10 +552,10 @@ const AdmSusunJadwal = {
 
         /* id dokumen deterministik: dokumen yang sama cukup ditimpa (set), tidak dihapus lalu dibuat ulang;
            dokumen yang isinya identik dilewati */
-        const idBaru = new Set(baru.map(x => idEnt('j', x))),
+        const idBaru = new Set(baru.map(x => idJ(x))),
           byId = new Map(lama.map(r => [r.id, r])),
           hapusRow = lama.filter(x => kb.has(kunci(x)) && !idBaru.has(x.id)),
-          tulis = baru.map(x => ({ id: idEnt('j', x), data: x })).filter(d => !sama(byId.get(d.id), d.data));
+          tulis = baru.map(x => ({ id: idJ(x), data: x })).filter(d => !sama(byId.get(d.id), d.data));
         if (!hapusRow.length && !tulis.length) {
           tutupModal();
           return toast('Jadwal sudah sama dengan yang tersimpan, tidak ada yang ditulis.');
@@ -562,7 +563,7 @@ const AdmSusunJadwal = {
 
         try {
           const kini = Date.now(),
-            isi = tulis.map(d => ({ id: d.id, ...d.data, dibuat: kini }));
+            isi = tulis.map(d => ({ id: d.id, ...d.data, ta: AKTIF.ta, sem: AKTIF.sem, dibuat: kini }));
           await jalankanBatch([
             ...hapusRow.map(x => b => b.delete(fs.collection('jadwal').doc(x.id))),
             ...isi.map(x => b => b.set(fs.collection('jadwal').doc(x.id), tanpaId(x)))
@@ -1496,7 +1497,7 @@ const AdmSusunJadwal = {
               byId = new Map(lamaDraf.map(r => [r.id, r])),
               hapusRow = lamaDraf.filter(x => !idBaru.has(x.id)),
               kini = Date.now(),
-              isi = docs.filter(d => !sama(byId.get(d.id), d.data)).map(d => ({ id: d.id, ...d.data, dibuat: kini }));
+              isi = docs.filter(d => !sama(byId.get(d.id), d.data)).map(d => ({ id: d.id, ...d.data, ta: AKTIF.ta, sem: AKTIF.sem, dibuat: kini }));
 
             if (hapusRow.length || isi.length) {
               await jalankanBatch([
@@ -1625,7 +1626,7 @@ const AdmSusunJadwal = {
           gab = gabungJam(),
           docs = gab.map(x => {
             const { jamAsal, ...data } = x;
-            return { id: idEnt('j', { ...x, jam: jamAsal }), data };
+            return { id: idJ({ ...x, jam: jamAsal }), data };
           }),
           idBaru = new Set(docs.map(d => d.id)),
           byId = new Map(api.rows().map(r => [r.id, r])),
@@ -1639,7 +1640,7 @@ const AdmSusunJadwal = {
         try {
           /* hanya menulis ke koleksi 'jadwal'; koleksi 'jadwal_draf' tidak disentuh */
           const kini = Date.now(),
-            isi = tulis.map(d => ({ id: d.id, ...d.data, dibuat: kini }));
+            isi = tulis.map(d => ({ id: d.id, ...d.data, ta: AKTIF.ta, sem: AKTIF.sem, dibuat: kini }));
           await jalankanBatch([
             ...hapusRow.map(x => b => b.delete(fs.collection('jadwal').doc(x.id))),
             ...isi.map(x => b => b.set(fs.collection('jadwal').doc(x.id), tanpaId(x)))

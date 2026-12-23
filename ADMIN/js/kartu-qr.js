@@ -55,6 +55,8 @@ function tampilMode(){
   : 'QR kartu berisi teks (alamat ini lokal). Buka aplikasi dari alamat publik, atau isi URL_PUBLIK di kartu-qr.js, agar QR berisi tautan verifikasi.';
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tampilMode); else tampilMode();
+/* Navigasi sebagian (SPA): skrip ini hanya dimuat sekali, jadi isi ulang keterangan mode QR tiap halaman kartu dibuka. */
+document.addEventListener('sakti:route-scripts-ready',tampilMode);
 
 window.KartuQR={isi:isi,mode:mode,publikasi:publikasi};
 })();

@@ -15,7 +15,9 @@ async function muatSekolah(){
 
 // Periode aktif dari Pengaturan Aplikasi (sagu_pengaturan/utama); bila belum ada, dari tanggal. (dibaca lewat cache)
 async function muatAktif(){
- try{const d=await getDok('pengaturan','utama',{strict:true});if(d){if(d.ta)AKTIF.ta=d.ta;if(d.sem)AKTIF.sem=d.sem;AKTIF.batasHadir=+d.batasHadir||75;AKTIF.batasPoin=+d.batasPoin||50;AKTIF.ctl=d}}catch(_){}
+ try{const d=await getDok('pengaturan','utama',{strict:true});if(d){if(d.ta)AKTIF.ta=d.ta;if(d.sem)AKTIF.sem=d.sem;AKTIF.periodeId=idPeriode(AKTIF.ta,AKTIF.sem);AKTIF.batasHadir=+d.batasHadir||75;AKTIF.batasPoin=+d.batasPoin||50;AKTIF.ctl=d}}catch(_){}
+ // Batas per periode (sakti_periode) menimpa nilai sekolah bila ada.
+ try{const t=Periode.tampil(),p=await getDok('periode',idPeriode(t.ta,t.sem),{strict:true});if(p){if(+p.batasHadir)AKTIF.batasHadir=+p.batasHadir;if(+p.batasPoin)AKTIF.batasPoin=+p.batasPoin}}catch(_){}
  return AKTIF}
 
 // Halaman utama tiap peran.
@@ -42,7 +44,7 @@ async function bacaProfil(uid){
    ...ids.map(id=>fs.collection('kelas').where('waliId','==',id).get())
   ]);
   // Penugasan mapel + wali siswa (hanya periode aktif; yang lama tersimpan sebagai riwayat).
-  pn.forEach(d=>{const x=d.data();if(x.ta&&x.ta!=AKTIF.ta)return;
+  pn.forEach(d=>{const x=d.data();if(!pnBerlaku(x))return;if(x.status=='berakhir')return;
    if(x.jenis=='wali_siswa'){if(!m.binaan.some(b=>b.nis==String(x.nis)))m.binaan.push({nis:String(x.nis||''),nama:x.nama||'',kelas:x.kelas||''});return}
    m.pairs.push(x.kelas+'|'+x.mapel);
    if(!m.kelas.includes(x.kelas))m.kelas.push(x.kelas);if(!m.mapel.includes(x.mapel))m.mapel.push(x.mapel)});
@@ -144,7 +146,7 @@ async function syncAkses(){
  const gdoc={},A={};
  us.forEach(x=>{if(x.guruDocId)gdoc[x.guruDocId]=x.id;A[x.id]={kelasAkses:[],pasangan:[],waliKelas:[],binaanNis:[],mapelAkses:[]}});
  const add=(a,v)=>{if(v&&!a.includes(v))a.push(v)};
- pn.forEach(x=>{const a=A[x.guruId];if(!a||(x.ta&&x.ta!=AKTIF.ta))return;
+ pn.forEach(x=>{const a=A[x.guruId];if(!a||!pnBerlaku(x)||x.status=='berakhir')return;
   if(x.jenis=='wali_siswa'){add(a.binaanNis,String(x.nis||''));return}
   add(a.kelasAkses,x.kelas);add(a.pasangan,x.kelas+'|'+x.mapel);add(a.mapelAkses,x.mapel)});
  kl.forEach(x=>{const u=A[x.waliId]?x.waliId:gdoc[x.waliId],a=A[u];if(!a)return;add(a.waliKelas,x.nama);add(a.kelasAkses,x.nama)});
@@ -296,6 +298,7 @@ function Boot(fn) {
     } catch (e) {
       console.error(e);
       toast('Terjadi kesalahan: ' + (e.message || e), false);
+      if (window.SAKTIRouter && SAKTIRouter.galat) SAKTIRouter.galat(e);   // pesan juga di area utama bila halaman masih kosong
     } finally {
       document.dispatchEvent(new CustomEvent('sakti:page-ready', {
         detail: { path: location.pathname, sequence: seq }

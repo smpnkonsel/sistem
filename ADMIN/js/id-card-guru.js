@@ -28,10 +28,12 @@
 /* ---------- KONFIGURASI ---------- */
 
 // Cadangan bila tautan logo/ttd belum diisi di Pengaturan > Profil Sekolah.
+/* Relatif terhadap alamat aplikasi (ROOT), bukan akar domain: aplikasi di-host pada subfolder. */
+const _AKAR=(typeof ROOT!=='undefined'&&ROOT)?ROOT:'../../';
 const ASSET={
- logo:'/assets/image/logo.png',
- tut :'/assets/image/tutwuri.png',
- sign:'/assets/image/ttd-kepsek.png'
+ logo:_AKAR+'assets/image/logo.png',
+ tut :_AKAR+'assets/image/tutwuri.png',
+ sign:_AKAR+'assets/image/ttd-kepsek.png'
 };
 
 const KOLEKSI_GURU ='guru';            // -> sagu_guru
@@ -53,6 +55,7 @@ const $=id=>document.getElementById(id);
 let guruList=[];      // semua guru hasil muat
 let tampil=[];        // guru setelah filter
 const imgCache={};
+let logoGagal='';     // '' = logo sekolah termuat; 'hilang' / 'cadangan' = tautan Profil Sekolah gagal
 let tutGagal='';      // '' = logo Tut Wuri termuat; 'kosong' / 'tautan' = penyebab gagal
 
 function setStatus(t,err){
@@ -613,6 +616,7 @@ async function drawCard(g,canvas){
   loadImg(qrDataUrl(g))
  ]);
  tutGagal='';
+ logoGagal=!logo?'hilang':(safe(S.logo)&&String(logo.src).endsWith('assets/image/logo.png')?'cadangan':'');
 
  const navy='#0a2f73', blue='#1b6fd6', gold='#ffc400', ink='#0b2a63';
 
@@ -953,7 +957,10 @@ async function preview(){
  const g=selected();
  if(!g) return;
  await drawCard(g,$('preview'));
- if(tutGagal==='kosong'){
+ if(logoGagal){
+  setStatus((logoGagal==='hilang'?'Logo sekolah tidak tampil. ':'Logo sekolah dari Profil Sekolah gagal dimuat, logo cadangan dipakai. ')+
+   'Periksa tautan logo di Pengaturan > Profil Sekolah: file Drive harus dibagikan "Siapa saja yang memiliki link" dan berupa gambar (PNG/JPG). Lalu tekan "Muat ulang data".',true);
+ }else if(tutGagal==='kosong'){
   setStatus('Logo Tut Wuri belum ada: isi "Tautan logo sekolah atau Tut Wuri Handayani" '+
    'di Pengaturan > Profil Sekolah (bagian 3, Kop Surat), lalu tekan "Muat ulang data". '+
    'Atau unggah file ke '+ASSET.tut+'.',true);

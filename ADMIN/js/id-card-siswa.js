@@ -59,7 +59,10 @@ function tabel(){const k=$('idKelas').value,c=$('idCari').value.trim().toLowerCa
 function preview(s){if(!s)return;$('pvName').textContent=s.nama.toUpperCase();$('pvNis').textContent='NIS : '+s.nis;$('pvKelas').textContent=s.kelas;$('pvTtl').textContent=ttl(s);$('pvGender').textContent=s.jk;$('pvAgama').textContent=s.agama;$('pvCas').textContent=s.cas;$('pvPhoto').src=s.foto||'';$('pvQr').src=qrSiswa(s);fitNama()}
 
 /* Logo sekolah di header pratinjau (sama dengan yang dipakai di PDF) */
-function setLogoPreview(){const im=$('pvLogo');if(im&&logoData)im.src=logoData}
+function setLogoPreview(){const im=$('pvLogo');if(!im)return;
+ const u=(typeof SEKOLAH!=='undefined'&&typeof fotoUrl==='function')?fotoUrl(SEKOLAH.logo):'';
+ /* Pratinjau cukup <img> (tanpa CORS). Logo ber-canvas (logoData) hanya perlu untuk PDF. */
+ im.referrerPolicy='no-referrer';im.src=u||logoData||''}
 function setBerlakuPreview(){const e=$('pvBerlaku');if(e)e.innerHTML='<small>Berlaku s.d :</small><b>'+esc(berlaku())+'</b>'}
 /* Kecilkan huruf nama hingga muat satu baris (seperti fit() di PDF) */
 function fitNama(){const e=$('pvName');if(!e)return;let z=5.3;e.style.setProperty('--f',z);while(e.scrollWidth>e.clientWidth&&z>2.4){z-=.2;e.style.setProperty('--f',z.toFixed(1))}}
@@ -148,12 +151,12 @@ async function logo(){
  if(logoData)return logoData;
  galatLogo='';
  let p={};try{p=await profilSekolah()}catch(e){galatLogo='Profil sekolah tidak terbaca: '+(e.code||e.message)}
- const raw=String(p.logo||p.kopLogoSekolah||(typeof SEKOLAH!=='undefined'&&(SEKOLAH.logo||SEKOLAH.kopLogoSekolah))||'').trim();
+ const raw=String((typeof SEKOLAH!=='undefined'&&SEKOLAH.logo)||p.logo||p.kopLogoSekolah||(typeof SEKOLAH!=='undefined'&&SEKOLAH.kopLogoSekolah)||'').trim();
  if(!raw&&!galatLogo)galatLogo='Kolom tautan logo di Profil Sekolah masih kosong.';
  if(raw){try{const c=await muatGambar(raw);logoData=c.toDataURL('image/png');galatLogo='';return logoData}
   catch(e){galatLogo='Logo: '+e.message;console.warn(galatLogo)}}
  return logoAsset()}
-async function logoAsset(){if(logoData)return logoData;return new Promise(resolve=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);logoData=c.toDataURL('image/png');resolve(logoData)}catch(_){resolve('')}};im.onerror=()=>resolve('');im.src=(typeof ROOT!=='undefined'?ROOT:'../../')+'assets/img/logo-sekolah.png'})}
+async function logoAsset(){if(logoData)return logoData;return new Promise(resolve=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);logoData=c.toDataURL('image/png');resolve(logoData)}catch(_){resolve('')}};im.onerror=()=>resolve('');im.src=(typeof ROOT!=='undefined'?ROOT:'../../')+'assets/image/logo.png'})}
 /* Logo cadangan (bintang + buku) bila file logo tidak ada */
 function logoVec(pdf,x,y){const cx=x+5,cy=y+2.2,R=2,r=.8,pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rad=i%2?r:R;pts.push([cx+rad*Math.cos(a),cy+rad*Math.sin(a)])}pdf.setFillColor(248,183,20);poly(pdf,pts,'F');pdf.setFillColor(255,255,255);poly(pdf,[[x+.5,y+5],[x+4.6,y+6.2],[x+4.6,y+9.6],[x+.5,y+8]],'F');poly(pdf,[[x+9.5,y+5],[x+5.4,y+6.2],[x+5.4,y+9.6],[x+9.5,y+8]],'F');pdf.circle(cx,y+5,.9,'F')}
 
@@ -261,5 +264,8 @@ async function cetak(list,nama,prev){if(!list.length)return status('Tidak ada si
 /* ---------- Tampilan halaman ---------- */
 function tampilan(){ bangunPreview();pindahPreview();setBerlakuPreview();$('pvSchool').textContent=namaHeader(); $('idKelas').onchange=tabel;$('idCari').oninput=tabel;$('idSync').onclick=sinkronQr;$('idReload').onclick=()=>muat(true).catch(e=>status('Gagal memuat: '+e.message));$('idBerlaku').onchange=setBerlakuPreview;$('idRows').onclick=e=>{const b=e.target.closest('[data-prev]');if(b){preview(siswa.find(s=>s.nis===b.dataset.prev));const pc=$('pvName').closest('.card');if(pc)pc.scrollIntoView({behavior:'smooth',block:'start'})}};$('idPrev').onclick=()=>{const j=daftarCetak();prevJob=j;cetak(j.list.slice(0,12),j.nama,true)};$('idUnduh').onclick=()=>{if(prevJob)cetak(prevJob.list,prevJob.nama)};$('idTab').onclick=()=>{if(prevUrl)window.open(prevUrl,'_blank')};$('idTutup').onclick=()=>{$('idPdfBox').style.display='none';$('idFrame').src='about:blank'};$('idAll').onclick=()=>cetak(siswa,'ID_SISWA_SAKTI_SEMUA.pdf');$('idClass').onclick=()=>{const k=$('idKelas').value;if(!k)return status('Pilih kelas terlebih dahulu.');cetak(siswa.filter(s=>s.kelas===k),'ID_CARD_'+k.replace(/\s+/g,'_')+'.pdf')}}
 
-Boot(async()=>{if(ME.role!=='admin_sekolah')throw Error('Halaman ini hanya dapat dibuka Admin Sekolah.');tampilan();try{await muat(false);logo().then(setLogoPreview).catch(()=>{})}catch(e){console.error(e);status('Gagal memuat data Firestore: '+(e.code||e.message))}});
+/* Skrip dimuat sekali (SPA), jadi inisialisasi dibungkus agar bisa diulang tiap halaman dibuka lagi. */
+const mulaiHalaman=()=>{const r=$('idRows');if(!r||r.dataset.siap)return;r.dataset.siap='1';logoData='';galatLogo='';Boot(async()=>{if(ME.role!=='admin_sekolah')throw Error('Halaman ini hanya dapat dibuka Admin Sekolah.');tampilan();try{await muat(false);logo().then(setLogoPreview).catch(()=>{})}catch(e){console.error(e);status('Gagal memuat data Firestore: '+(e.code||e.message))}})};
+mulaiHalaman();
+document.addEventListener('sakti:route-scripts-ready',mulaiHalaman);
 })();

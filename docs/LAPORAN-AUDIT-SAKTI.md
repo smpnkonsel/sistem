@@ -47,4 +47,20 @@ Sintaks seluruh JS; integritas referensi HTML/CSS/JS; bentrok nama global antar 
 3. `docs/` dan `firestore.rules` ikut terpublikasi bila seluruh folder diunggah ke GitHub Pages; keluarkan bila tidak ingin publik.
 4. `assets/template/TEMPLATE_DATA_SISWA.xlsm` tidak dirujuk kode (impor membuat templat sendiri); dibiarkan karena kemungkinan dipakai manual.
 5. Rules ini hanya blok SAKTI; gabungkan dengan rules aplikasi lain pada proyek Firebase yang sama.
-6. Presensi siswa di dasbor memakai `limit(200)` tanpa urutan (perilaku lama); bila siswa punya >200 catatan, subset tidak terurut.
+
+## F. Putaran 2 — kualitas, kuota, operasional
+**Kode**
+- `bank_soal` dan paket soal dibaca dengan `paksa:true` permanen di Bank Soal, Buat Tugas, dan Buat Ujian (cache dilewati tiap halaman dibuka/tiap ganti kelas, dan Bank Soal membaca ulang setelah setiap simpan). Kini memakai cache + pembaruan lokal dari `DB.add/update/remove`; hanya setelah simpan sebagian gagal dipaksa baca ulang.
+- Modal pilih WhatsApp (`komunikasi.js`) dipindah ke `SAKTIUI.buka()` (Esc, klik latar, tutup saat pindah halaman, tema gelap). Tiga overlay lain ternyata pratinjau layar penuh (surat/cetak), bukan dialog, sehingga sengaja tidak diubah.
+- Koreksi catatan sebelumnya: presensi siswa disimpan sebagai satu dokumen per siswa per bulan (`nis_YYYY-MM`), jadi `limit(200)` tidak berisiko memotong data. Itu bukan masalah.
+- Paginasi tidak ditambahkan (alasan di OPERASIONAL.md §3); pengungkit terbesar adalah mengaktifkan *periodeTerTag* oleh admin.
+
+**Alat**
+- `npm run cek`: sintaks, referensi, bentrok global, rules vs kode, merek lama, z-index liar, ui-global.css terpasang. Diuji dengan menyisipkan 6 kerusakan sengaja: semuanya terdeteksi.
+- `tests/ui-global.test.js`: 6 skenario, lulus. `tests/rules.test.js`: 7 skenario, **belum pernah dijalankan** (emulator tidak dapat diunduh di lingkungan penyusun).
+- `npm run bangun`: dist/ hanya berkas runtime, cap versi otomatis (1751 rujukan), mode staging menukar konfigurasi Firebase hanya di salinan build. Diuji: hasil build lolos pemeriksa; sumber tidak berubah.
+- Workflow GitHub: cek, deploy (Pages), staging. YAML valid dan `npm ci` cocok dengan lockfile; **belum pernah berjalan di GitHub**.
+
+**Belum dikerjakan (alasan)**
+- Memecah `penilaian.js` (50 KB) dan `sidebar.js` (22 KB): tanpa tes browser nyata, risiko merusak lebih besar daripada manfaatnya. Disarankan setelah ada smoke test per peran.
+- Backup, anggaran, peringatan kuota, dan proyek staging adalah pengaturan akun Google Cloud/Firebase Anda; perintahnya ada di `docs/OPERASIONAL.md` tetapi belum dijalankan.

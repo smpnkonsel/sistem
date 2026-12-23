@@ -48,9 +48,9 @@ window.SAKTITugasGuru=(()=>{
 
  /* ---- sumber soal: bank manual + paket DOCX ---- */
  async function loadBank(pair){
-  const all=await DB.list('bank_soal',{paksa:true});
+  const all=await DB.list('bank_soal');
   bank=all.filter(x=>x.aktif!==false&&x.tipe!=='paket_docx'&&cocok(x,pair));
-  try{paketList=(await DB.list(KOLEKSI_PAKET,{paksa:true})).filter(x=>cocok(x,pair))}catch(e){console.error(e);paketList=[]}
+  try{paketList=(await DB.list(KOLEKSI_PAKET)).filter(x=>cocok(x,pair))}catch(e){console.error(e);paketList=[]}
  }
  const polos=s=>String(s??'').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
  // Ubah soal hasil parser.parseSoalBaru ke bentuk soal bank (nama kolom dibuat toleran; sesuaikan bila parser Anda berbeda).

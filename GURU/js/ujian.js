@@ -72,8 +72,8 @@ window.SAKTIUjianGuru=(()=>{
  /* ---- sumber soal: bank manual + daftar paket DOCX (cache; filter per kelas/mapel dilakukan lokal) ---- */
  async function loadBank(pair){
   if(!allBank||Date.now()-bankT>TTL_BANK){
-   allBank=await DB.list('bank_soal',{paksa:true});
-   try{allPaket=await DB.list(KOLEKSI_PAKET,{paksa:true})}catch(e){console.error(e);allPaket=[]}
+   allBank=await DB.list('bank_soal');
+   try{allPaket=await DB.list(KOLEKSI_PAKET)}catch(e){console.error(e);allPaket=[]}
    bankT=Date.now();
   }
   bank=allBank.filter(x=>x.aktif!==false&&x.tipe!=='paket_docx'&&cocok(x,pair));

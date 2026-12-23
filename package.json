@@ -1,0 +1,15 @@
+{
+  "name": "sakti",
+  "private": true,
+  "description": "SAKTI — alat bantu pengembangan (situs itu sendiri statis, tanpa build wajib)",
+  "scripts": {
+    "cek": "node tools/cek/semua.js",
+    "bangun": "node tools/bangun.js",
+    "test": "node --test --test-force-exit --test-timeout=20000 tests/router.test.js"
+  },
+  "devDependencies": {
+    "acorn": "^8.12.1",
+    "jsdom": "^24.1.3",
+    "postcss": "^8.4.47"
+  }
+}

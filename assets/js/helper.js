@@ -2,8 +2,8 @@
    HELPER UMUM: tema, periode, foto profil, mesin halaman (Page),
    form tunggal, profil saya, dan dasbor.
 ===================================================== */
-// Periode yang dipilih pengguna di bilah atas (jika belum memilih, memakai periode aktif dari Pengaturan Aplikasi).
-const TA=()=>LS.get('taPilih')||AKTIF.ta,SEM=()=>LS.get('semPilih')||AKTIF.sem;
+// Periode yang ditampilkan = periode AKTIF sekolah (sagu_pengaturan/utama), kecuali mode arsip (hanya baca) per tab.
+const TA=()=>Periode.tampil().ta,SEM=()=>Periode.tampil().sem;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t,ok=true){if(window.SAKTIUI){window.SAKTIUI.toast(t,ok);return}const e=document.createElement('div');e.id='toast';e.textContent=t;e.style.background=ok?'var(--nm-bg)':'var(--nm-warn)';if(!ok)e.style.color='#fff';document.body.append(e);setTimeout(()=>e.remove(),2800)}
 function exportCSV(name,head,rows){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';

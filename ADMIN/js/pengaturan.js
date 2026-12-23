@@ -51,7 +51,7 @@ async function buatAkunOrtu(nama,anak,o={}){
   return{email,sandi,uid:u.user.uid,data}})}
 
 /* ---------- Penandaan periode data lama + sakelar filter server (lihat PERIODE_SERVER di firebase-config.js) ---------- */
-const Periode={
+const PenandaPeriode={
  async pindai(){const r={};for(const c of PERIODE_SERVER){const q=await fs.collection(c).get();let tanpa=0;q.docs.forEach(d=>{if(!d.data().ta)tanpa++});r[c]={total:q.size,tanpa}}return r},
  ringkas(r){return Object.entries(r).map(([c,v])=>c.padEnd(12)+' total '+String(v.total).padStart(6)+'   tanpa periode '+v.tanpa).join('\n')},
  // Menandai dokumen tanpa periode. Satu batch (maks 400) bersifat atomik: bila Rules menolak SATU dokumen (mis. nilai bukan angka
@@ -72,20 +72,20 @@ const Periode={
   Q('pa').textContent=AKTIF.ta+' · '+AKTIF.sem;st();
   const kunci=b=>{['m4a','m4b','m4c'].forEach(i=>Q(i).disabled=b)};
   Q('m4a').onclick=async()=>{kunci(true);Q('h4').textContent='Membaca...';
-   try{Q('h4').textContent=Periode.ringkas(await Periode.pindai())}catch(e){Q('h4').textContent='Gagal: '+e.message}kunci(false)};
+   try{Q('h4').textContent=PenandaPeriode.ringkas(await PenandaPeriode.pindai())}catch(e){Q('h4').textContent='Gagal: '+e.message}kunci(false)};
   Q('m4b').onclick=async()=>{
    const t=+LS.get('cadangan_terakhir')||0;
    if(Date.now()-t>60*60*1000){Q('h4').textContent='DITOLAK: belum ada cadangan dalam 1 jam terakhir dari perangkat ini. Unduh cadangan di kartu bawah, lalu ulangi.';return}
    if(!await dialogApp('Tandai semua data lama tanpa periode dengan '+AKTIF.ta+' / '+AKTIF.sem+' lalu aktifkan filter periode di server? Cadangan sudah diunduh?'))return;
    kunci(true);
-   try{Q('h4').textContent='Menandai dokumen...';const {n,gagal}=await Periode.tandai();
-    Q('h4').textContent=n+' dokumen ditandai. Memverifikasi...';const v=await Periode.pindai(),sisa=Object.values(v).reduce((a,x)=>a+x.tanpa,0);
+   try{Q('h4').textContent='Menandai dokumen...';const {n,gagal}=await PenandaPeriode.tandai();
+    Q('h4').textContent=n+' dokumen ditandai. Memverifikasi...';const v=await PenandaPeriode.pindai(),sisa=Object.values(v).reduce((a,x)=>a+x.tanpa,0);
     if(sisa){Q('h4').textContent=n+' ditandai, tetapi masih ada '+sisa+' dokumen tanpa periode. Filter TIDAK diaktifkan (dokumen itu akan tidak terbaca bila filter menyala).'
-      +(gagal.length?'\n\nDitolak Rules, betulkan isinya (Firebase Console atau halaman datanya) lalu jalankan lagi:\n'+gagal.slice(0,30).join('\n')+(gagal.length>30?'\n... dan '+(gagal.length-30)+' lainnya':''):'\n(Mungkin ada dokumen yang baru ditulis; jalankan lagi.)')+'\n\n'+Periode.ringkas(v)}
-    else{await Periode.setFlag(true);Q('h4').textContent=n+' dokumen ditandai, verifikasi bersih, filter periode di server AKTIF.\n'+Periode.ringkas(v)}}
+      +(gagal.length?'\n\nDitolak Rules, betulkan isinya (Firebase Console atau halaman datanya) lalu jalankan lagi:\n'+gagal.slice(0,30).join('\n')+(gagal.length>30?'\n... dan '+(gagal.length-30)+' lainnya':''):'\n(Mungkin ada dokumen yang baru ditulis; jalankan lagi.)')+'\n\n'+PenandaPeriode.ringkas(v)}
+    else{await PenandaPeriode.setFlag(true);Q('h4').textContent=n+' dokumen ditandai, verifikasi bersih, filter periode di server AKTIF.\n'+PenandaPeriode.ringkas(v)}}
    catch(e){Q('h4').textContent='Gagal: '+e.message+'. Filter tidak diaktifkan; aman dijalankan ulang.'}
    st();kunci(false)};
-  Q('m4c').onclick=async()=>{kunci(true);try{await Periode.setFlag(false);Q('h4').textContent='Filter periode di server dimatikan. Tanda periode pada dokumen tetap (tidak berbahaya).'}catch(e){Q('h4').textContent='Gagal: '+e.message}st();kunci(false)}}};
+  Q('m4c').onclick=async()=>{kunci(true);try{await PenandaPeriode.setFlag(false);Q('h4').textContent='Filter periode di server dimatikan. Tanda periode pada dokumen tetap (tidak berbahaya).'}catch(e){Q('h4').textContent='Gagal: '+e.message}st();kunci(false)}}};
 
 /* ---------- Migrasi & pemeriksaan relasi ID (lihat ADMIN/js/sinkron.js) ---------- */
 const Relasi={
@@ -122,21 +122,23 @@ async profilSekolah(){
   :`<label>${l}<input name=${k} type="${t||'text'}" value="${esc(d[k])}"${w?' required':''}${t=='number'?' min=0':''}></label>`;
  const K=(id,no,judul,d,fields,ket)=>`<div class=card><h3>${no}. ${judul}</h3><form id=${id} class=fm>${fields.map(f=>F(d,f)).join('')}${ket?`<small>${ket}</small>`:''}<div class=alat><button class=btn>Simpan ${judul.toLowerCase()}</button></div></form></div>`;
  const drive='Tautan Google Drive (bagikan dengan akses "Siapa saja yang memiliki link").';
+ u.batasHadir=AKTIF.batasHadir||u.batasHadir;u.batasPoin=AKTIF.batasPoin||u.batasPoin;
  Q('main').innerHTML=`<h1>Profil Sekolah</h1>
   ${K('f1',1,'Identitas Sekolah',p,[['nama','Nama sekolah (menjadi nama aplikasi)','text',0,1],['npsn','NPSN'],['provinsi','Provinsi'],['kabupaten','Kabupaten/Kota'],['kecamatan','Kecamatan'],['desa','Desa/Kelurahan'],['alamat','Alamat'],['kodepos','Kode pos'],['telp','Telepon'],['logo','Tautan logo sekolah (Google Drive, opsional)']],drive)}
   ${K('f2',2,'Identitas Kepala Sekolah',p,[['kepala','Nama kepala sekolah'],['nipKepala','NIP kepala sekolah'],['ttd','Tautan tanda tangan kepala sekolah (Google Drive, opsional)'],['stempel','Tautan stempel sekolah (Google Drive, opsional)']],'Tanda tangan dan stempel tampil pada rapor dan surat. '+drive+' Gunakan gambar berlatar transparan (PNG).')}
   ${K('f3',3,'Kop Surat',p,[['kopDinas','Nama kedinasan (satu baris per tingkat)','textarea','PEMERINTAH KABUPATEN ...\nDINAS PENDIDIKAN DAN KEBUDAYAAN'],['kopLogoDinas','Tautan logo dinas/pemerintah daerah (Google Drive)'],['kopLogoSekolah','Tautan logo sekolah atau Tut Wuri Handayani (Google Drive)']],'Kop dipakai pada surat dan rapor. '+drive)}
   <div class=card><h3>Pratinjau kop surat</h3><div class=surat style="box-shadow:none" id=pk></div></div>
-  ${K('f4',4,'Tahun Ajaran Aktif',u,[['ta','Tahun ajaran aktif (mis. 2026/2027)','text',0,1],['sem','Semester aktif','select',['Ganjil','Genap']],['batasHadir','Batas kehadiran (%)','number'],['batasPoin','Batas poin pelanggaran','number']],'Periode aktif menjadi tampilan awal semua pengguna. Mengganti tahun ajaran membuat penugasan guru tahun sebelumnya menjadi riwayat (buat penugasan baru di Penugasan Terpadu).')}`;
+  ${K('f4',4,'Batas Kehadiran dan Pelanggaran',u,[['batasHadir','Batas kehadiran (%)','number'],['batasPoin','Batas poin pelanggaran','number']],`Periode aktif saat ini: <b>${esc(Periode.label(AKTIF.ta,AKTIF.sem))}</b>. Tahun ajaran dan semester hanya diubah di <a href="${ROOT}ADMIN/akademik/periode.html">Akademik &rsaquo; Periode Akademik</a> (satu sumber periode untuk semua pengguna).`)}`;
  const pk=()=>Q('pk').innerHTML=kopHtml();pk();
  const simpan=(id,col,doc,after)=>{Q(id).onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target)),bt=e.target.querySelector('.btn');bt.disabled=true;
-  try{if(id=='f4'&&!/^\d{4}\/\d{4}$/.test(v.ta))throw Error('Format tahun ajaran harus seperti 2026/2027.');
+  try{
    // Hanya menulis field yang berubah; tanpa perubahan = 0 write.
    if(await tulisDiff(col,doc,v)){after(v);toast('Tersimpan')}else toast('Tidak ada perubahan')}
   catch(x){toast('Gagal menyimpan: '+x.message,false)}bt.disabled=false}};
  const sekolahSetelah=v=>{SEKOLAH={...SEKOLAH,...v};LS.set('sekolah',JSON.stringify({nama:SEKOLAH.nama||'',npsn:SEKOLAH.npsn||'',logo:SEKOLAH.logo||''}));isiHeaderSidebar();pk()};
  simpan('f1','sekolah','profil',sekolahSetelah);simpan('f2','sekolah','profil',sekolahSetelah);simpan('f3','sekolah','profil',sekolahSetelah);
- simpan('f4','pengaturan','utama',v=>{AKTIF.ta=v.ta;AKTIF.sem=v.sem;AKTIF.batasHadir=+v.batasHadir||75;AKTIF.batasPoin=+v.batasPoin||50;LS.del('taPilih');LS.del('semPilih');syncAkses().catch(()=>{})})},
+ simpan('f4','pengaturan','utama',v=>{AKTIF.batasHadir=+v.batasHadir||75;AKTIF.batasPoin=+v.batasPoin||50;
+    fs.collection('periode').doc(AKTIF.periodeId).update({batasHadir:AKTIF.batasHadir,batasPoin:AKTIF.batasPoin}).catch(()=>toast('Dokumen periode aktif belum ada. Buat dulu di Periode Akademik, lalu simpan lagi.',false))})},
 
 /* ---------- Akun Guru ---------- */
 akunGuru(){
@@ -341,7 +343,7 @@ pemeliharaan(){
   <div class=card><h3>Tandai periode pada data lama (hemat kuota baca)</h3><p>Data akademik lama yang belum bertanda tahun pelajaran/semester diberi tanda periode yang sedang <b>aktif</b> (<span id=pa></span>), sama persis dengan cara aplikasi memperlakukannya selama ini. Setelah semua dokumen bertanda, aplikasi hanya membaca data periode yang dipilih, bukan semua tahun: kuota baca tidak lagi naik tiap tahun. Berlaku untuk presensi, nilai, pelanggaran, catatan, remedial, pengayaan, pesan, materi, TP, dan evaluasi.</p><small><b>Wajib:</b> unduh cadangan (kartu di bawah) paling lama 1 jam sebelumnya. Proses membaca seluruh dokumen tiga kali (periksa, tandai, verifikasi); jalankan sekali saja. Hanya dokumen tanpa <i>ta</i> yang ditulis; dokumen bertanda tidak disentuh. Filter baru menyala jika verifikasi menunjukkan tidak ada dokumen tersisa.</small><div class=alat><button class=btn2 id=m4a>Periksa saja (hanya baca)</button><button class=btn id=m4b>Tandai &amp; aktifkan filter periode</button><button class=btn2 id=m4c>Matikan filter (kembali seperti semula)</button></div><div id=st4><small></small></div><pre id=h4 style="white-space:pre-wrap"></pre></div>
   <div class=card><h3>Periksa &amp; selaraskan relasi (ID kelas &amp; mapel)</h3><p>Melengkapi <b>kelasId</b> dan <b>mapelId</b> pada catatan lama (presensi, nilai, jurnal, jadwal, penugasan, materi, TP, KKTP, siswa, dll.) berdasarkan nama yang cocok tepat dengan Data Master, dan menyamakan nama mapel pada catatan dengan nama master berdasarkan ID. Nama yang tidak ada di master dilaporkan, <b>tidak diubah otomatis</b>. Catatan lama, nilai, dan kelas historis tidak diubah.</p><small><b>Wajib:</b> cadangan diunduh paling lama 1 jam sebelumnya. Membaca seluruh dokumen koleksi terkait. Hanya field ID (dan nama mapel yang tidak sama dengan master) yang ditulis. Aman dijalankan ulang.</small><div class=alat><button class=btn2 id=m5a>Periksa saja (hanya baca)</button><button class=btn id=m5b>Lengkapi ID &amp; selaraskan</button><button class=btn2 id=m5c>Lanjutkan sinkronisasi tertunda</button></div><div id=st5><small></small></div><pre id=h5 style="white-space:pre-wrap"></pre></div>
   <div class=card><h3>Unduh cadangan data</h3><p>Mengunduh seluruh data sekolah (siswa, kelas, mapel, jadwal, penugasan, nilai, presensi, jurnal, pesan, dll.) sebagai satu berkas JSON. Data guru yang berisi sandi awal tidak disertakan.</p><small>Membaca seluruh dokumen pada semua koleksi tersebut.</small><div class=alat><button class=btn id=m3>Unduh cadangan</button></div><pre id=h3 style="white-space:pre-wrap"></pre></div>`;
- Periode.pasang();Relasi.pasang();
+ PenandaPeriode.pasang();Relasi.pasang();
  Q('m6').onclick=async()=>{Q('m6').disabled=true;Q('h6').textContent='Memproses antrian...';try{const h=await Sinkron.prosesAntrianProfil();Q('h6').textContent=`Berhasil: ${h.diproses} dari ${h.dibaca} perubahan.
 Gagal: ${h.gagal.length}${h.gagal.length?'\n'+h.gagal.join('\n'):''}`;}catch(e){Q('h6').textContent='Gagal: '+e.message}Q('m6').disabled=false};
  Q('m1').onclick=async()=>{if(!await dialogApp('Proses ini membaca seluruh dokumen presensi, nilai, catatan, pelanggaran, remedial, dan pengayaan. Lanjutkan?'))return;

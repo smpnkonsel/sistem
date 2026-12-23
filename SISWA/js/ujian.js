@@ -77,6 +77,7 @@ window.SAKTIUjianSiswa = (() => {
    el.textContent = (el.dataset.p || '') + (sel > 0 ? sisaTeks(sel) : 'sudah berakhir');
   });
   ticker = setInterval(upd, 30000);
+  if (window.SAKTIPage) SAKTIPage.onLeave(() => clearInterval(ticker));
  }
 
  function galat(judul, teks) {

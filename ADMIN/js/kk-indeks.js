@@ -57,6 +57,28 @@
       if (++n === 400) { await b.commit(); b = db().batch(); n = 0; }
     }
     if (n) await b.commit();
+
+    // Master orang tua (sakti_orang_tua): satu dokumen per No. KK. Nama/HP yang sudah ada tidak ditimpa.
+    b = db().batch(); n = 0;
+    const tulis = async (ref, data, opsi) => {
+      b.set(ref, data, opsi);
+      if (++n === 400) { await b.commit(); b = db().batch(); n = 0; }
+    };
+    for (const [kk, anak] of Object.entries(peta)) {
+      await tulis(db().collection("sakti_orang_tua").doc(kk),
+        { nokk: kk, anak, anakNis: Object.keys(anak), diperbarui: Date.now() },
+        { mergeFields: ["nokk", "anak", "anakNis", "diperbarui"] });
+    }
+    // Akun orang tua yang sudah ada mengikuti daftar anak terbaru (tidak perlu akun baru).
+    const akun = await db().collection("sakti_pengguna").where("role", "==", "wali_murid").get();
+    for (const d of akun.docs) {
+      const u = d.data(), anak = peta[u.nokk];
+      if (!anak) continue;
+      const nis = Object.keys(anak);
+      if ([...(u.anakNis || [])].sort().join() === [...nis].sort().join()) continue;
+      await tulis(d.ref, { anakNis: nis, anak: nis.map((x) => ({ nis: x, nama: anak[x], kelas: "", jk: "" })) }, { merge: true });
+    }
+    if (n) await b.commit();
     return total + " dokumen KK dibuat dari " + list.length + " siswa" +
       (tanpaKK ? " (" + tanpaKK + " siswa dilewati: No KK kosong atau bukan 16 digit)" : "");
   }

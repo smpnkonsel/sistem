@@ -168,7 +168,14 @@ window.SAKTIUjianKerjakan = (() => {
   $('tv').textContent = fmtT(sisa); $('tmr').className = 'kj-timer' + (sisa <= 300 ? ' crit' : sisa <= 600 ? ' warn' : '');
   if (sisa <= 0) { hide('mo'); otomatis = true; selesai() }
  }
- function startTick() { clearInterval(tick); tick = setInterval(tickFn, 250); tickFn() }
+ function startTick() {
+  clearInterval(tick); tick = setInterval(tickFn, 250); tickFn();
+  // Navigasi sebagian tidak memicu beforeunload: tanyakan dulu, simpan jawaban, dan hentikan pewaktu bila pengguna tetap pergi.
+  if (window.SAKTIPage) {
+   SAKTIPage.cegah(() => running && !done ? 'Ujian sedang berlangsung. Jawaban tersimpan di perangkat ini, tetapi waktu tetap berjalan. Tinggalkan halaman?' : '');
+   SAKTIPage.onLeave(() => { clearInterval(tick); if (running) simpanLokal(); running = false });
+  }
+ }
 
  function mulaiUjian() {
   hide('intro'); mulaiMs = Date.now(); endAt = Math.min(mulaiMs + E.durasiMenit * 60000, ms(E.selesai)); running = true; simpanLokal();

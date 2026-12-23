@@ -115,37 +115,27 @@ const jadiTeks = el =>
 
 const SURAT_PENUTUP = '<p style="margin-top:14px;text-align:justify">Demikian surat ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>';
 
-/* ---------- Dialog konfirmasi & pilih WA (pengganti confirm bawaan browser) ---------- */
-const lapisModal = isi => {
-  const o = document.createElement('div');
-  o.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:19000;padding:16px';
-  o.innerHTML = '<div role=dialog aria-modal=true style="background:#fff;color:#1e293b;border-radius:16px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.3)">' + isi + '</div>';
-  document.body.appendChild(o);
-  return o;
-};
-
+/* ---------- Dialog konfirmasi & pilih WA (memakai SAKTIUI: Esc, klik latar, tema gelap, dan penutupan saat pindah halaman sudah ditangani) ---------- */
 /* mengembalikan Promise<boolean>: true bila "Ya", false bila Batal / Esc / klik latar */
 const konfirmasi = (pesan, opsi = {}) => window.SAKTIUI ? window.SAKTIUI.confirm(pesan, {judul:opsi.judul,ok:opsi.ya,batal:opsi.batal,bahaya:opsi.bahaya}) : Promise.resolve(false);
 
 /* daftar penerima untuk Kirim WA (dipakai bila surat lebih dari satu) */
 const pilihWA = (daftar, kirim) => {
-  const o = lapisModal(
+  const panel = SAKTIUI.buka(440);
+  panel.innerHTML =
     `<h3 style="margin:0 0 4px">Kirim lewat WhatsApp</h3>
      <p style="margin:0 0 12px"><small>Klik satu per satu; WhatsApp terbuka di tab baru.</small></p>
      <div>${daftar.map(({ s }) =>
-       `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #e2e8f0">
+       `<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--nm-garis,#e2e8f0)">
           <span>${esc(s.nama)} <small>(${esc(s.kelas)})</small></span>
           ${s.hp ? `<button class=btn2 data-wa="${esc(s.nis)}">Kirim WA</button>` : '<small>Tanpa nomor HP</small>'}
         </div>`).join('')}</div>
-     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class=btn data-x=1>Tutup</button></div>`);
-  const tutup = () => { document.removeEventListener('keydown', kb); o.remove(); };
-  const kb = e => { if (e.key === 'Escape') tutup(); };
-  o.onclick = e => {
-    if (e.target === o || e.target.dataset.x) return tutup();
+     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class=btn data-x=1>Tutup</button></div>`;
+  panel.onclick = e => {
+    if (e.target.dataset.x) return panel.remove();
     const b = e.target.closest('[data-wa]');
     if (b) { kirim(b.dataset.wa); b.textContent = 'Terkirim ✓'; b.disabled = true; }
   };
-  document.addEventListener('keydown', kb);
 };
 
 /* ---------- Rakit lembar surat resmi (dipakai halaman Surat dan Lihat di Arsip) ----------
@@ -238,6 +228,7 @@ const lihatSurat = async ({ x, SET, sk }) => {
   const kb = e => { if (e.key === 'Escape') tutup(); };
   addEventListener('resize', ukur);
   document.addEventListener('keydown', kb);
+  if (window.SAKTIPage) SAKTIPage.onLeave(tutup);   // pindah halaman: lepas listener dan hapus lapisan pratinjau
   ukur();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ukur);
 
