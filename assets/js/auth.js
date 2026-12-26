@@ -247,6 +247,9 @@ function Boot(fn) {
         : 0
     ]);
 
+    // Kalender pendidikan (hari efektif/libur) dimuat sekali per periode lewat cache pusat; dipakai semua halaman lewat cekHari().
+    if (typeof Kalender !== 'undefined') await Kalender.siap().catch(e => console.warn('Kalender belum termuat:', e));
+
     if (seq !== _bootSeq) return;
 
     const p = location.pathname;

@@ -5,7 +5,7 @@
   "scripts": {
     "cek": "node tools/cek/semua.js",
     "bangun": "node tools/bangun.js",
-    "test": "node --test --test-force-exit --test-timeout=20000 tests/router.test.js"
+    "test": "node --test --test-force-exit --test-timeout=20000 tests/router.test.js tests/kalender.test.js"
   },
   "devDependencies": {
     "acorn": "^8.12.1",

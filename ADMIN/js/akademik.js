@@ -35,6 +35,23 @@ function dialogKonfirm(pesan, opsi={}){return window.SAKTIUI?window.SAKTIUI.conf
    Tombol "Impor Kalender Konsel 2024/2025" tetap ada (data tertanam KONSEL_2425).
 ===================================================== */
 const JENIS = ['Hari efektif', 'Libur', 'Libur semester', 'Ujian', 'Kegiatan'];
+/* Kategori libur (field opsional `tipe`; data lama tanpa tipe tetap berlaku). Tanggal TIDAK diisi otomatis: admin menginput sesuai SKB / kalender pendidikan daerah. */
+const TIPE_LIBUR = [['nasional', 'Libur nasional (tanggal merah)'], ['cuti', 'Cuti bersama'], ['semester', 'Libur semester'], ['sekolah', 'Libur sekolah / daerah (rapat guru, cuaca, dll.)'], ['lainnya', 'Libur lainnya']];
+const kNamaTipe = t => (TIPE_LIBUR.find(x => x[0] === t) || [])[1] || '';
+/* Tanggal impor: YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, "25 Desember 2026". Format 2 digit tahun / ambigu ditolak. '' = kosong, null = tidak valid. */
+const kBulan = { jan: 1, januari: 1, january: 1, feb: 2, februari: 2, february: 2, mar: 3, maret: 3, march: 3, apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6, june: 6, jul: 7, juli: 7, july: 7, agu: 8, agt: 8, agustus: 8, aug: 8, august: 8, sep: 9, sept: 9, september: 9, okt: 10, oktober: 10, oct: 10, october: 10, nov: 11, november: 11, des: 12, desember: 12, dec: 12, december: 12 };
+function kParseTgl(v) {
+  v = String(v == null ? '' : v).trim();
+  if (!v) return '';
+  let y, m, d, a;
+  if ((a = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v))) { y = +a[1]; m = +a[2]; d = +a[3]; }
+  else if ((a = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(v))) { d = +a[1]; m = +a[2]; y = +a[3]; }
+  else if ((a = /^(\d{1,2})\s+([A-Za-z]+)\.?\s+(\d{4})$/.exec(v)) && kBulan[a[2].toLowerCase()]) { d = +a[1]; m = kBulan[a[2].toLowerCase()]; y = +a[3]; }
+  else return null;
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 
 /* Helper tanggal mandiri (diberi awalan k agar tidak bentrok dengan helper.js / util.js) */
 const kTgl = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -404,7 +421,7 @@ const AdmAkademik = {
         .kal .tbl td,.kal .tbl th{vertical-align:top;white-space:normal;word-break:break-word;overflow-wrap:anywhere}
         .kal .tbl td.tg{white-space:nowrap;overflow-wrap:normal;word-break:normal;width:1%}
         .kal .tbl select,.kal .tbl input:not([type=checkbox]){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
-        .kal .kgrid .tbl td:last-child,.kal .kgrid .tbl th:last-child{width:44px;text-align:center}
+        .kal .kgrid .tbl td:last-child,.kal .kgrid .tbl th:last-child{width:84px;text-align:center}
         .kal .tbtn{display:flex;flex-wrap:wrap;gap:8px}
 
         @media (max-width:1000px){.kal .kgrid,.kal .hasil{grid-template-columns:minmax(0,1fr)}.kal .kform .kket{grid-column:auto}}
@@ -414,8 +431,13 @@ const AdmAkademik = {
           <button class="btn2" id="kp">Impor dari file PDF</button>
           <input type="file" id="kf" accept="application/pdf" style="display:none">
           <button class="btn2 ghost" id="ki">Impor Kalender Konsel 2024/2025</button>
+          <button class="btn2" id="kx">Impor Excel / CSV</button>
+          <input type="file" id="kxf" accept=".csv,.xlsx,.xls" style="display:none">
+          <button class="btn2 ghost" id="kxt">Unduh templat CSV</button>
+          <button class="btn2 ghost" id="kd">Periksa data pada hari libur</button>
           <button class="btn2 ghost" id="kh">Hitung hari efektif</button>
           <button class="btn2 ghost" id="kmu">Muat ulang</button></div>
+          <div id="kst" style="margin:12px 0"></div>
           <p class="hint">Jenis berawalan <b>Libur</b> dilewati otomatis di Presensi. <b>Impor dari file PDF</b> membaca Kalender Pendidikan Dinas (harus PDF teks, bukan hasil scan/foto), menampilkan pratinjau yang bisa diedit, lalu mencocokkan HBE per bulan dengan angka di PDF. Agenda yang sudah ada tidak ditimpa.</p>
           <div id="kr"></div></div>
         <div id="kt"></div>
@@ -429,6 +451,92 @@ const AdmAkademik = {
     const tgl = r => String(rentang(r)).replace(/\s+[–—-]\s+/, ' –<br>');
 
     $('kmu').onclick = () => AdmAkademik.kalender(v, true);
+
+    /* ----- Status kalender + peringatan bila pengaturan semester belum lengkap ----- */
+    const segarkanKalender = async () => { Memo.buang('kalender'); await Kalender.siap(true); statusPanel(); };
+    function statusPanel() {
+      const S = Kalender.data, kurang = Kalender.kekurangan(), ck = cekHari(hariIni());
+      if (!S) { $('kst').innerHTML = ''; return; }
+      $('kst').innerHTML = `<div class="box" style="border-left:4px solid ${kurang.length ? '#e0554f' : '#2f9e44'}">
+        <b>Semester ${esc(S.sem)} ${esc(S.ta)}</b> &middot; belajar ${esc(Kalender.fmt(S.mulai) || '?')} s.d. ${esc(Kalender.fmt(S.selesai) || '?')} &middot; ${S.hari ? S.hari + ' hari sekolah' : 'hari sekolah belum diatur'} &middot; ${S.libur.length} agenda libur<br>
+        <span class="hint">Hari ini (${esc(Kalender.fmt(hariIni()))}): ${ck.efektif ? '<b>hari efektif</b>' : '<b>bukan hari efektif</b> &mdash; ' + esc(ck.alasan)}</span>
+        ${kurang.length ? `<ul style="margin:8px 0 6px 18px">${kurang.map(x => `<li>${esc(x)}</li>`).join('')}</ul><a class="btn2" href="${ROOT}ADMIN/akademik/periode.html">Atur tanggal di Periode Akademik</a>` : ''}</div>`;
+    }
+    statusPanel();
+
+    /* ----- Impor Excel / CSV (tanpa tanggal bawaan: hanya isi file Anda) ----- */
+    $('kxt').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufefftanggal,sampai,jenis,tipe,keterangan\r\n'], { type: 'text/csv;charset=utf-8' }));
+      a.download = 'templat-kalender-libur.csv'; a.click(); URL.revokeObjectURL(a.href);
+      toast('Isi kolom: tanggal (YYYY-MM-DD atau DD/MM/YYYY), sampai (opsional), jenis (Libur / Libur semester / ...), tipe (nasional, cuti, semester, sekolah, lainnya), keterangan.');
+    };
+    $('kx').onclick = () => $('kxf').click();
+    $('kxf').onchange = async ev => {
+      const f = ev.target.files[0]; ev.target.value = '';
+      if (!f) return;
+      try {
+        toast('Membaca file…');
+        const tabel = await ImpUmum.bacaTabel(f, 'Libur');
+        if (tabel.length < 2) return toast('File kosong atau tidak ada baris data.', false);
+        const norm = x => String(x || '').toLowerCase().replace(/[^a-z]/g, ''),
+          ALIAS = { tanggal: ['tanggal', 'tgl', 'mulai', 'tanggalmulai'], sampai: ['sampai', 'sd', 'akhir', 'tanggalakhir', 'selesai', 'sampaidengan'], jenis: ['jenis'], tipe: ['tipe', 'kategori'], ket: ['keterangan', 'ket', 'uraian', 'kegiatan'] },
+          peta = {};
+        tabel[0].forEach((c, i) => { for (const [k, al] of Object.entries(ALIAS)) if (al.includes(norm(c)) && peta[k] === undefined) peta[k] = i; });
+        if (peta.tanggal === undefined || peta.ket === undefined) return toast('Baris judul harus memuat kolom "tanggal" dan "keterangan".', false);
+        const ada = await Memo.ambil('kalender'), kd = new Set();
+        ada.forEach(x => kunciAgenda(x).forEach(k => kd.add(k)));
+        const dalam = new Set(), hasil = tabel.slice(1).map((b, i) => {
+          const g = k => (peta[k] === undefined ? '' : String(b[peta[k]] || '').trim()),
+            r = { no: i + 2, tanggal: kParseTgl(g('tanggal')), sampai: kParseTgl(g('sampai')), ket: g('ket'), pesan: '' };
+          const jr = g('jenis') || 'Libur';
+          r.jenis = JENIS.find(j => j.toLowerCase() === jr.toLowerCase());
+          const tp = norm(g('tipe'));
+          r.tipe = !tp ? '' : /nasional|merah/.test(tp) ? 'nasional' : /cuti/.test(tp) ? 'cuti' : /semester/.test(tp) ? 'semester' : /sekolah|daerah|lokal/.test(tp) ? 'sekolah' : 'lainnya';
+          if (!r.jenis) r.pesan = 'Jenis tidak dikenal (pakai: ' + JENIS.join(', ') + ')';
+          else if (r.tanggal === null || r.tanggal === '') r.pesan = 'Tanggal kosong / format tidak dikenali';
+          else if (r.sampai === null) r.pesan = 'Tanggal "sampai" tidak dikenali';
+          else if (r.sampai && r.sampai < r.tanggal) r.pesan = '"Sampai" sebelum tanggal mulai';
+          else if (!r.ket) r.pesan = 'Keterangan kosong';
+          if (!r.pesan) {
+            if (r.sampai === r.tanggal) r.sampai = '';
+            if (kLibur(r.jenis) && !r.tipe) r.tipe = /semester/i.test(r.jenis) ? 'semester' : 'lainnya';
+            const kk = kunciAgenda(r);
+            if (kk.some(k => kd.has(k) || dalam.has(k))) r.pesan = 'Sudah ada (dilewati)', r.dobel = true;
+            else kk.forEach(k => dalam.add(k));
+          }
+          return r;
+        });
+        const baik = hasil.filter(r => !r.pesan), salah = hasil.filter(r => r.pesan && !r.dobel), dobel = hasil.filter(r => r.dobel);
+        $('kr').innerHTML = `<p style="margin-top:10px"><b>${baik.length} baris siap disimpan</b>${dobel.length ? `, ${dobel.length} sudah ada` : ''}${salah.length ? `, <span style="color:#dc2626">${salah.length} bermasalah</span>` : ''}. Periksa dulu; tidak ada tanggal yang ditambahkan otomatis.</p>
+          <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Baris</th><th>Tanggal</th><th>Sampai</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Status</th></tr></thead><tbody>
+          ${hasil.map(r => `<tr><td>${r.no}</td><td>${esc(r.tanggal || '')}</td><td>${esc(r.sampai || '')}</td><td>${esc(r.jenis || '')}</td><td>${esc(kNamaTipe(r.tipe))}</td><td>${esc(r.ket)}</td><td style="color:${r.pesan ? (r.dobel ? '#888' : '#dc2626') : '#2f9e44'}">${esc(r.pesan || 'Siap')}</td></tr>`).join('')}</tbody></table></div>
+          <p class="tbtn" style="margin-top:10px"><button class="btn" id="kxs" ${baik.length ? '' : 'disabled'}>Simpan ${baik.length} agenda</button><button class="btn2 ghost" id="kxb">Batal</button></p>`;
+        $('kxb').onclick = () => { $('kr').innerHTML = ''; };
+        $('kxs').onclick = async () => {
+          $('kxs').disabled = true;
+          try {
+            await tambahBanyakAgenda(baik.map(r => ({ tanggal: r.tanggal, sampai: r.sampai || '', jenis: r.jenis, ...(r.tipe ? { tipe: r.tipe } : {}), ket: r.ket })));
+            $('kr').innerHTML = ''; await segarkanKalender(); muat(); toast(baik.length + ' agenda tersimpan');
+          } catch (er) { $('kxs').disabled = false; toast('Gagal menyimpan: ' + er.message, false); }
+        };
+      } catch (er) { toast('Gagal membaca file: ' + er.message, false); }
+    };
+
+    /* ----- Daftar data lama yang jatuh pada hari bukan-efektif (hanya ditampilkan, tidak diubah/dihapus) ----- */
+    $('kd').onclick = async () => {
+      $('kd').disabled = true; toast('Memeriksa jurnal dan presensi…');
+      try {
+        await Kalender.siap();
+        const [jr, pr] = await Promise.all([DB.list('jurnal', { paksa: true }), DB.list('presensi', { paksa: true })]), rows = [], lihat = new Set();
+        jr.forEach(j => { const c = cekHari(j.tanggal); if (j.tanggal && !c.efektif) rows.push([j.tanggal, 'Jurnal ' + (j.jenis || ''), j.guru || '', j.kelas || '', j.mapel || '', c.alasan]); });
+        pr.forEach(p => { const c = cekHari(p.tanggal), k = [p.tanggal, p.kelas, p.mapel, p.guruId || p.guru].join('|'); if (p.tanggal && !c.efektif && !lihat.has(k)) { lihat.add(k); rows.push([p.tanggal, 'Presensi', p.guru || '', p.kelas || '', p.mapel || '', c.alasan]); } });
+        rows.sort((a, b) => a[0].localeCompare(b[0]));
+        $('kr').innerHTML = `<p style="margin-top:10px"><b>${rows.length} data</b> jurnal/presensi tercatat pada hari yang bukan hari efektif (periode ${esc(Periode.label(TA(), SEM()))}). Data ini <b>tidak diubah atau dihapus</b>; periksa apakah tanggalnya benar atau libur di kalender perlu dikoreksi.</p>
+          ${rows.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Data</th><th>Guru</th><th>Kelas</th><th>Mapel</th><th>Keterangan hari</th></tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td>${esc(i === 0 ? kFmt(c) : c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}`;
+      } catch (er) { toast('Gagal memeriksa: ' + er.message, false); }
+      $('kd').disabled = false;
+    };
 
     /* ----- Impor dari PDF ----- */
     $('kp').onclick = () => $('kf').click();
@@ -595,31 +703,46 @@ const AdmAkademik = {
           <label>Mulai<input type="date" id="agm"></label>
           <label>Sampai <span class="hint">(kosongkan bila 1 hari)</span><input type="date" id="ags"></label>
           <label>Jenis<select id="agj">${JENIS.map(j => `<option>${esc(j)}</option>`).join('')}</select></label>
-          <label class="kket">Keterangan<input id="agk" placeholder="Contoh: Penilaian Sumatif Akhir Semester"></label>
-          <button class="btn" id="agt">Tambah</button>
+          <label id="agtw">Kategori libur<select id="agtp">${TIPE_LIBUR.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+          <label class="kket">Keterangan<input id="agk" placeholder="Contoh: Hari Raya Natal / Rapat guru"></label>
+          <button class="btn" id="agt">Tambah</button><button class="btn2 ghost" id="agb" style="display:none">Batal ubah</button>
         </div></div>`
         + (rows.length
           ? `<div class="kgrid">${Object.keys(grup).sort().map(g => `<div class="box"><h4>${esc(g)} <span class="hint">(${grup[g].length} agenda)</span></h4>
               <table class="tbl"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th></th></tr></thead><tbody>
-              ${grup[g].map(r => `<tr><td class="tg">${tgl(r)}</td><td${kLibur(r.jenis) ? ' class="low"' : ''}>${esc(r.jenis)}</td><td>${esc(r.ket || '')}</td>
-                <td><button class="btn2 bahaya" data-hapus="${esc(r.id)}" aria-label="Hapus agenda">&times;</button></td></tr>`).join('')}
+              ${grup[g].map(r => `<tr><td class="tg">${tgl(r)}</td><td${kLibur(r.jenis) ? ' class="low"' : ''}>${esc(r.jenis)}${r.tipe ? `<br><span class="hint">${esc(kNamaTipe(r.tipe))}</span>` : ''}</td><td>${esc(r.ket || '')}</td>
+                <td style="white-space:nowrap"><button class="btn2" data-edit="${esc(r.id)}" aria-label="Ubah agenda">&#9998;</button> <button class="btn2 bahaya" data-hapus="${esc(r.id)}" aria-label="Hapus agenda">&times;</button></td></tr>`).join('')}
               </tbody></table></div>`).join('')}</div>`
           : '<p class="hint" style="margin:10px 0">Belum ada agenda kalender.</p>');
 
+      let editId = '';
+      const atur = () => { $('agtw').style.display = kLibur($('agj').value) ? '' : 'none'; if (/semester/i.test($('agj').value)) $('agtp').value = 'semester'; };
+      $('agj').onchange = atur; atur();
+      const reset = () => { editId = ''; $('agm').value = $('ags').value = $('agk').value = ''; $('agt').textContent = 'Tambah'; $('agb').style.display = 'none'; };
+      $('agb').onclick = reset;
       $('agt').onclick = async () => {
         const tanggal = $('agm').value,
           sampai = $('ags').value,
           jenis = $('agj').value,
-          ket = $('agk').value.trim();
+          ket = $('agk').value.trim(),
+          tipe = kLibur(jenis) ? $('agtp').value : '';
         if (!tanggal || !ket) return toast('Isi tanggal mulai dan keterangan.', false);
         if (sampai && sampai < tanggal) return toast('Tanggal akhir tidak boleh sebelum tanggal mulai.', false);
         try {
-          const ref = fs.collection('kalender').doc(),
-            d = { tanggal, sampai: sampai === tanggal ? '' : sampai, jenis, ket, dibuat: Date.now() };
-          await ref.set(d);
-          const c = Memo.lihat('kalender');
-          if (c) { c.push({ id: ref.id, ...d }); Memo.sahkan('kalender'); }          // perbarui lokal, tanpa membaca ulang koleksi
-          toast('Agenda tersimpan');
+          const d = { tanggal, sampai: sampai === tanggal ? '' : sampai, jenis, tipe, ket };
+          if (editId) {
+            await fs.collection('kalender').doc(editId).set({ ...d, diubah: Date.now() }, { merge: true });
+            const c = Memo.lihat('kalender'), i = c ? c.findIndex(x => x.id === editId) : -1;
+            if (i >= 0) { Object.assign(c[i], d); Memo.sahkan('kalender'); }
+            toast('Agenda diperbarui');
+          } else {
+            const ref = fs.collection('kalender').doc(), dd = { ...d, dibuat: Date.now() };
+            await ref.set(dd);
+            const c = Memo.lihat('kalender');
+            if (c) { c.push({ id: ref.id, ...dd }); Memo.sahkan('kalender'); }          // perbarui lokal, tanpa membaca ulang koleksi
+            toast('Agenda tersimpan');
+          }
+          await segarkanKalender();
           tabelAgenda(el);
         } catch (er) {
           toast('Gagal menyimpan: ' + er.message, false);
@@ -627,6 +750,14 @@ const AdmAkademik = {
       };
 
       el.onclick = async ev => {
+        const ed = ev.target.closest && ev.target.closest('[data-edit]');
+        if (ed) {
+          const r = rows.find(x => x.id === ed.dataset.edit); if (!r) return;
+          editId = r.id; $('agm').value = r.tanggal || ''; $('ags').value = r.sampai || ''; $('agj').value = r.jenis; atur();
+          if (r.tipe) $('agtp').value = r.tipe;
+          $('agk').value = r.ket || ''; $('agt').textContent = 'Simpan perubahan'; $('agb').style.display = '';
+          $('agm').scrollIntoView({ block: 'center' }); return;
+        }
         const id = ev.target.dataset && ev.target.dataset.hapus;
         if (!id) return;
 
@@ -643,6 +774,7 @@ const AdmAkademik = {
             i = c ? c.findIndex(x => x.id === id) : -1;
           if (i >= 0) { c.splice(i, 1); Memo.sahkan('kalender'); }                   // perbarui lokal, tanpa membaca ulang koleksi
           toast('Agenda dihapus');
+          await segarkanKalender();
           tabelAgenda(el);
         } catch (er) {
           toast('Gagal menghapus: ' + er.message, false);

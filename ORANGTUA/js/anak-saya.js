@@ -355,8 +355,9 @@ async jadwal(){
  const R={
   async jadwal(){
    const ks=[...new Set(ME.anak.map(a=>a.kelas).filter(Boolean))];if(!ks.length)return`<div class=card>${ortuKosong('clock','Kelas anak belum tercatat.')}</div>`;
-   const L=await Promise.all(ks.map(ortuJadwal)),HR=HARI_SEK,namaHari=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][new Date(hariIni()+'T00:00:00').getDay()];
-   return ks.map((k,i)=>{const rows=[...L[i]].sort((a,b)=>HR.indexOf(a.hari)-HR.indexOf(b.hari)||String(a.jam).localeCompare(String(b.jam),'id',{numeric:true}));
+   const L=await Promise.all(ks.map(ortuJadwal)),HR=HARI_SEK,ckH=cekHari(hariIni()),namaHari=ckH.efektif?namaHariDari(hariIni()):'';   // WITA + kalender: tidak menandai "hari ini" bila libur
+   const infoLibur=ckH.efektif?'':`<div class=card><b>Hari ini bukan hari efektif belajar</b><br><small>${ox(ckH.alasan||'Libur')}</small></div>`;
+   return infoLibur+ks.map((k,i)=>{const rows=[...L[i]].sort((a,b)=>HR.indexOf(a.hari)-HR.indexOf(b.hari)||String(a.jam).localeCompare(String(b.jam),'id',{numeric:true}));
     return`<div class=card><h3>Jadwal pelajaran ${ox(k)}</h3><small>${ox(ME.anak.filter(a=>a.kelas==k).map(a=>a.nama).join(', '))}</small>${rows.length?ortuTb(['Hari','Jam','Mata pelajaran','Guru','Kelas'],rows.map(j=>`<tr${j.hari==namaHari?' style="background:#f0fdfa"':''}><td>${ox(j.hari)}${j.hari==namaHari?' <span class=ortu-badge>Hari ini</span>':''}</td><td>${ox(j.jam)}</td><td>${ox(j.mapel)}</td><td>${ox(j.guru||'-')}</td><td>${ox(j.kelas||k)}</td></tr>`)):ortuKosong('clock','Jadwal belum tersedia.')}</div>`}).join('')},
   async pesan(){
    const L=(await pesanAnak()).filter(x=>!fa||String(x.nis)==fa);

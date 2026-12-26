@@ -59,7 +59,7 @@ const tpDari=(T,id)=>T.filter(x=>x.materiId===id).sort((a,b)=>num(a.kode,b.kode)
 /* ---------- jadwal guru: satu sesi per pid (JP berurutan digabung), jam dibaca dari teks apa pun ---------- */
 const waktu=s=>(String(s||'').match(/\d{1,2}\s*[.:]\s*\d{2}/g)||[]).map(x=>{const[a,b]=x.replace(/\s/g,'').split(/[.:]/);return a.padStart(2,'0')+'.'+b});
 const menitDari=s=>{const m=String(s||'').match(/(\d{1,2})\s*[.:]\s*(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
-const sekarangMnt=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const sekarangMnt=()=>menitSekarang();   // WITA (util.js)
 const bacaJamJ=x=>{if(x.mulai&&x.selesai)return[waktu(x.mulai)[0]||String(x.mulai),waktu(x.selesai)[0]||String(x.selesai)];const w=waktu(x.jam);return[w[0],w[w.length-1]]};
 const sesiHari=(JD,hari)=>{const m=new Map();
  JD.filter(x=>x.hari===hari).forEach(x=>{const pid=x.pid||x.id;if(m.has(pid))return;const[a,b]=bacaJamJ(x);
@@ -99,8 +99,8 @@ async kelas(){
  Q('hasil').innerHTML=ME.pairs.length?tabel(['No','Mata pelajaran','Kelas','Tingkat','Jumlah siswa'],rows.map(([k,m],i)=>`<tr><td>${i+1}</td><td>${esc(m)}</td><td>${esc(k)}</td><td>${esc(tingkat(k))}</td><td>${sis.filter(s=>s.kelas==k).length}</td></tr>`))
   +`<p><small>Daftar ini mengikuti Penugasan Terpadu dari admin: ${Object.keys(mt).length} mata pelajaran, ${new Set(ME.pairs.map(p=>p.split('|')[0])).size} kelas.</small></p>`:'Belum ada penugasan mengajar. Hubungi admin sekolah.';
  const hi=hariDari(hariIni());
- Q('jdw').innerHTML=`<h3>Jadwal Mengajar</h3><p><small>Senin sampai Jumat</small></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:start">`+
-  HARI5.map(h=>{const S=sesiHari(JD,h);
+ Q('jdw').innerHTML=`<h3>Jadwal Mengajar</h3><p><small>Jadwal mingguan (tetap dapat dilihat walau semester belum dimulai)</small></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:start">`+
+  (Kalender.data&&Kalender.data.hari===6?[...HARI5,'Sabtu']:HARI5).map(h=>{const S=sesiHari(JD,h);
    return`<div style="padding:12px;border:1px solid var(--line,#ccc);border-radius:10px;${h===hi?'outline:2px solid #16a34a;':''}"><b>${h}</b>${h===hi?' <small>(hari ini)</small>':''}`+
     (S.length?S.map(s=>`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#ccc)"><strong>${esc(s.mulai||'?')}–${esc(s.selesai||'?')}</strong><div>Kelas ${esc(s.kelas)}</div><small>${esc(s.mapel)}</small></div>`).join(''):'<div style="margin-top:8px"><small>Tidak ada jadwal</small></div>')+'</div>'}).join('')+'</div>'},
 
@@ -189,7 +189,7 @@ async materi(){
    ups.forEach(([id,d])=>{bt.update(fs.collection('materi').doc(id),d);
     // TP terkait ikut membawa data terbaru (bab/subbab/mapel/tingkat)
     T.filter(t=>t.materiId===id).forEach(t=>bt.update(fs.collection('tp').doc(t.id),{bab:d.babNo,babNo:d.babNo,babNama:d.babNama,subNama:d.subNama,mapel:d.mapel,tingkat:d.tingkat,semester:d.semester}))});
-   adds.forEach(d=>bt.set(fs.collection('materi').doc(),{...d,...dasarGuru(),dibuat:Date.now()}));
+   adds.forEach(d=>bt.set(fs.collection('materi').doc(),{...d,...dasarGuruBebas(),dibuat:Date.now()}));
    await bt.commit();const mp=ed.mapel,tk=ed.tingkat;
    toast(`Materi tersimpan (${ups.length+adds.length} subbab)`);Q('eb').style.display='none';ed=null;
    Q('fm').value=mp;isiTk();Q('ft').value=tk;muat()}catch(x){toast('Gagal menyimpan: '+x.message,false)}};
@@ -247,7 +247,7 @@ async tujuan(){
   if(!ups.length&&!nw.length){editTP=false;baru=[];ubah={};drawTP();return toast('Tidak ada perubahan.')}
   try{const b=fs.batch(),m=M.find(x=>x.id===st.sub),n=maxNo(await DB.list('tp'));
    ups.forEach(([t,x])=>b.update(fs.collection('tp').doc(t.id),{tujuan:x}));
-   nw.forEach((x,i)=>b.set(fs.collection('tp').doc(),{mapel:st.mapel,tingkat:st.tingkat,semester:st.sem,bab:+m.babNo||0,babNo:m.babNo,babNama:m.babNama,materiId:st.sub,subNama:m.subNama,kode:kd(n+i+1),tujuan:x,urut:n+i+1,status:'Belum',...dasarGuru(),dibuat:Date.now()}));
+   nw.forEach((x,i)=>b.set(fs.collection('tp').doc(),{mapel:st.mapel,tingkat:st.tingkat,semester:st.sem,bab:+m.babNo||0,babNo:m.babNo,babNama:m.babNama,materiId:st.sub,subNama:m.subNama,kode:kd(n+i+1),tujuan:x,urut:n+i+1,status:'Belum',...dasarGuruBebas(),dibuat:Date.now()}));
    await b.commit();baru=[];ubah={};editTP=false;toast('Tujuan pembelajaran tersimpan');ld()}catch(x){toast('Gagal menyimpan: '+x.message,false)}};
  const hapus=async id=>{const t=T.find(x=>x.id===id);
   if(E.some(x=>x.tpId===id))return toast('TP ini sudah dipakai di Evaluasi, tidak bisa dihapus.',false);
@@ -326,7 +326,7 @@ async jurnal(){
    s=>`Peserta didik menyelesaikan soal kontekstual terkait materi ${s} dan menyimpulkan hasilnya secara bersama-sama.`,
    s=>`Peserta didik melakukan tanya jawab dan kuis singkat tentang materi ${s}, lalu merefleksikan pemahamannya.`],
   KEG_NAMA=['Pengamatan dan diskusi','Latihan soal dan presentasi','Ulasan dan pemecahan masalah','Latihan mandiri dan pembahasan','Soal kontekstual dan simpulan','Tanya jawab dan kuis'];
- let tab='mengajar',J=[],M=[],T=[],JD=[],P=[],KD=[],kf='',q='',SK={};
+ let tab='mengajar',J=[],M=[],T=[],JD=[],P=[],KD=()=>null,kf='',q='',SK={};   // KD = pemeriksa libur dari cekHari()
  const KL=[...ME.kelas].sort(urutKelas);
  /* Mapel Kokurikuler (mis. "Kokurikuler Bahasa Indonesia") hanya memerlukan jurnal mengajar, bukan jurnal kelas */
  const kok=m=>/^\s*kokurikuler/i.test(String(m||''));
@@ -370,8 +370,8 @@ async jurnal(){
 
  /* Jam pelajaran di jadwal 30 hari terakhir (logika sama dengan Monitoring Jurnal admin: assets/js/jurnal-jadwal.js;
     jam libur Kalender Akademik tidak dihitung). Reguler + kokurikuler; penyaringan per jenis dilakukan di barisJurnal. */
- const tugasJadwal=()=>{const m=new Date();m.setDate(m.getDate()-30);
-  return JurnalJadwal.cocokkan(JurnalJadwal.susun(JD,JurnalJadwal.setLibur(KD),JurnalJadwal.iso(m),hariIni()),J,tab)};
+ const tugasJadwal=()=>{const m=new Date(hariIni()+'T00:00:00');m.setDate(m.getDate()-30);
+  return JurnalJadwal.cocokkan(JurnalJadwal.susun(JD,KD,JurnalJadwal.iso(m),hariIni()),J,tab)};
  const cocok=(z,x)=>z.tanggal===x.tanggal&&z.kelas===x.kelas&&z.mapel===x.mapel&&(!z.jam||!x.jam||z.jam===x.jam);
  /* Satu baris per jam pelajaran yang SUDAH DIMULAI + jurnal di luar jadwal. r = jurnal bila sudah diisi (Terisi), null bila belum. */
  const barisJurnal=jenis=>{
@@ -411,9 +411,9 @@ async jurnal(){
               (reguler: Jurnal Guru Mengajar DAN Jurnal Kelas terisi; kokurikuler: Jurnal Guru Mengajar terisi).
               Reguler yang baru terisi salah satunya tetap tampil dengan keterangan yang belum diisi.
    Besok    : hanya tampil, belum bisa diklik. */
- const kotakHariIni=()=>{const t=hariIni(),now=sekarangMnt();
+ const kotakHariIni=()=>{const t=hariIni(),now=sekarangMnt(),ck=cekHari(t);
   const geser=(tg,n)=>{const d=new Date(tg+'T00:00:00');d.setDate(d.getDate()+n);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
-  let tb=geser(t,1);const besok=tb;while([0,6].includes(new Date(tb+'T00:00:00').getDay()))tb=geser(tb,1);
+  let tb=geser(t,1);const besok=tb;for(let i=0;i<400&&!cekHari(tb).efektif;i++)tb=geser(tb,1);   // hari efektif berikutnya menurut kalender
   const ada=(jn,s)=>J.some(r=>(r.jenis||'kelas')===jn&&r.tanggal===t&&r.kelas===s.kelas&&r.mapel===s.mapel&&(!r.jam||!s.jamRaw||r.jam===s.jamRaw));
   const lencana=(teks,jenis)=>{const w={no:['rgba(220,38,38,.12)','#dc2626'],blm:['rgba(120,120,120,.18)','inherit']}[jenis];
    return`<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:.75em;font-weight:600;background:${w[0]};color:${w[1]}">● ${teks}</span>`};
@@ -432,10 +432,10 @@ async jurnal(){
   const kolom=(jd,a,kartu)=>a.length?`<p style="margin:10px 0 4px"><b>${jd}</b></p><div class=alat>${a.map(kartu).join('')}</div>`:'';
   const bagian=(judul,tg,S,kartu,kosong)=>`<div><h3 style="margin:0">${judul}</h3><p style="margin:4px 0 0"><small>${esc(tglID(tg,1))}</small></p>`+
    (S.length?kolom('Mata Pelajaran Reguler',S.filter(s=>!kok(s.mapel)),kartu)+kolom('Kokurikuler',S.filter(s=>kok(s.mapel)),kartu):`<p><small>${kosong}</small></p>`)+'</div>';
-  const SI=sesiHari(JD,hariDari(t)),SB=sesiHari(JD,hariDari(tb)),
+  const SI=ck.efektif?sesiHari(JD,hariDari(t)):[],SB=sesiHari(JD,hariDari(tb)),
    tampilIni=SI.filter(s=>(s.mnSelesai==null||s.mnSelesai>now)&&!(ada('mengajar',s)&&(kok(s.mapel)||ada('kelas',s))));
   Q('hr').innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px;align-items:start">`+
-   bagian('Jadwal Hari Ini',t,tampilIni,kartuIni,SI.length?'Tidak ada jadwal yang perlu diisi saat ini. Jurnal yang terlewat ada di tabel di bawah (status Belum terisi).':'Tidak ada jadwal mengajar hari ini.')+
+   bagian('Jadwal Hari Ini',t,tampilIni,kartuIni,!ck.efektif?'Bukan hari efektif: '+(ck.alasan||'Libur')+'. Jurnal tidak perlu diisi.':SI.length?'Tidak ada jadwal yang perlu diisi saat ini. Jurnal yang terlewat ada di tabel di bawah (status Belum terisi).':'Tidak ada jadwal mengajar hari ini.')+
    bagian(tb===besok?'Jadwal Besok':'Jadwal Berikutnya',tb,SB,kartuBesok,'Tidak ada jadwal mengajar.')+
    `</div><p><small>Klik jadwal hari ini yang sudah dimulai untuk mengisi jurnal. Kartu hilang setelah jurnalnya lengkap atau jam pelajarannya selesai.</small></p>`};
  // status kartu (belum mulai -> belum diisi) diperbarui otomatis
@@ -457,7 +457,7 @@ async jurnal(){
   setTimeout(bersih,120000);toast('Di jendela yang muncul, pilih "Simpan sebagai PDF"')};
 
  const muat=async()=>{let PR;
-  [J,M,T,JD,P,KD,PR]=await Promise.all([DB.list('jurnal'),DB.list('materi'),DB.list('tp'),DB.list('jadwal'),DB.list('presensi').catch(()=>[]),DB.list('kalender').catch(()=>[]),getDok('sekolah','profil').catch(()=>null)]);
+  [J,M,T,JD,P,KD,PR]=await Promise.all([DB.list('jurnal'),DB.list('materi'),DB.list('tp'),DB.list('jadwal'),DB.list('presensi').catch(()=>[]),hariLibur().catch(()=>()=>null),getDok('sekolah','profil').catch(()=>null)]);
   SK={...SEKOLAH,...(PR||{})};
   M=M.map(norm);JD=JD.filter(j=>j.guruId==ME.uid);
   J=J.map(r=>r.mapelJadwal?{...r,mapel:r.mapelJadwal}:r); // kokurikuler: tampil & cocok memakai nama mapel di jadwal
@@ -518,7 +518,8 @@ async jurnal(){
    sel.innerHTML='<option value="">— pilih jadwal —</option>'+o.map(x=>{const[k,m,...j]=x.v.split('|'),dis=dobel(t,{kelas:k,mapel:m,jam:j.join('|')});return`<option value="${esc(x.v)}"${dis?' disabled':''}>${esc(x.l)}${dis?' — sudah ada jurnal':''}</option>`}).join('')+'<option value="__m">Isi manual (di luar jadwal)…</option>';
    if([...sel.options].some(x=>x.value===cur&&!x.disabled))sel.value=cur;
    else if(!r&&!pre){const f=[...sel.options].find(x=>x.value&&x.value!=='__m'&&!x.disabled);if(f)sel.value=f.value}
-   Q('j_hr').textContent=t?`${tglID(t,1)}`+(JD.some(j=>j.hari===hariDari(t))?'':' · tidak ada jadwal pada hari ini (atur di Penugasan/Jadwal, atau pilih "Isi manual")'):'';
+   const ckt=t?cekHari(t):null;
+   Q('j_hr').textContent=t?`${tglID(t,1)}`+(ckt&&!ckt.efektif?` · BUKAN HARI EFEKTIF: ${ckt.alasan||'Libur'} (jurnal tidak dapat diisi)`:'')+(JD.some(j=>j.hari===hariDari(t))?'':' · tidak ada jadwal pada hari ini (atur di Penugasan/Jadwal, atau pilih "Isi manual")'):'';
    efek()};
   Q('j_t').onchange=isiSlot;Q('j_sl').onchange=efek;Q('j_mk').onchange=()=>{isiMM();efek()};Q('j_mm').onchange=efek;Q('j_mj').oninput=hadir;
   Q('j_keg').oninput=()=>{edKeg=true};Q('j_re').onclick=()=>{edKeg=false;Q('j_kg').value='';Q('j_keg').value=autoKeg()};
@@ -536,6 +537,8 @@ async jurnal(){
 
   Q('sv').onclick=async()=>{const t=Q('j_t').value,sl=getSlot(),n=i=>+Q(i).value||0;
    if(!t)return toast('Tanggal wajib diisi.',false);
+   const ck=cekHari(t);
+   if(!ck.efektif&&!(r&&r.tanggal===t))return toast('Jurnal tidak dapat diisi pada '+tglID(t,1)+': '+(ck.alasan||'bukan hari efektif')+'.',false);
    if(!sl.kelas||!sl.mapel)return toast('Pilih jadwal, atau isi kelas, mapel, dan jam secara manual.',false);
    if(!ME.pairs.includes(sl.kelas+'|'+sl.mapel)&&!ME.pairs.includes(sl.kelas+'|'+asalMapel(sl.mapel)))return toast('Kelas dan mapel tersebut tidak ada dalam penugasan Anda.',false);
    if(dobel(t,sl))return toast('Jurnal untuk kelas, mapel, dan jam ini sudah ada. Gunakan Ubah.',false);

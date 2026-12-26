@@ -332,7 +332,7 @@ const NAMA_APP = () => SEKOLAH.nama || 'Aplikasi Sekolah';
 ===================================================== */
 const SC = {
   siswa: 'master', kelas: 'master', mapel: 'master',
-  kalender: 'open', jadwal: 'open', periode: 'open', sekolah: 'open', pengaturan: 'open', kktp: 'open',
+  kalender: 'open', jadwal: 'open', periode: 'open', sekolah: 'open', pengaturan: 'open', kktp: 'open', pengumuman: 'open',
   surat: 'adm', surat_siswa: 'adm', guru: 'adm', log_perubahan: 'adm',
   penugasan: 'assign',
   users: 'users',
@@ -342,6 +342,9 @@ const SC = {
 // Data perencanaan guru (materi, TP) tidak terikat pasangan kelas|mapel;
 // cukup milik guru yang menginput.
 const BEBAS = ['materi', 'tp'];
+// Materi & TP juga TIDAK terikat periode: guru bebas mengisi/melihat semester mana pun
+// (admin boleh sedang di Genap sementara guru menyusun Ganjil). Tidak diberi ta/sem dan tidak disaring per periode.
+const periodeBebas = c => BEBAS.includes(c);
 
 // Kolom yang dipakai sebagai ID dokumen (mencegah data ganda, selaras dengan impor Excel).
 const IDFROM = { siswa: 'nis' };
@@ -388,7 +391,7 @@ function getDok(col, id, o = {}) {
 ===================================================== */
 const PERIODE_SERVER = [
   'presensi', 'nilai', 'pelanggaran', 'catatan', 'remedial',
-  'pengayaan', 'pesan', 'materi', 'tp', 'evaluasi'
+  'pengayaan', 'pesan', 'evaluasi'     // materi & tp sengaja tidak termasuk (lihat periodeBebas)
 ];
 const periodeServerAktif = c =>
   PERIODE_SERVER.includes(c) && !!(AKTIF.ctl && AKTIF.ctl.periodeTerTag === true);
@@ -457,7 +460,7 @@ const DB = {
       c,
       adm ? 'adm' : 'u',
       SCOPE,
-      (k == 'data') ? TA() + '|' + SEM() : c == 'jadwal' ? Periode.tampil().sem : '',
+      (k == 'data') ? (periodeBebas(c) ? '' : TA() + '|' + SEM()) : c == 'jadwal' ? Periode.tampil().sem : '',
       (!adm && o.all) ? 'all' : '',
       periodeServerAktif(c) ? 'srv' : '',
       (adm && o.kelas && k == 'data') ? 'k:' + o.kelas : ''
@@ -561,7 +564,7 @@ const DB = {
     }
     if (c == 'jadwal') r = r.filter(x => jadwalBerlaku(x));
     // bank soal dapat digunakan ulang lintas tahun/semester
-    if (k == 'data') r = r.filter(x => c == 'bank_soal' ? true : DB.inPeriode(x));
+    if (k == 'data') r = r.filter(x => (c == 'bank_soal' || periodeBebas(c)) ? true : DB.inPeriode(x));
     return r;
   },
 
@@ -573,7 +576,8 @@ const DB = {
 
     const k = DB.kind(c);
     const s = k == 'data'
-      ? { guruId: ME.uid, guru: ME.nama, ta: AKTIF.ta, sem: AKTIF.sem }   // data baru selalu masuk periode AKTIF
+      ? (periodeBebas(c) ? { guruId: ME.uid, guru: ME.nama }                // materi/tp: tanpa periode
+        : { guruId: ME.uid, guru: ME.nama, ta: AKTIF.ta, sem: AKTIF.sem })   // data baru selalu masuk periode AKTIF
       : c == 'penugasan' || c == 'jadwal' ? { ta: AKTIF.ta, sem: AKTIF.sem } : {};
 
     if (typeof Sinkron != 'undefined') await Sinkron.sebelumTambah(c, d);

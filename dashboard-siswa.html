@@ -151,11 +151,11 @@ Boot(async()=>{
   ambil('remedial','nis',nis,0),
   ambil('presensi_siswa','nis',nis,200).then(a=>a&&a.length?a:ambil('presensi','nis',nis,200)),
   ambil('rencana','kelas',kls),
-  ambil('pengumuman',null,null,20),
+  fs.collection('pengumuman').orderBy('tanggal','desc').limit(5).get().then(s=>s.docs.map(d=>d.data())).catch(e=>{console.warn('pengumuman',e.message);return null}),
   infoMapel().catch(()=>null)
  ]);
 
- const hari=hariIni(),namaHari=HARI[new Date().getDay()];
+ const hari=hariIni(),namaHari=namaHariDari(hari),ckHari=cekHari(hari);   // WITA + Kalender Pendidikan
  const urut=(a,f)=>a&&[...a].sort((x,y)=>String(x[f]||'').localeCompare(String(y[f]||''),'id',{numeric:true}));
  const jadHari=jad&&urut(jad.filter(j=>j.hari==namaHari),'jam');
 
@@ -191,7 +191,7 @@ Boot(async()=>{
 
  const lemah=nil&&nil.filter(n=>+n.nilai<batas(n));
  const berikut=rencana&&urut(rencana.filter(r=>r.tanggal>=hari),'tanggal').slice(0,4);
- const baru=info&&urut(info,'tanggal').reverse().slice(0,4);
+ const baru=info&&urut(info,'tanggal').reverse().slice(0,5);
 
  const tugasIsi=daftar(aktif&&aktif.slice(0,5),
    t=>baris(`<a href="${TUGAS_KERJAKAN}?id=${encodeURIComponent(t.id)}">${esc(t.judul)}</a>`,esc(t.mapel),tempo(t)),
@@ -214,7 +214,7 @@ Boot(async()=>{
 
  Q('isi').innerHTML=`<section class="sd-grid">${ringkas}</section>
  <section class="sd-two">
- ${kartu('Jadwal hari ini',daftar(jadHari,j=>baris(esc(j.mapel),'',chip(esc(j.jam))),'Tidak ada jadwal hari ini.'),jadHari&&jadHari.length)}
+ ${kartu('Jadwal hari ini',ckHari.efektif?daftar(jadHari,j=>baris(esc(j.mapel),'',chip(esc(j.jam))),'Tidak ada jadwal hari ini.'):`<p>Bukan hari efektif belajar: <b>${esc(ckHari.alasan||'Libur')}</b>.</p>`,ckHari.efektif&&jadHari&&jadHari.length)}
  ${kartu('Tugas yang harus diselesaikan',tugasIsi,aktif&&aktif.length)}
  ${kartu('Ujian yang akan datang',ujianIsi,ujian&&ujian.length)}
  ${kartu('Perkembangan nilai',nil&&nil.length?'<div class="sd-chart"><canvas id="grafik"></canvas></div>':kosong('Grafik muncul setelah ada nilai.'))

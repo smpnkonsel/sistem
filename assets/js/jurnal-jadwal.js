@@ -9,7 +9,7 @@
            Dashboard guru                   -> pengingat jumlah yang belum diisi
 
    Aturan:
-   - Libur dari Kalender Akademik (jenis berawalan "Libur", boleh rentang) dilewati.
+   - Hari yang bukan hari efektif menurut cekHari() (libur kalender, bukan hari sekolah, di luar masa belajar) dilewati.
    - Baris jadwal tanpa guru atau bertanda kokurikuler dilewati.
    - Tanggal sebelum baris jadwal dibuat tidak dihitung.
    - Satu jam dianggap Terisi bila ada Jurnal Kelas dengan tanggal + kelas + mapel + guru yang sama; bila guru mengajar kelas
@@ -36,10 +36,12 @@ const JurnalJadwal = (() => {
 
   /* susun daftar jam mengajar dari jadwal untuk rentang tanggal [awal, akhir] */
   function susun(jadwal, libur, awal, akhir) {
-    const hasil = [], lihat = new Set();
+    // libur: fungsi tanggal -> alasan/null (hariLibur(), bersumber dari cekHari) atau Set tanggal (cara lama).
+    const adaLibur = typeof libur === 'function' ? libur : t => libur.has(t),
+      hasil = [], lihat = new Set();
     for (let d = new Date(awal + 'T00:00:00'), z = new Date(akhir + 'T00:00:00'); d <= z; d.setDate(d.getDate() + 1)) {
       const tgl = iso(d);
-      if (libur.has(tgl)) continue;
+      if (adaLibur(tgl)) continue;
       jadwal.filter(x => x.guruId && !x.kok && bersih(x.hari) === NAMA[d.getDay()] && (!x.dibuat || tgl >= iso(new Date(x.dibuat)))).forEach(x => {
         const t = { tanggal: tgl, jam: x.jam, kelas: x.kelas, mapel: x.mapel, guruId: x.guruId, guru: x.guru || '', status: 'Belum' },
           k = idTugas(t);
@@ -73,10 +75,11 @@ const JurnalJadwal = (() => {
   /* Daftar jam mengajar + status untuk 'hari' hari terakhir sampai hari ini (cache pusat: jadwal, kalender, jurnal).
      guruId diisi = hanya guru itu (guru selalu hanya dirinya). paksa = baca ulang dari server. */
   async function tugas({ hari = 30, guruId = '', paksa = false } = {}) {
-    const [jd, kd, jr] = await Promise.all([DB.list('jadwal', { paksa }), DB.list('kalender', { paksa }), DB.list('jurnal', { paksa })]);
-    const m = new Date();
+    const [jd, jr] = await Promise.all([DB.list('jadwal', { paksa }), DB.list('jurnal', { paksa })]);
+    await Kalender.siap(paksa);
+    const lb = await hariLibur(), sekarang = hariIni(), m = new Date(sekarang + 'T00:00:00');
     m.setDate(m.getDate() - hari);
-    const daftar = susun(guruId ? jd.filter(x => x.guruId === guruId) : jd, setLibur(kd), iso(m), iso(new Date()));
+    const daftar = susun(guruId ? jd.filter(x => x.guruId === guruId) : jd, lb, iso(m), sekarang);
     return cocokkan(daftar, guruId ? jr.filter(j => j.guruId === guruId) : jr);
   }
 

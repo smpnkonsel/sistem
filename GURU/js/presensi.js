@@ -128,13 +128,10 @@ const GP_ubahTanggal = (tgl, selisih) => {
   ].join('-');
 };
 
-const GP_hariTanggal = tgl =>
-  HARI[new Date(tgl + 'T00:00:00').getDay()];
+const GP_hariTanggal = tgl => namaHariDari(tgl);
 
-const GP_hariKerja = tgl => {
-  const h = new Date(tgl + 'T00:00:00').getDay();
-  return h >= 1 && h <= 5;
-};
+// "Hari kerja" = hari efektif menurut Kalender Pendidikan (cekHari): mengikuti 5/6 hari sekolah, libur, dan masa belajar.
+const GP_hariKerja = tgl => cekHari(tgl).efektif;
 
 // "07.00" / "7:00" -> menit sejak 00:00
 const GP_keMenit = jam => {
@@ -146,10 +143,7 @@ const GP_formatJam = menit =>
   String(Math.floor(menit / 60)).padStart(2, '0') + '.' +
   String(menit % 60).padStart(2, '0');
 
-const GP_menitSekarang = () => {
-  const d = new Date();
-  return d.getHours() * 60 + d.getMinutes();
-};
+const GP_menitSekarang = () => menitSekarang();   // WITA (util.js), bukan jam perangkat
 
 // Sesuaikan jika nama field kode di database berbeda.
 const GP_ambilKode = j =>
@@ -990,6 +984,13 @@ const GuruPresensi = {
         const simpan = async manual => {
 
           if (sibuk) return;
+
+          // Presensi tidak dapat diisi pada hari yang bukan hari efektif (libur, bukan hari sekolah, di luar masa belajar).
+          const ck = cekHari(tg);
+          if (!ck.efektif) {
+            pesan('Presensi tidak dapat disimpan: ' + (ck.alasan || 'bukan hari efektif') + '.', true);
+            return;
+          }
 
           const sisa = statusSiswa.filter(s => !GP_STATUS.includes(s)).length;
 

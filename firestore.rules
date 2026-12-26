@@ -300,9 +300,13 @@ service cloud.firestore {
      &&(sadm()||sown(resource.data))&&!periodeTutup(resource.data);
 
    // ---- 4H. Materi, Tujuan Pembelajaran, Evaluasi TP — TULIS (modul guru)
-   allow create: if c in ['sakti_materi','sakti_tujuan_pembelajaran','sakti_evaluasi']&&(sadm()||(sguru()&&request.resource.data.get('guruId','')==request.auth.uid))&&!periodeTutup(request.resource.data);
-   allow update: if c in ['sakti_materi','sakti_tujuan_pembelajaran','sakti_evaluasi']&&(sadm()||(sown(resource.data)&&request.resource.data.get('guruId','')==request.auth.uid))&&!periodeTutup(resource.data)&&!periodeTutup(request.resource.data);
-   allow delete: if c in ['sakti_materi','sakti_tujuan_pembelajaran','sakti_evaluasi']&&(sadm()||sown(resource.data))&&!periodeTutup(resource.data);
+   // Materi & TP tidak terikat periode (tanpa ta/sem), jadi tidak tunduk pada kunci periode; Evaluasi TP tetap per periode.
+   allow create: if c in ['sakti_materi','sakti_tujuan_pembelajaran']&&(sadm()||(sguru()&&request.resource.data.get('guruId','')==request.auth.uid));
+   allow update: if c in ['sakti_materi','sakti_tujuan_pembelajaran']&&(sadm()||(sown(resource.data)&&request.resource.data.get('guruId','')==request.auth.uid));
+   allow delete: if c in ['sakti_materi','sakti_tujuan_pembelajaran']&&(sadm()||sown(resource.data));
+   allow create: if c=='sakti_evaluasi'&&(sadm()||(sguru()&&request.resource.data.get('guruId','')==request.auth.uid))&&!periodeTutup(request.resource.data);
+   allow update: if c=='sakti_evaluasi'&&(sadm()||(sown(resource.data)&&request.resource.data.get('guruId','')==request.auth.uid))&&!periodeTutup(resource.data)&&!periodeTutup(request.resource.data);
+   allow delete: if c=='sakti_evaluasi'&&(sadm()||sown(resource.data))&&!periodeTutup(resource.data);
   }
 
   // ###################################################################

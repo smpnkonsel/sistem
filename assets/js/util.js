@@ -13,7 +13,14 @@ const row=(r,k=-1)=>`<tr>${r.map((v,j)=>`<td${k>=0&&j>=2&&j<r.length-1&&v!==''&&
 const BAR=p=>`<div style="background:var(--nm-accent);height:10px;width:${p}%;min-width:3px;border-radius:9px;display:inline-block;vertical-align:middle"></div> ${p}%`;
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],HARI_SEK=HARI.slice(1);
 const tglID=(t,pendek)=>{if(!t)return'';const d=new Date(t+'T00:00:00');return isNaN(d)?t:HARI[d.getDay()]+', '+d.toLocaleDateString('id-ID',{day:'numeric',month:pendek?'short':'long',year:'numeric'})};
-const hariIni=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+/* Waktu sekolah = WITA (Asia/Makassar), BUKAN zona waktu perangkat. Jangan memakai toISOString()/getDay() perangkat untuk menentukan "hari ini". */
+const ZONA_WITA='Asia/Makassar';
+const _bagianWITA=(d=new Date())=>{const o={};new Intl.DateTimeFormat('en-GB',{timeZone:ZONA_WITA,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).forEach(x=>{o[x.type]=x.value});return o};
+const hariIni=(d)=>{const o=_bagianWITA(d);return o.year+'-'+o.month+'-'+o.day};
+const menitSekarang=(d)=>{const o=_bagianWITA(d);return +o.hour*60+ +o.minute};
+// Nomor hari (0=Minggu) dari teks tanggal YYYY-MM-DD, tanpa zona waktu perangkat.
+const hariKe=t=>{const [y,m,dd]=String(t).slice(0,10).split('-').map(Number);return new Date(Date.UTC(y,m-1,dd)).getUTCDay()};
+const namaHariDari=t=>HARI[hariKe(t)];
 // Kotak kecil (modal) yang dipakai banyak halaman: isi HTML bebas; mengembalikan elemen modal.
 function bukaModal(html,lebar){let m=document.getElementById('md-umum');if(!m){m=document.createElement('div');m.id='md-umum';m.className='modal';document.body.append(m)}
  m.hidden=false;m.innerHTML=`<div class="modal-kotak card" style="width:min(${lebar||720}px,100%)">${html}</div>`;m.onclick=e=>{if(e.target==m)m.hidden=true};return m}
@@ -68,9 +75,58 @@ function terapkanRemedialNilai(rows,s,rem,kktp,mapel){
  }
  return{rows:out,info};
 }
-// Hari libur dari Kalender Akademik (jenis "Libur", boleh rentang tanggal) + hari Minggu.
-async function hariLibur(){const L=(await DB.list('kalender')).filter(k=>k.jenis=='Libur');
- return t=>{const k=L.find(x=>t>=x.tanggal&&t<=(x.sampai||x.tanggal));return k?(k.ket||'Libur'):new Date(t+'T00:00:00').getDay()==0?'Hari Minggu':null}}
+/* =====================================================
+   KALENDER PENDIDIKAN — satu sumber untuk "apakah tanggal ini hari efektif?"
+   Sumber data (tanpa koleksi baru):
+   - periode/<id> : tglMulai, tglSelesai (semester) + tglMulaiBelajar, tglSelesaiBelajar, hariSekolah (5|6)
+   - kalender     : agenda berjenis "Libur…" (satu tanggal atau rentang `tanggal`..`sampai`), tipe opsional
+   Urutan penilaian cekHari(): (1) libur di kalender, (2) bukan hari sekolah, (3) sebelum mulai / sesudah selesai belajar, (4) efektif.
+   Dimuat sekali per periode lewat cache pusat (DB.list kalender+periode); Boot memanggil Kalender.siap().
+===================================================== */
+const Kalender=(()=>{
+ const LIBUR=/^Libur/i,
+  LABEL={nasional:'Libur nasional',cuti:'Cuti bersama',semester:'Libur semester',sekolah:'Libur sekolah / daerah',lainnya:'Libur'};
+ let S=null;
+ const tipeDari=r=>LABEL[r.tipe]&&r.tipe?r.tipe:(/semester/i.test(r.jenis||'')?'semester':'lainnya');
+ const fmt=t=>{if(!t)return'';const d=new Date(t+'T00:00:00');return isNaN(d)?t:d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})};
+ async function siap(paksa=false){
+  const v=Periode.tampil(),id=idPeriode(v.ta,v.sem);
+  const [kd,pd]=await Promise.all([DB.list('kalender',{paksa}),DB.list('periode',{all:true,paksa}).catch(()=>[])]);
+  const p=pd.find(x=>x.id===id||x.periodeId===id)||null;
+  S={id,ta:v.ta,sem:v.sem,p,
+   libur:kd.filter(r=>r.tanggal&&LIBUR.test(r.jenis||'')).map(r=>({awal:r.tanggal,akhir:r.sampai||r.tanggal,ket:r.ket||'',tipe:tipeDari(r),id:r.id})),
+   mulaiSem:p&&p.tglMulai||'',selesaiSem:p&&p.tglSelesai||'',
+   // Tanggal belajar yang belum diisi sementara memakai tanggal mulai/selesai semester (bawaan sistem); kekurangan() memberi tahu admin.
+   mulai:p&&(p.tglMulaiBelajar||p.tglMulai)||'',selesai:p&&(p.tglSelesaiBelajar||p.tglSelesai)||'',
+   mulaiEksplisit:!!(p&&p.tglMulaiBelajar),selesaiEksplisit:!!(p&&p.tglSelesaiBelajar),
+   hari:p&&+p.hariSekolah===5?5:(p&&+p.hariSekolah===6?6:0)};
+  return S}
+ // Sinkron: dipakai setelah siap() (Boot menjamin). Tanpa siap(), hanya hari Minggu yang dianggap libur.
+ function cek(t){
+  t=String(t||'').slice(0,10);
+  const r=(efektif,tipe,alasan)=>({tanggal:t,efektif,tipe,alasan,diatur:!!(S&&S.mulai&&S.selesai)});
+  if(!S)return hariKe(t)===0?r(false,'akhir_pekan','Hari Minggu'):r(true,'efektif','');
+  const k=S.libur.find(x=>t>=x.awal&&t<=x.akhir);
+  if(k)return r(false,k.tipe,k.ket||LABEL[k.tipe]);
+  const h=hariKe(t),sekolah=S.hari===5?[1,2,3,4,5]:[1,2,3,4,5,6];
+  if(!sekolah.includes(h))return r(false,'akhir_pekan',h===0?'Hari Minggu':'Hari '+HARI[h]+(S.hari===5?' (sekolah 5 hari)':''));
+  if(S.mulai&&t<S.mulai)return r(false,'belum_mulai','Semester '+S.sem+' belum dimulai (kegiatan belajar mulai '+fmt(S.mulai)+')');
+  if(S.selesai&&t>S.selesai)return r(false,'selesai','Kegiatan belajar semester '+S.sem+' telah berakhir ('+fmt(S.selesai)+')');
+  return r(true,'efektif','')}
+ // Hari efektif dalam rentang [a,b] (inklusif), untuk penyebut kehadiran dsb.
+ function hitung(a,b){let n=0;for(let d=new Date(a+'T00:00:00'),z=new Date(b+'T00:00:00');d<=z;d.setDate(d.getDate()+1)){const t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(cek(t).efektif)n++}return n}
+ // Peringatan untuk admin bila pengaturan semester belum lengkap.
+ function kekurangan(){const k=[];if(!S)return k;
+  if(!S.p)k.push('Dokumen periode '+S.ta+' · '+S.sem+' belum ada.');
+  if(!S.mulaiEksplisit)k.push('Tanggal mulai belajar belum diisi'+(S.mulai?' (sementara memakai tanggal mulai semester '+fmt(S.mulai)+').':'.'));
+  if(!S.selesaiEksplisit)k.push('Tanggal selesai belajar belum diisi'+(S.selesai?' (sementara memakai tanggal selesai semester '+fmt(S.selesai)+').':'.'));
+  if(!S.hari)k.push('Jumlah hari sekolah (5 atau 6) belum dipilih; sementara dianggap 6 hari.');
+  return k}
+ return{siap,cek,hitung,kekurangan,fmt,LABEL,tipeDari,get data(){return S}}})();
+// Pintasan: satu fungsi pusat yang wajib dipakai semua halaman. Mengembalikan {tanggal,efektif,tipe,alasan,diatur}.
+const cekHari=t=>Kalender.cek(t);
+// Kompatibilitas: pemeriksa lama "tanggal -> teks alasan libur, atau null bila hari efektif". Kini bersumber dari cekHari().
+async function hariLibur(){await Kalender.siap();return t=>{const r=Kalender.cek(t);return r.efektif?null:r.alasan||'Libur'}}
 /* PRESENSI punya dua format di Firestore:
    lama = satu dokumen per siswa            {tanggal,kelas,mapel,nis,nama,status}
    baru = satu dokumen per PERTEMUAN kelas  {tanggal,pid,kelas,mapel,kok?,mapelJadwal?,pertemuan,rows:[{nis,nama,status}]}
@@ -109,6 +165,8 @@ const TINGKAT_URUT=['VII','VIII','IX'],urutTk=(a,b)=>(TINGKAT_URUT.indexOf(a)+1|
 const opt=(arr,sel)=>(arr||[]).map(v=>`<option value="${esc(v)}"${v===sel?' selected':''}>${esc(v)}</option>`).join('');
 const mapelDariKelas=k=>[...new Set((ME.pairs||[]).filter(p=>p.split('|')[0]==k).map(p=>p.split('|')[1]))].sort();
 const dasarGuru=()=>({guruId:ME.uid,guru:ME.nama,ta:TA(),sem:SEM()});
+// Materi & Tujuan Pembelajaran: milik guru, tanpa tahun/semester (semester dipilih guru di field `semester`).
+const dasarGuruBebas=()=>({guruId:ME.uid,guru:ME.nama});
 // Satu catatan milik siswa ini? Memakai NIS bila ada (tahan ganti nama, nama kembar, dan pindah kelas); nama hanya untuk data lama tanpa NIS.
 const samaSiswa=(x,s)=>(x.nis&&s.nis)?String(x.nis)===String(s.nis):(x.nama==s.nama&&(!x.kelas||!s.kelas||x.kelas==s.kelas));
 

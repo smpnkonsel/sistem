@@ -53,25 +53,25 @@ const item = (d, g) => [...[...d.querySelectorAll('#menuNav details')].find(x =>
 
 test('menu admin: urutan kelompok dan isi sesuai penataan', () => {
   const { d } = buat('dashboard-admin.html', ADMIN);
-  assert.deepEqual(grup(d), ['Dashboard Sekolah', 'Data Master', 'Akademik', 'Akun Pengguna', 'Monitoring', 'Laporan', 'Komunikasi', 'Arsip', 'Pengaturan']);
+  assert.deepEqual(grup(d), ['Dashboard Sekolah', 'Data Master', 'Akademik', 'Monitoring', 'Akun Pengguna', 'Laporan', 'Komunikasi', 'Arsip Akademik', 'Pengaturan']);
   assert.deepEqual(item(d, 'Data Master'), ['Data Siswa', 'Status dan Riwayat Siswa', 'Alumni', 'Data Guru', 'Status dan Riwayat Guru', 'Data Kelas dan Wali Kelas', 'Data Mata Pelajaran', 'ID Card Siswa', 'ID Card Guru']);
   assert.deepEqual(item(d, 'Akademik'), ['Periode Akademik', 'Persiapan Semester Baru', 'Penugasan Guru', 'Daftar Penugasan Mengajar', 'Guru Pengganti', 'Penyusunan Jadwal', 'Jadwal Pelajaran', 'Jadwal Piket', 'Kalender Akademik', 'Penerbitan Rapor', 'Tutup Semester']);
-  assert.deepEqual(item(d, 'Akun Pengguna'), ['Akun Siswa (NIS)', 'Akun Guru', 'Akun Orang Tua']);
-  assert.deepEqual(item(d, 'Monitoring'), ['Peringatan Dini', 'Monitoring Kelengkapan Data', 'Monitoring Nilai', 'Monitoring Jurnal', 'Monitoring RCHK', 'Monitoring Guru']);
+  assert.deepEqual(item(d, 'Akun Pengguna'), ['Akun Guru', 'Akun Siswa (NIS)', 'Akun Orang Tua']);
+  assert.deepEqual(item(d, 'Monitoring'), ['Peringatan Dini', 'Monitoring Kelengkapan Data', 'Monitoring Guru', 'Monitoring Jurnal', 'Monitoring Nilai', 'Monitoring RCHK']);
   assert.deepEqual(item(d, 'Laporan'), ['Dashboard Analitik', 'Leger Nilai', 'Rekap Presensi', 'Laporan Siswa', 'Grafik Sekolah']);
-  assert.deepEqual(item(d, 'Komunikasi'), ['Notifikasi', 'Surat', 'Arsip Komunikasi']);
-  assert.deepEqual(item(d, 'Arsip'), ['Arsip Periode']);
-  assert.deepEqual(item(d, 'Pengaturan'), ['Profil Saya', 'Profil Sekolah', 'Permintaan Koreksi', 'Pengaturan Aplikasi', 'Pemeliharaan Data']);
+  assert.deepEqual(item(d, 'Komunikasi'), ['Pengumuman Sekolah', 'Notifikasi', 'Surat Sekolah', 'Arsip Komunikasi']);
+  assert.deepEqual(item(d, 'Arsip Akademik'), ['Arsip Periode']);
+  assert.deepEqual(item(d, 'Pengaturan'), ['Profil Saya', 'Profil Sekolah', 'Pengaturan Aplikasi', 'Permintaan Koreksi', 'Pemeliharaan Data']);
 });
 
 test('menu guru: Wali Kelas / Wali Siswa hanya bila ada penugasan, muncul sebelum Laporan', async () => {
   const me = GURU();
   const { d, w } = buat('dashboard-guru.html', me);
-  assert.deepEqual(grup(d), ['Dashboard Guru', 'Pembelajaran', 'Presensi', 'Ujian & Bank Soal', 'Penugasan Online', 'Penilaian', 'Pembinaan', 'Komunikasi', 'Laporan', 'Pengaturan']);
+  assert.deepEqual(grup(d), ['Dashboard Guru', 'Tugas Mengajar', 'Perencanaan Pembelajaran', 'Pelaksanaan Pembelajaran', 'Presensi', 'Tugas dan Ujian', 'Penilaian', 'Tindak Lanjut', 'Pembinaan Siswa', 'Laporan', 'Komunikasi', 'Profil']);
   const side = d.getElementById('side');
   me.waliKelas.push('VIII A'); me.binaan.push({ nis: '1', nama: 'A', kelas: 'VII A' });
   d.dispatchEvent(new w.CustomEvent('sakti:page-ready'));
-  const g = grup(d); assert.ok(g.indexOf('Wali Kelas') > 0 && g.indexOf('Wali Siswa') === g.indexOf('Wali Kelas') + 1 && g.indexOf('Wali Siswa') === g.indexOf('Laporan') - 1);
+  const g = grup(d); assert.ok(g.indexOf('Wali Kelas') > 0 && g.indexOf('Wali Siswa') === g.indexOf('Wali Kelas') + 1 && g.indexOf('Wali Siswa') === g.indexOf('Laporan') - 1, g.join());
   assert.equal(d.getElementById('side'), side, 'sidebar tidak dibangun ulang saat menu berubah');
   assert.match(d.getElementById('prof').textContent, /Wali Kelas VIII A/);
 });
@@ -79,10 +79,10 @@ test('menu guru: Wali Kelas / Wali Siswa hanya bila ada penugasan, muncul sebelu
 test('menu siswa dan orang tua memuat semua halaman wajib', () => {
   const s = buat('dashboard-siswa.html', { role: 'siswa', nama: 'Siswa', foto: '', waliKelas: [], binaan: [] }).d;
   const t = [...s.querySelectorAll('#menuNav a')].map(a => a.textContent.trim());
-  ['Materi Belajar', 'Tugas', 'Ujian', 'Nilai Saya', 'Rapor Digital', 'Riwayat Akademik', 'Ringkasan Nilai', 'Kekurangan Belajar', 'Rekomendasi', 'Remedial', 'Profil Saya'].forEach(x => assert.ok(t.includes(x), x));
+  ['Materi Belajar', 'Daftar Tugas', 'Daftar Ujian', 'Nilai Saya', 'Rapor Digital', 'Riwayat Akademik', 'Ringkasan Perkembangan', 'Kekurangan Belajar', 'Rekomendasi Belajar', 'Remedial', 'Profil Saya'].forEach(x => assert.ok(t.includes(x), x));
   const o = buat('dashboard-orangtua.html', { role: 'wali_murid', nama: 'Ortu', foto: '', waliKelas: [], binaan: [], anak: [] }).d;
   const u = [...o.querySelectorAll('#menuNav a')].map(a => a.textContent.trim());
-  ['Profil Anak', 'Kehadiran', 'Pelanggaran', 'Jadwal & Informasi', 'Rapor Digital Anak', 'Riwayat Akademik', 'Profil Saya'].forEach(x => assert.ok(u.includes(x), x));
+  ['Profil Anak', 'Kehadiran', 'Pelanggaran', 'Jadwal & Informasi', 'Rapor Digital Anak', 'Riwayat Akademik', 'Profil Orang Tua'].forEach(x => assert.ok(u.includes(x), x));
 });
 
 test('identitas dipisah: sekolah (sidebar), aplikasi SAKTI (modal), pengguna (profil)', () => {
@@ -252,4 +252,9 @@ test('style milik skrip lain (mis. tema-aksen) tidak dihapus router', async () =
   const st = d.createElement('style'); st.id = 'tema-aksen'; d.head.appendChild(st);
   w.SAKTIRouter.go(BASE + 'ADMIN/data-master/guru.html'); await tunggu(() => d.querySelector('#main h1')?.textContent === 'Data Guru');
   assert.ok(d.getElementById('tema-aksen'));
+});
+
+test('halaman detail tetap menandai menu induk', () => {
+  const { d } = buat('GURU/tugas/hasil-tugas.html', GURU());
+  assert.equal(d.querySelector('#menuNav a.on').textContent.trim(), 'Daftar Tugas');
 });

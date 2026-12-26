@@ -5,7 +5,7 @@
 const AdmMonitoringGuru={
  rows:[],attendance:[],assignments:[],journals:[],tasks:[],exams:[],
  h(v){return esc(String(v??''))},
- today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},
+ today(){return hariIni()},   // WITA (util.js)
  id(uid,date){return `${uid}_${date}`},
  async render(){
   if(!ADM())throw Error('Halaman ini khusus Admin Sekolah.');

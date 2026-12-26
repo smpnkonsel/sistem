@@ -9,51 +9,40 @@ const A='ADMIN/',G='GURU/',OT='ORANGTUA/';
 const MENU={admin_sekolah:[['Dashboard',[['dashboard-admin.html','Dashboard Sekolah']]],
 ['Data Master',[[A+'data-master/siswa.html','Data Siswa'],[A+'data-master/status-siswa.html','Status dan Riwayat Siswa'],[A+'data-master/alumni.html','Alumni'],[A+'data-master/guru.html','Data Guru'],[A+'data-master/status-guru.html','Status dan Riwayat Guru'],[A+'data-master/kelas.html','Data Kelas dan Wali Kelas'],[A+'data-master/mapel.html','Data Mata Pelajaran'],[A+'data-master/id-card-siswa.html','ID Card Siswa'],[A+'data-master/id-card-guru.html','ID Card Guru']]],
 ['Akademik',[[A+'akademik/periode.html','Periode Akademik'],[A+'akademik/persiapan-semester.html','Persiapan Semester Baru'],[A+'data-master/penugasan-terpadu.html','Penugasan Guru'],[A+'data-master/penugasan-guru.html','Daftar Penugasan Mengajar'],[A+'akademik/guru-pengganti.html','Guru Pengganti'],[A+'akademik/susun-jadwal.html','Penyusunan Jadwal'],[A+'akademik/jadwal.html','Jadwal Pelajaran'],[A+'akademik/piket.html','Jadwal Piket'],[A+'akademik/kalender.html','Kalender Akademik'],[A+'akademik/rapor.html','Penerbitan Rapor'],[A+'akademik/tutup-semester.html','Tutup Semester']]],
-['Akun Pengguna',[[A+'data-master/akun-siswa.html','Akun Siswa (NIS)'],[A+'pengaturan/akun-guru.html','Akun Guru'],[A+'pengaturan/akun-orang-tua.html','Akun Orang Tua']]],
-['Monitoring',[[A+'monitoring/peringatan.html','Peringatan Dini'],[A+'monitoring/kelengkapan.html','Monitoring Kelengkapan Data'],[A+'monitoring/monitoring-nilai.html','Monitoring Nilai'],[A+'monitoring/monitoring-jurnal.html','Monitoring Jurnal'],[A+'monitoring/monitoring-rchk.html','Monitoring RCHK'],[A+'monitoring/monitoring-guru.html','Monitoring Guru']]],
+['Monitoring',[[A+'monitoring/peringatan.html','Peringatan Dini'],[A+'monitoring/kelengkapan.html','Monitoring Kelengkapan Data'],[A+'monitoring/monitoring-guru.html','Monitoring Guru'],[A+'monitoring/monitoring-jurnal.html','Monitoring Jurnal'],[A+'monitoring/monitoring-nilai.html','Monitoring Nilai'],[A+'monitoring/monitoring-rchk.html','Monitoring RCHK']]],
+['Akun Pengguna',[[A+'pengaturan/akun-guru.html','Akun Guru'],[A+'data-master/akun-siswa.html','Akun Siswa (NIS)'],[A+'pengaturan/akun-orang-tua.html','Akun Orang Tua']]],
 ['Laporan',[[A+'laporan/analitik.html','Dashboard Analitik'],[A+'laporan/leger-nilai.html','Leger Nilai'],[A+'laporan/rekap-presensi.html','Rekap Presensi'],[A+'laporan/laporan-siswa.html','Laporan Siswa'],[A+'laporan/grafik.html','Grafik Sekolah']]],
-['Komunikasi',[[A+'komunikasi/notifikasi.html','Notifikasi'],[A+'komunikasi/surat.html','Surat'],[A+'komunikasi/arsip.html','Arsip Komunikasi']]],
-['Arsip',[[A+'arsip/periode.html','Arsip Periode']]],
-['Pengaturan',[[A+'pengaturan/profil-saya.html','Profil Saya'],[A+'pengaturan/profil-sekolah.html','Profil Sekolah'],[A+'pengaturan/permintaan-koreksi.html','Permintaan Koreksi'],[A+'pengaturan/aplikasi.html','Pengaturan Aplikasi'],[A+'pengaturan/pemeliharaan.html','Pemeliharaan Data']]]],
+['Komunikasi',[[A+'komunikasi/pengumuman.html','Pengumuman Sekolah'],[A+'komunikasi/notifikasi.html','Notifikasi'],[A+'komunikasi/surat.html','Surat Sekolah'],[A+'komunikasi/arsip.html','Arsip Komunikasi']]],
+['Arsip Akademik',[[A+'arsip/periode.html','Arsip Periode']]],
+['Pengaturan',[[A+'pengaturan/profil-saya.html','Profil Saya'],[A+'pengaturan/profil-sekolah.html','Profil Sekolah'],[A+'pengaturan/aplikasi.html','Pengaturan Aplikasi'],[A+'pengaturan/permintaan-koreksi.html','Permintaan Koreksi'],[A+'pengaturan/pemeliharaan.html','Pemeliharaan Data']]]],
 guru:[['Dashboard',[['dashboard-guru.html','Dashboard Guru']]],
-['Pembelajaran',[[G+'pembelajaran/kelas.html','Kelas yang Diampu'],[G+'pembelajaran/mapel.html','Mata Pelajaran'],[G+'pembelajaran/materi.html','Materi'],[G+'pembelajaran/tujuan.html','Tujuan Pembelajaran'],[G+'pembelajaran/jurnal.html','Jurnal'],[G+'pembelajaran/evaluasi.html','Evaluasi Ketercapaian TP']]],
+['Tugas Mengajar',[[G+'pembelajaran/kelas.html','Kelas yang Diampu'],[G+'pembelajaran/mapel.html','Mata Pelajaran']]],
+['Perencanaan Pembelajaran',[[G+'pembelajaran/materi.html','Materi'],[G+'pembelajaran/tujuan.html','Tujuan Pembelajaran']]],
+['Pelaksanaan Pembelajaran',[[G+'pembelajaran/jurnal.html','Jurnal Mengajar'],[G+'pembelajaran/evaluasi.html','Evaluasi Ketercapaian TP']]],
 ['Presensi',[[G+'presensi/input.html','Input Presensi'],[G+'presensi/rekap.html','Rekap Presensi'],[G+'presensi/riwayat.html','Riwayat Presensi']]],
-['Ujian & Bank Soal',[[G+'ujian/bank-soal.html','Bank Soal'],[G+'ujian/buat-ujian.html','Buat Ujian'],[G+'ujian/daftar-ujian.html','Daftar Ujian']]],
-['Penugasan Online',[[G+'tugas/buat-tugas.html','Buat Tugas'],[G+'tugas/daftar-tugas.html','Daftar Tugas']]],
-['Penilaian',[[G+'penilaian/input-nilai.html','Input Nilai'],[G+'penilaian/rekap-nilai.html','Rekap Nilai'],[G+'penilaian/nilai-akhir.html','Nilai Akhir'],[G+'penilaian/ketuntasan.html','Ketuntasan']]],
-['Pembinaan',[[G+'pembinaan/pelanggaran.html','Pelanggaran'],[G+'pembinaan/sikap.html','Catatan Sikap'],[G+'pembinaan/remedial.html','Remedial'],[G+'pembinaan/pengayaan.html','Pengayaan']]],
-['Komunikasi',[[G+'komunikasi/notifikasi.html','Notifikasi Orang Tua']]],
-['Laporan',[[G+'laporan/leger.html','Leger Nilai'],[G+'laporan/rekap-presensi.html','Rekap Presensi'],[G+'laporan/laporan-siswa.html','Laporan Siswa'],[G+'laporan/grafik.html','Grafik']]],
-['Pengaturan',[[G+'pengaturan/profil.html','Profil Saya']]]],
-siswa:[
-  ['Dashboard',[
-    ['dashboard-siswa.html','Dashboard Siswa']
-  ]],
-  ['Pembelajaran',[
-    ['SISWA/pembelajaran/materi.html','Materi Belajar']
-  ]],
-  ['Aktivitas',[
-    ['SISWA/tugas/daftar.html','Tugas'],
-    ['SISWA/ujian/daftar.html','Ujian']
-  ]],
-  ['Akademik',[
-    ['SISWA/nilai/nilai-saya.html','Nilai Saya'],
-    ['SISWA/akademik/rapor.html','Rapor Digital'],
-    ['SISWA/akademik/riwayat.html','Riwayat Akademik']
-  ]],
-  ['Perkembangan',[
-    ['SISWA/perkembangan/dashboard.html','Ringkasan Nilai'],
-    ['SISWA/perkembangan/kekurangan.html','Kekurangan Belajar'],
-    ['SISWA/perkembangan/rekomendasi.html','Rekomendasi'],
-    ['SISWA/perkembangan/remedial.html','Remedial']
-  ]],
-  ['Profil',[
-    ['SISWA/profil/profil.html','Profil Saya']
-  ]]
-],
+['Tugas dan Ujian',[[G+'ujian/bank-soal.html','Bank Soal'],[G+'tugas/buat-tugas.html','Buat Tugas'],[G+'tugas/daftar-tugas.html','Daftar Tugas'],[G+'ujian/buat-ujian.html','Buat Ujian'],[G+'ujian/daftar-ujian.html','Daftar Ujian']]],
+['Penilaian',[[G+'penilaian/input-nilai.html','Input Nilai'],[G+'penilaian/rekap-nilai.html','Rekap Nilai'],[G+'penilaian/nilai-akhir.html','Nilai Akhir'],[G+'penilaian/ketuntasan.html','Ketuntasan Belajar']]],
+['Tindak Lanjut',[[G+'pembinaan/remedial.html','Remedial'],[G+'pembinaan/pengayaan.html','Pengayaan']]],
+['Pembinaan Siswa',[[G+'pembinaan/sikap.html','Catatan Sikap'],[G+'pembinaan/pelanggaran.html','Pelanggaran']]],
+['Laporan',[[G+'laporan/leger.html','Leger Nilai'],[G+'laporan/rekap-presensi.html','Laporan Presensi'],[G+'laporan/laporan-siswa.html','Laporan Siswa'],[G+'laporan/grafik.html','Grafik Perkembangan']]],
+['Komunikasi',[[G+'komunikasi/notifikasi.html','Komunikasi Orang Tua']]],
+['Profil',[[G+'pengaturan/profil.html','Profil Saya']]]],
+siswa:[['Dashboard',[['dashboard-siswa.html','Dashboard Siswa']]],
+['Kegiatan Sekolah',[['SISWA/sekolah/jadwal.html','Jadwal Pelajaran'],['SISWA/sekolah/kalender.html','Kalender Akademik'],['SISWA/sekolah/pengumuman.html','Pengumuman Sekolah']]],
+['Pembelajaran',[['SISWA/'+'pembelajaran/materi.html','Materi Belajar']]],
+['Aktivitas',[['SISWA/'+'tugas/daftar.html','Daftar Tugas'],['SISWA/'+'ujian/daftar.html','Daftar Ujian']]],
+['Hasil Belajar',[['SISWA/'+'nilai/nilai-saya.html','Nilai Saya'],['SISWA/'+'akademik/rapor.html','Rapor Digital'],['SISWA/'+'akademik/riwayat.html','Riwayat Akademik']]],
+['Perkembangan',[['SISWA/'+'perkembangan/dashboard.html','Ringkasan Perkembangan'],['SISWA/'+'perkembangan/kekurangan.html','Kekurangan Belajar'],['SISWA/'+'perkembangan/rekomendasi.html','Rekomendasi Belajar']]],
+['Perbaikan Belajar',[['SISWA/'+'perkembangan/remedial.html','Remedial']]],
+['Kehadiran',[['SISWA/sekolah/kehadiran.html','Kehadiran Saya']]],
+['Profil',[['SISWA/'+'profil/profil.html','Profil Saya']]]],
 wali_murid:[['Dashboard',[['dashboard-orangtua.html','Beranda Orang Tua']]],
-['Anak Saya',[[OT+'anak-saya/profil-anak.html','Profil Anak'],[OT+'anak-saya/kehadiran.html','Kehadiran'],[OT+'anak-saya/pelanggaran.html','Pelanggaran'],[OT+'anak-saya/jadwal.html','Jadwal & Informasi'],[OT+'akademik/rapor.html','Rapor Digital Anak'],[OT+'akademik/riwayat.html','Riwayat Akademik']]],
-['Pengaturan',[[OT+'pengaturan/profil.html','Profil Saya']]]]};
+['Data Anak',[[OT+'anak-saya/profil-anak.html','Profil Anak'],[OT+'anak-saya/jadwal.html','Jadwal & Informasi']]],
+['Akademik Anak',[[OT+'akademik/rapor.html','Rapor Digital Anak'],[OT+'akademik/riwayat.html','Riwayat Akademik']]],
+['Kehadiran Anak',[[OT+'anak-saya/kehadiran.html','Kehadiran']]],
+['Pembinaan Anak',[[OT+'anak-saya/pelanggaran.html','Pelanggaran']]],
+['Komunikasi Sekolah',[[OT+'anak-saya/pengumuman.html','Pengumuman Sekolah']]],
+['Akun',[[OT+'pengaturan/profil.html','Profil Orang Tua']]]]};
 // Menu khusus penugasan (muncul otomatis, disisipkan sebelum "Laporan").
 const MENU_WALI_KELAS=['Wali Kelas',[[G+'walikelas/dashboard.html','Dashboard Kelas'],[G+'walikelas/siswa.html','Data Siswa & Orang Tua'],[G+'walikelas/presensi.html','Rekap Kehadiran Kelas'],[G+'walikelas/nilai.html','Rekap Nilai Semua Mapel'],[G+'walikelas/catatan.html','Catatan Perkembangan'],[G+'walikelas/rchk.html','Kemajuan RCHK Kelas'],[G+'walikelas/rapor.html','Pengolahan & Cetak Rapor'],[G+'walikelas/laporan-siswa.html','Laporan Siswa']]];
 const MENU_WALI_SISWA=['Wali Siswa',[[G+'walisiswa/binaan.html','Siswa Binaan'],[G+'walisiswa/rchk-isi.html','Isi RCHK'],[G+'walisiswa/rchk-harian.html','Rekap Harian'],[G+'walisiswa/rchk-bulan.html','Rekap Bulan'],[G+'walisiswa/rchk-tahun.html','Rekap Tahun'],[G+'walisiswa/pembinaan.html','Pembinaan & Konsultasi'],[G+'walisiswa/laporan.html','Laporan Pendampingan']]];
@@ -92,6 +81,8 @@ const _ikonMenu={
  'Perkembangan':'M3 17l6-6 4 4 8-8M15 7h6v6',
  'Profil':'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
  'Anak Saya':'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01'};
+// Nama kelompok yang memakai ikon kelompok lain.
+for(const[b,l]of Object.entries({'Arsip Akademik':'Arsip','Tugas Mengajar':'Wali Kelas','Perencanaan Pembelajaran':'Pembelajaran','Pelaksanaan Pembelajaran':'Ujian & Bank Soal','Tugas dan Ujian':'Penugasan Online','Tindak Lanjut':'Perkembangan','Pembinaan Siswa':'Pembinaan','Hasil Belajar':'Penilaian','Perbaikan Belajar':'Aktivitas','Data Anak':'Anak Saya','Akademik Anak':'Akademik','Kehadiran Anak':'Presensi','Pembinaan Anak':'Pembinaan','Akun':'Profil','Kegiatan Sekolah':'Wali Kelas','Kehadiran':'Presensi','Komunikasi Sekolah':'Komunikasi'}))_ikonMenu[b]=_ikonMenu[l];
 const _ikon=n=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="${_ikonMenu[n]||_ikonMenu._}"/></svg>`;
 
 // (1) Identitas SEKOLAH: nama + logo dari Profil Sekolah. Dipanggil lagi setelah Profil Sekolah disimpan.
@@ -228,9 +219,14 @@ function cariMenu(){
  nav.querySelectorAll('.mi-dash').forEach(a=>{const ok=!q||a.textContent.toLowerCase().includes(q);a.hidden=!ok;if(ok)ada++});
  if(kosong)kosong.hidden=!(q&&!ada);
  if(!q){nav.querySelectorAll('details[open]').forEach(d=>d.open=false);tandaiMenuAktif()}}
+// Halaman detail (tidak ada di menu) -> menu induk yang tetap ditandai.
+const HALAMAN_INDUK={[G+'tugas/hasil-tugas.html']:G+'tugas/daftar-tugas.html',[G+'ujian/hasil-ujian.html']:G+'ujian/daftar-ujian.html',
+ 'SISWA/tugas/kerjakan.html':'SISWA/tugas/daftar.html','SISWA/ujian/kerjakan.html':'SISWA/ujian/daftar.html','SISWA/ujian/hasil.html':'SISWA/ujian/daftar.html'};
 function tandaiMenuAktif(){
  const nav=_id('menuNav');if(!nav)return;
  const cur=new URL(location.href);let aktif=null;
+ const anak=Object.keys(HALAMAN_INDUK).find(f=>new URL(ROOT+f).pathname===cur.pathname);
+ if(anak)cur.pathname=new URL(ROOT+HALAMAN_INDUK[anak]).pathname;
  nav.querySelectorAll('a[href]').forEach(a=>{
   let on=false;try{on=new URL(a.href,location.href).pathname===cur.pathname}catch(_){}
   a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');aktif=a}else a.removeAttribute('aria-current')});

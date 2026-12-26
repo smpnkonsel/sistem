@@ -23,7 +23,7 @@ const StatusAkademik = (() => {
   const ST_GURU = ['AKTIF', 'PENSIUN', 'PINDAH', 'CUTI', 'NONAKTIF'];
   const GURU_AKUN_MATI = ['PENSIUN', 'PINDAH', 'NONAKTIF'];     // CUTI: akun tetap, penugasan tetap (hanya dicatat)
   const idk = (...p) => p.join('_').replace(/[\/\s]+/g, '-');
-  const hariIni = () => new Date().toLocaleDateString('sv-SE');
+  // hariIni(): fungsi pusat util.js (WITA)
   const stSiswa = x => String(x.status || 'AKTIF').toUpperCase();
   const stGuru = x => String(x.statusGuru || (x.aktif === false ? 'NONAKTIF' : 'AKTIF')).toUpperCase();
   const potong = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };

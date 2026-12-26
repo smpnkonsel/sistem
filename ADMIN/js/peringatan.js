@@ -25,7 +25,7 @@ const AdmPeringatan = {
 
       const mapel = v => String(v || '').replace(/^Kokurikuler\s+/i, '');
       const ada = (list, j) => list.some(x => x.tanggal === tgl && x.kelas === j.kelas && mapel(x.mapel) === mapel(j.mapel));
-      const hari = HARI[new Date(tgl + 'T00:00').getDay()], belum = new Map();
+      const hari = namaHariDari(tgl), belum = new Map();
       if (!libur(tgl)) jadwal.filter(j => j.hari === hari && j.guruId).forEach(j => {
         const kurang = [!ada(pre, j) && 'presensi', !ada(jurnal, j) && 'jurnal'].filter(Boolean);
         if (kurang.length) belum.set([j.guruId, j.kelas, j.mapel].join('|'), [j.guru || j.guruId, j.kelas, j.mapel, kurang.join(' dan ')]);

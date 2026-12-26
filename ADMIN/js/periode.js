@@ -112,14 +112,14 @@ const AdmPeriode = (() => {
       const baris = list.map(p => {
         const kunci = p.status === 'ditutup';
         return `<tr><td><b>${esc(nama(p))}</b></td><td>${lencana(p.status)}</td>
-          <td><input type="date" data-k="tglMulai" data-id="${esc(p.id)}" value="${esc(p.tglMulai || '')}" ${kunci ? 'disabled' : ''} aria-label="Tanggal mulai ${esc(nama(p))}"></td>
-          <td><input type="date" data-k="tglSelesai" data-id="${esc(p.id)}" value="${esc(p.tglSelesai || '')}" ${kunci ? 'disabled' : ''} aria-label="Tanggal selesai ${esc(nama(p))}"></td>
+          ${['tglMulai|Mulai semester', 'tglMulaiBelajar|Mulai belajar', 'tglSelesaiBelajar|Selesai belajar', 'tglSelesai|Selesai semester'].map(x => { const [k, l] = x.split('|'); return `<td><input type="date" data-k="${k}" data-id="${esc(p.id)}" value="${esc(p[k] || '')}" ${kunci ? 'disabled' : ''} aria-label="${l} ${esc(nama(p))}"></td>`; }).join('')}
+          <td><select data-k="hariSekolah" data-id="${esc(p.id)}" ${kunci ? 'disabled' : ''} aria-label="Hari sekolah ${esc(nama(p))}"><option value="">Belum diatur</option><option value="5"${+p.hariSekolah === 5 ? ' selected' : ''}>5 hari</option><option value="6"${+p.hariSekolah === 6 ? ' selected' : ''}>6 hari</option></select></td>
           <td class="alat" style="white-space:nowrap">
             ${kunci ? '<a class="btn2" href="' + ROOT + 'ADMIN/akademik/tutup-semester.html">Buka kunci…</a>' : `<button type="button" class="btn2" data-a="simpan" data-id="${esc(p.id)}">Simpan tanggal</button>`}
             ${(p.status === 'draf' || p.status === 'selesai') ? `<button type="button" class="btn" data-a="aktifkan" data-id="${esc(p.id)}">Jadikan aktif</button>` : ''}
           </td></tr>`;
       }).join('');
-      m.innerHTML = judul('Periode Akademik', 'Satu sumber periode untuk semua pengguna. Perubahan berlaku untuk seluruh dashboard, filter, statistik, dan laporan.') + `
+      m.innerHTML = judul('Periode Akademik', 'Satu sumber periode untuk semua pengguna. Tanggal mulai/selesai belajar dan hari sekolah menentukan hari efektif (jadwal, jurnal, presensi, rekap). Hari libur diatur di <a href="'+ROOT+'ADMIN/akademik/kalender.html">Kalender Akademik</a>.') + `
         <div class="card"><h3>Periode aktif sekolah</h3>
           <p style="font-size:1.25rem;margin:6px 0"><b>${a ? esc(nama(a)) : esc(Periode.label(AKTIF.ta, AKTIF.sem))}</b> ${a ? lencana('aktif') : ''}</p>
           <p class="hint">Guru, siswa, dan orang tua selalu memakai periode ini. Batas kehadiran dan pelanggaran diatur di <a href="${ROOT}ADMIN/pengaturan/profil-sekolah.html">Profil Sekolah &rsaquo; Batas Kehadiran dan Pelanggaran</a>.</p></div>
@@ -128,7 +128,7 @@ const AdmPeriode = (() => {
             <label>Tahun ajaran<input name="ta" placeholder="2027/2028" required pattern="\\d{4}/\\d{4}" maxlength="9"></label>
             <button class="btn">Buat semester Ganjil dan Genap</button></form>
           <p class="hint">Dibuat berstatus <b>Draf</b>; tidak mengubah periode aktif.</p></div>
-        <div class="card"><h3>Daftar periode</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Periode</th><th>Status</th><th>Mulai</th><th>Selesai</th><th>Aksi</th></tr></thead><tbody>${baris || '<tr><td colspan="5" class="hint">Belum ada periode.</td></tr>'}</tbody></table></div>
+        <div class="card"><h3>Daftar periode</h3><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Periode</th><th>Status</th><th>Mulai semester</th><th>Mulai belajar</th><th>Selesai belajar</th><th>Selesai semester</th><th>Hari sekolah</th><th>Aksi</th></tr></thead><tbody>${baris || '<tr><td colspan="8" class="hint">Belum ada periode.</td></tr>'}</tbody></table></div>
           <p class="hint">Hanya satu periode aktif pada satu waktu: mengaktifkan periode lain otomatis mengubah yang lama menjadi <b>Selesai</b>. Menutup dan mengarsipkan dilakukan di <a href="${ROOT}ADMIN/akademik/tutup-semester.html">Tutup Semester</a>.</p></div>`;
 
       Q('fta').onsubmit = async e => {
@@ -148,13 +148,17 @@ const AdmPeriode = (() => {
         const b = e.target.closest('button[data-a]'); if (!b || b.disabled) return;
         const p = list.find(x => x.id === b.dataset.id); if (!p) return;
         if (b.dataset.a === 'simpan') {
-          const v = k => m.querySelector(`input[data-k="${k}"][data-id="${CSS.escape(p.id)}"]`).value;
-          const mulai = v('tglMulai'), selesai = v('tglSelesai');
-          if (mulai && selesai && mulai >= selesai) return toast('Tanggal selesai harus setelah tanggal mulai.', false);
-          if (mulai === (p.tglMulai || '') && selesai === (p.tglSelesai || '')) return toast('Tidak ada perubahan');   // 0 write
+          const v = k => m.querySelector(`[data-k="${k}"][data-id="${CSS.escape(p.id)}"]`).value;
+          const ms = v('tglMulai'), mb = v('tglMulaiBelajar'), sb = v('tglSelesaiBelajar'), ss = v('tglSelesai'), hs = v('hariSekolah');
+          // Urutan wajar: mulai semester <= mulai belajar < selesai belajar <= selesai semester (yang diisi saja).
+          const urutan = [['Mulai semester', ms], ['Mulai belajar', mb], ['Selesai belajar', sb], ['Selesai semester', ss]].filter(x => x[1]);
+          for (let i = 1; i < urutan.length; i++) if (urutan[i][1] < urutan[i - 1][1] || (urutan[i][1] === urutan[i - 1][1] && urutan[i][0] === 'Selesai belajar'))
+            return toast(`${urutan[i][0]} harus sesudah ${urutan[i - 1][0]}.`, false);
+          const sama = ms === (p.tglMulai || '') && mb === (p.tglMulaiBelajar || '') && sb === (p.tglSelesaiBelajar || '') && ss === (p.tglSelesai || '') && String(hs) === String(p.hariSekolah || '');
+          if (sama) return toast('Tidak ada perubahan');   // 0 write
           await sibuk(b, async () => {
-            await ref(p.id).set({ tglMulai: mulai, tglSelesai: selesai, updatedAt: Date.now(), diperbarui: Date.now() }, { merge: true });
-            list = await muatList(true); gambar(); toast('Tanggal periode tersimpan');
+            await ref(p.id).set({ tglMulai: ms, tglMulaiBelajar: mb, tglSelesaiBelajar: sb, tglSelesai: ss, hariSekolah: hs ? +hs : null, updatedAt: Date.now(), diperbarui: Date.now() }, { merge: true });
+            list = await muatList(true); await Kalender.siap(true); gambar(); toast('Pengaturan semester tersimpan');
           });
         } else if (b.dataset.a === 'aktifkan') {
           const lama = list.find(x => x.status === 'aktif');

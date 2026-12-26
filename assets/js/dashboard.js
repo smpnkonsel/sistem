@@ -3,7 +3,7 @@
    Dasbor orang tua ada di ORANGTUA/js/anak-saya.js.
 ===================================================== */
 async function Dash(){const m=Q('main'),adm=ADM(),L=c=>DB.list(c);
- m.innerHTML=`<h1>Dashboard ${adm?'Sekolah':'Guru'} <small style="font-weight:400;font-size:13px">${esc(TA())} &middot; ${esc(SEM())}</small></h1>${adm?'<div id=ck></div>':'<div id=tg></div>'}<div class=grid id=cards></div><div class="grid g2"><div class=card><h3>${adm?'Jurnal mengajar terbaru':'Jadwal hari ini'}</h3><div style="overflow:auto"><table id=jd></table></div></div><div class=card><h3>Peringatan siswa</h3><div id=wr></div></div></div><div class="grid g2">${[1,2,3,4].map(i=>`<div class=card><canvas id=c${i}></canvas></div>`).join('')}</div>`;
+ m.innerHTML=`<h1>Dashboard ${adm?'Sekolah':'Guru'} <small style="font-weight:400;font-size:13px">${esc(TA())} &middot; ${esc(SEM())}</small></h1><div id=kb></div>${adm?'<div id=ck></div>':'<div id=tg></div>'}<div class=grid id=cards></div><div class="grid g2"><div class=card><h3>${adm?'Jurnal mengajar terbaru':'Jadwal hari ini'}</h3><div style="overflow:auto"><table id=jd></table></div></div><div class=card><h3>Peringatan siswa</h3><div id=wr></div></div></div><div class="grid g2">${[1,2,3,4].map(i=>`<div class=card><canvas id=c${i}></canvas></div>`).join('')}</div>`;
  if(adm){ // pengingat cadangan: tanpa server tidak ada cadangan terjadwal, jadi admin diingatkan tiap 30 hari
   const t=+LS.get('cadangan_terakhir')||0,hari=t?Math.floor((Date.now()-t)/864e5):null;
   const tt=(AKTIF.ctl&&AKTIF.ctl.sinkronTertunda||[]).length;   // sinkronisasi master -> catatan yang belum selesai
@@ -35,16 +35,20 @@ async function Dash(){const m=Q('main'),adm=ADM(),L=c=>DB.list(c);
   const kartu=h=>[...(adm?[['Guru',gr.length]]:[]),['Siswa',sis.length],['Kelas',kelas.length],...(!adm&&ME.binaan.length?[['Siswa binaan',ME.binaan.length]]:[]),['Kehadiran',h?pct2(h.hadir,h.n)+'%':'—'],['Rata-rata nilai',h?avg(h.nil.map(n=>n.nilai)).toFixed(1):'—'],['Tuntas',h?pct2(h.tuntas,h.nil.length)+'%':'—'],['Jurnal terisi',adm?(h?h.jur:'—'):jur.length],['Catatan khusus',new Set(cat.filter(dalam).map(c=>c.nama)).size],['Remedial belum',rem.filter(dalam).filter(r=>r.status!='Selesai').length]];
   const gambarKartu=h=>{Q('cards').innerHTML=kartu(h).map(([l,v])=>`<div class="card stat"><span>${l}</span><b>${v}</b></div>`).join('')};
   gambarKartu(null);
-  const hr=HARI[new Date().getDay()];
+  // Kalender pendidikan: hari ini efektif atau libur (cekHari = satu sumber untuk semua halaman).
+  const hr=namaHariDari(hari),cek=cekHari(hari),kekurangan=adm?Kalender.kekurangan():[];
+  Q('kb').innerHTML=(cek.efektif?'':`<div class=card style="border-left:4px solid #f5b800;margin-bottom:12px"><b>Hari ini bukan hari efektif belajar</b><br><span>${esc(tglID(hari))} &mdash; ${esc(cek.alasan||'Libur')}.</span><br><small>Jadwal pelajaran, jurnal, dan presensi tidak ditampilkan pada hari ini.</small></div>`)
+   +(kekurangan.length?`<div class=card style="border-left:4px solid #e0554f;margin-bottom:12px"><b>Kalender semester belum lengkap</b><ul style="margin:6px 0 6px 18px">${kekurangan.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><a class=btn2 href="${ROOT}ADMIN/akademik/periode.html">Atur di Periode Akademik</a></div>`:'');
   Q('jd').innerHTML=adm?jur.sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal))).slice(0,8).map(j=>`<tr><td>${esc(tglID(j.tanggal,1))}</td><td>${esc(j.kelas)}</td><td>${esc(j.guru)}</td><td>${esc(j.mapel)}</td></tr>`).join('')||'<tr><td>Belum ada jurnal.</td></tr>'
+   :!cek.efektif?`<tr><td colspan=4><b>${esc(cek.alasan||'Libur')}</b> &mdash; tidak ada jadwal pelajaran.</td></tr>`
    :jad.filter(j=>j.hari==hr&&j.guruId==ME.uid).sort((a,b)=>String(a.jam).localeCompare(String(b.jam),'id',{numeric:true})).map(j=>`<tr><td>${esc(j.jam)}</td><td>${esc(j.kelas)}</td><td>${esc(j.mapel)}</td><td>${jur.some(x=>x.tanggal==hari&&x.kelas==j.kelas&&x.mapel==j.mapel)?'Jurnal terisi':'Jurnal belum diisi'}</td></tr>`).join('')||'<tr><td>Tidak ada jadwal hari ini.</td></tr>';
   // PERUBAHAN 4: panel peringatan = kelas yang diampu + siswa binaan
   const poin={};pel.filter(peringatan).forEach(p=>poin[p.nama]=(poin[p.nama]||0)+ +p.poin);
   const w=[...Object.entries(poin).filter(([,v])=>v>=bp).map(([n,v])=>`${n}: ${v} poin pelanggaran`),...rem.filter(peringatan).filter(r=>r.status!='Selesai').map(r=>`${r.nama}: belum remedial`)];
   // Guru: Jurnal Kelas dari jam di Jadwal yang belum diisi 7 hari terakhir (hari ini tidak dihitung: jamnya belum tentu sudah berlalu).
   let jb=0;
-  if(!adm&&typeof JurnalJadwal!='undefined'){const kd=await L('kalender').catch(()=>[]),m7=new Date();m7.setDate(m7.getDate()-7);
-   jb=JurnalJadwal.cocokkan(JurnalJadwal.susun(jad.filter(j=>j.guruId==ME.uid),JurnalJadwal.setLibur(kd),JurnalJadwal.iso(m7),hari),jur).filter(t=>t.status!=='Terisi'&&t.tanggal<hari).length}
+  if(!adm&&typeof JurnalJadwal!='undefined'){const lb=await hariLibur(),m7=new Date(hari+'T00:00:00');m7.setDate(m7.getDate()-7);
+   jb=JurnalJadwal.cocokkan(JurnalJadwal.susun(jad.filter(j=>j.guruId==ME.uid),lb,JurnalJadwal.iso(m7),hari),jur).filter(t=>t.status!=='Terisi'&&t.tanggal<hari).length}
   Q('wr').innerHTML=(w.map(x=>`<p class=bahaya>${esc(x)}</p>`).join('')+(jb?`<p class=bahaya>${jb} Jurnal Kelas dari jadwal belum diisi (7 hari terakhir) &mdash; <a href="${ROOT}GURU/pembelajaran/jurnal.html">isi sekarang</a></p>`:''))||'Tidak ada peringatan.';
   const warna=getComputedStyle(document.documentElement).getPropertyValue('--nm-accent').trim()||'#2B86E8';
   const ch=(id,type,t,lb,d)=>{if(typeof Chart=='undefined'||!Q(id))return;new Chart(Q(id),{type,data:{labels:lb,datasets:[{label:t,data:d,backgroundColor:[warna,'#7DB9F7','#1F8A57','#D9534F']}]},options:{plugins:{title:{display:true,text:t}}}})};
