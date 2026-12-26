@@ -193,84 +193,59 @@ function bungkus(c,t,max,maxBaris){
  return out.slice(0,maxBaris);
 }
 
-// Cari area berisi (tinta tanda tangan/stempel) dan buang ruang kosong di sekelilingnya.
-// Warna latar diambil dari keempat sudut, jadi latar putih, abu-abu tipis, atau
-// transparan sama-sama dikenali; noise JPEG diabaikan (butuh >=2 piksel per baris/kolom).
-const trimCache=new WeakMap();
-function areaIsi(img){
- if(trimCache.has(img)) return trimCache.get(img);
- let r={sx:0,sy:0,sw:img.width,sh:img.height};
- try{
-  const sk=Math.min(1,700/Math.max(img.width,img.height));
-  const w=Math.max(2,Math.round(img.width*sk)), h=Math.max(2,Math.round(img.height*sk));
-  const t=document.createElement('canvas'); t.width=w; t.height=h;
-  const x=t.getContext('2d'); x.drawImage(img,0,0,w,h);
-  const d=x.getImageData(0,0,w,h).data;
-  // warna di atas putih (piksel transparan dianggap putih)
-  const warna=(px,py)=>{
-   const i=(py*w+px)*4, a=d[i+3]/255;
-   return [d[i]*a+255*(1-a), d[i+1]*a+255*(1-a), d[i+2]*a+255*(1-a)];
-  };
-  const sudut=[warna(0,0),warna(w-1,0),warna(0,h-1),warna(w-1,h-1)];
-  const bgc=[0,1,2].map(k=>sudut.reduce((s,c)=>s+c[k],0)/4);
-  const kol=new Uint16Array(w), bar=new Uint16Array(h);
-  const kol2=new Uint16Array(w), bar2=new Uint16Array(h);   // tinta pekat saja
-  for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){
-   const c=warna(xx,y);
-   const dist=Math.abs(c[0]-bgc[0])+Math.abs(c[1]-bgc[1])+Math.abs(c[2]-bgc[2]);
-   if(dist>45){ kol[xx]++; bar[y]++; }
-   if(dist>420){ kol2[xx]++; bar2[y]++; }
-  }
-  const awal=a=>{ for(let i=0;i<a.length;i++) if(a[i]>=2) return i; return -1; };
-  const akhir=a=>{ for(let i=a.length-1;i>=0;i--) if(a[i]>=2) return i; return -1; };
-  let x0=awal(kol), x1=akhir(kol), y0=awal(bar), y1=akhir(bar);
-  if(x0>=0 && x1>x0 && y0>=0 && y1>y0){
-   const pad=3;
-   x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad);
-   x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
-   r={sx:x0/sk,sy:y0/sk,sw:(x1-x0+1)/sk,sh:(y1-y0+1)/sk,bg:bgc};
-  }
-  // area goresan pekat (tanpa stempel pudar); dipakai bila ada, jika tidak pakai area biasa
-  let a0=awal(kol2), a1=akhir(kol2), b0=awal(bar2), b1=akhir(bar2);
-  if(r.bg && a0>=0 && a1>a0 && b0>=0 && b1>b0){
-   const pad=3;
-   a0=Math.max(0,a0-pad); b0=Math.max(0,b0-pad);
-   a1=Math.min(w-1,a1+pad); b1=Math.min(h-1,b1+pad);
-   r.inti={sx:a0/sk,sy:b0/sk,sw:(a1-a0+1)/sk,sh:(b1-b0+1)/sk};
-  }
- }catch(_){}
- trimCache.set(img,r);
- return r;
-}
-
 // Potong ruang kosong lalu buang warna latar (jadi transparan) agar hanya tinta yang tergambar.
 // Dengan TTD_TANPA_STEMPEL, hanya goresan pekat yang dipakai: stempel pudar dibuang dan
 // ukuran dihitung dari goresan, sehingga tanda tangan tampil besar seperti pada desain.
 const bersihCache=new WeakMap();
+// Buang sisa ruang kosong/bercak samar setelah latar dibuat transparan.
+function pangkas(cv){
+ try{
+  const w=cv.width, h=cv.height;
+  const d=cv.getContext('2d').getImageData(0,0,w,h).data;
+  const kol=new Uint16Array(w), bar=new Uint16Array(h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++)
+   if(d[(y*w+x)*4+3]>80){ kol[x]++; bar[y]++; }
+  const x0=kol.findIndex(n=>n>2), y0=bar.findIndex(n=>n>2);
+  if(x0<0||y0<0) return cv;
+  let x1=w-1, y1=h-1;
+  while(x1>x0 && kol[x1]<=2) x1--;
+  while(y1>y0 && bar[y1]<=2) y1--;
+  const o=document.createElement('canvas');
+  o.width=x1-x0+1; o.height=y1-y0+1;
+  o.getContext('2d').drawImage(cv,-x0,-y0);
+  return o;
+ }catch(_){ return cv; }
+}
+
 function ttdBersih(img){
  if(bersihCache.has(img)) return bersihCache.get(img);
- const a=areaIsi(img);
- const tanpa=TTD_TANPA_STEMPEL && a.inti;
- const z=tanpa?a.inti:a;
- const k=Math.min(1,900/Math.max(z.sw,z.sh));
- const w=Math.max(1,Math.round(z.sw*k)), h=Math.max(1,Math.round(z.sh*k));
- const t=document.createElement('canvas'); t.width=w; t.height=h;
+ const k=Math.min(1,900/Math.max(img.width,img.height));
+ const t=document.createElement('canvas');
+ t.width=Math.max(1,Math.round(img.width*k));
+ t.height=Math.max(1,Math.round(img.height*k));
  const x=t.getContext('2d');
- x.drawImage(img,z.sx,z.sy,z.sw,z.sh,0,0,w,h);
+ x.fillStyle='#fff';                       // latar transparan dianggap putih
+ x.fillRect(0,0,t.width,t.height);
+ x.drawImage(img,0,0,t.width,t.height);
  try{
-  const im=x.getImageData(0,0,w,h), d=im.data, bg=a.bg||[255,255,255];
-  const batas=tanpa?300:25, rentang=tanpa?150:70;
+  const im=x.getImageData(0,0,t.width,t.height), d=im.data;
+  const terang=i=>0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];
+  // warna kertas = nilai tengah (median) kecerahan gambar
+  const hist=new Array(256).fill(0);
+  for(let i=0;i<d.length;i+=4) hist[Math.round(terang(i))]++;
+  let kertas=0, n=0;
+  while(kertas<255 && (n+=hist[kertas])<d.length/8) kertas++;
+  const batas=TTD_TANPA_STEMPEL?130:40;
   for(let i=0;i<d.length;i+=4){
-   const al=d[i+3]/255;
-   const r=d[i]*al+255*(1-al), g=d[i+1]*al+255*(1-al), b=d[i+2]*al+255*(1-al);
-   const dist=Math.abs(r-bg[0])+Math.abs(g-bg[1])+Math.abs(b-bg[2]);
-   const f=Math.min(1,Math.max(0,(dist-batas)/rentang));
-   d[i+3]=Math.round(d[i+3]*f);
+   const f=Math.min(1,Math.max(0,(kertas-terang(i)-batas)/50));
+   d[i+3]=Math.round(255*f);
   }
   x.putImageData(im,0,0);
- }catch(_){}
- bersihCache.set(img,t);
- return t;
+ }catch(e){ console.warn('TTD gagal diproses:',e); }
+ const hasil=pangkas(t);
+ console.log('TTD:',img.width+'x'+img.height,'->',hasil.width+'x'+hasil.height,img.src);
+ bersihCache.set(img,hasil);
+ return hasil;
 }
 
 // Rapatkan huruf. Aman bila browser belum mendukung letterSpacing pada canvas.
@@ -611,12 +586,12 @@ async function drawCard(g,canvas){
 
  const [logo,sign,photo,qr]=await Promise.all([
   loadImgDaftar(kandidatGambar(S.logo,ASSET.logo,400)),
-  loadImgDaftar(kandidatGambar(S.ttd,ASSET.sign,400)),
+  loadImgDaftar(kandidatGambar(S.ttd,ASSET.sign,1200)),
   loadImgDaftar(kandidatGambar(g.foto,'',700)),
   loadImg(qrDataUrl(g))
  ]);
  tutGagal='';
- logoGagal=!logo?'hilang':(safe(S.logo)&&String(logo.src).endsWith('assets/image/logo.png')?'cadangan':'');
+ logoGagal=!logo?'hilang':(String(logo.src).endsWith('assets/image/logo.png')?'cadangan':'');
 
  const navy='#0a2f73', blue='#1b6fd6', gold='#ffc400', ink='#0b2a63';
 
@@ -914,36 +889,31 @@ async function drawCard(g,canvas){
  { const t=fitC(c,nilaiBerlaku()||'31-12-2027',140,34,'bold',20,.84);
    drawC(c,t,450,669,.84); }
 
- /* ===== Blok pengesahan Kepala Sekolah ===== */
- const cx=846;
+ /* ===== Blok pengesahan Kepala Sekolah (model surat: rata kiri, stempel menimpa) ===== */
+ const bx=752, lebar=262;
+ const serif=(teks,y,ukuran,tebal)=>{
+  const set=()=>{ c.font=`${tebal} ${ukuran}px 'Times New Roman',Tinos,serif`; };
+  set();
+  while(ukuran>14 && c.measureText(teks).width>lebar){ ukuran--; set(); }
+  c.fillText(teks,bx,y);
+  return c.measureText(teks).width;
+ };
  c.fillStyle='#111827';
- c.textAlign='center';
- { const t=fitC(c,'Mengesahkan,',300,25,'bold',14,.88);
-   drawC(c,t,cx,531,.88); }
- { const t=fitC(c,'Kepala '+namaSekolah,356,25,'bold',14,.86);
-   drawC(c,t,cx,559,.86); }
+ c.textAlign='left';
+ serif('Mengesahkan,',530,24,'bold');
+ serif('Kepala Sekolah,',556,24,'500');
+ const lb=serif(kepala?kapitalNama(kepala):'..............................',651,24,'bold');
+ c.fillRect(bx,655,lb,2);
+ if(nipKepala) serif('NIP. '+nipKepala,678,22,'500');
 
+ // ttd + stempel digambar terakhir; "multiply" membuat teks di bawahnya tetap terbaca
  if(sign){
   const tb=ttdBersih(sign);
-  const sk=Math.min(270/tb.width,86/tb.height);
-  const dw=tb.width*sk, dh=tb.height*sk;
-  c.drawImage(tb,cx-dw/2,650-dh,dw,dh);
- }
-
- c.fillStyle='#111827';
- if(kepala){
-  const t=fitC(c,kapitalNama(kepala),310,27,'bold',16,.88);
-  const lb=lebarC(c,t,.88);
-  drawC(c,t,cx,661,.88);
-  c.fillRect(cx-lb/2,665,lb,2);
-  if(nipKepala){
-   const n=fitC(c,'NIP. '+nipKepala,270,23,'500',14,.9);
-   drawC(c,n,cx,689,.9);
-  }
- }else{
-  c.fillRect(cx-100,664,200,2);
-  const t=fitC(c,'Kepala Sekolah',260,24,'bold',14,.88);
-  drawC(c,t,cx,692,.88);
+  const sk=Math.min(315/tb.width,172/tb.height);
+  c.save();
+  c.globalCompositeOperation='multiply';
+  c.drawImage(tb,bx-92,508,tb.width*sk,tb.height*sk);
+  c.restore();
  }
 
  c.textAlign='left';
@@ -1097,7 +1067,7 @@ function pasangEvent(){
 /* ---------- TITIK MASUK (dipanggil dari HTML lewat Boot) ---------- */
 
 window.IdCardGuru={
- versi:'2026-12-19-ttd-stempel',   // cek di Console: IdCardGuru.versi
+ versi:'ttd-v9',   // cek di Console: IdCardGuru.versi
  mulai(){
   pasangEvent();
   return muatGuru(false);
