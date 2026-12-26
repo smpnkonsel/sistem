@@ -162,45 +162,125 @@ const AdmStatus = (() => {
     return r.length ? `<table class="tbl"><thead><tr><th>Dicatat</th><th>Efektif</th><th>Dari</th><th>Menjadi</th><th>Alasan</th><th>Oleh</th></tr></thead><tbody>${r.map(x => `<tr><td>${esc(waktu(x.tglPerubahan))}</td><td>${esc(x.tglEfektif || '-')}</td><td>${esc(x.statusSebelum)}</td><td>${esc(x.statusBaru)}</td><td>${esc(x.alasan)}</td><td>${esc(x.olehNama)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">Belum ada riwayat perubahan.</p>';
   }
 
-  /* ---------- Status dan Riwayat Siswa ---------- */
+  /* ---------- Status dan Riwayat Siswa (termasuk massal & pindah kelas) ---------- */
+  async function pindahKelas(daftar, kelas, tgl, alasan) {
+    const us = (await DB.list('users', { all: true })).filter(u => u.role === 'siswa');
+    let n = 0; const gagal = [];
+    for (let i = 0; i < daftar.length; i += 80) {          // batas batch Firestore 500
+      const grup = daftar.slice(i, i + 80), b = fs.batch(), t = Date.now();
+      grup.forEach(s => {
+        b.set(fs.collection('siswa').doc(String(s.id)), { kelas, diperbaruiPada: t }, { merge: true });
+        us.filter(u => String(u.nis) === String(s.nis || s.id) && u.kelas !== undefined)
+          .forEach(u => b.set(fs.collection('users').doc(u.id), { kelas, diperbaruiPada: t }, { merge: true }));
+        if (AKTIF.periodeId) b.set(fs.collection('siswa_periode').doc(AKTIF.periodeId + '_' + s.id),
+          { nis: String(s.id), nama: s.nama || '', kelas, periodeId: AKTIF.periodeId, ta: AKTIF.ta, sem: AKTIF.sem, status: 'AKTIF', updatedAt: t }, { merge: true });
+        b.set(fs.collection('status_riwayat').doc(), {
+          objek: 'penempatan', objekId: s.id, nama: s.nama || '', statusSebelum: 'Kelas ' + (s.kelas || '-'), statusBaru: 'Kelas ' + kelas,
+          tglPerubahan: t, tglEfektif: tgl, alasan, oleh: ME.uid, olehNama: ME.nama || '', periodeId: AKTIF.periodeId || '', kelas
+        });
+      });
+      try { await b.commit(); n += grup.length; } catch (e) { gagal.push(e.message || String(e)); }
+    }
+    if (typeof syncAkses === 'function') await syncAkses().catch(() => {});
+    return { n, gagal };
+  }
+
   async function siswa() {
-    const m = Q('main'); m.innerHTML = '<h1>Status dan Riwayat Siswa</h1><div class="card">Memuat…</div>';
-    let list, tertib = 0;
-    try { tertib = await S.terapkanJatuhTempo(); list = await DB.list('siswa', { all: true }); } catch (e) { return gagal('Status dan Riwayat Siswa', e); }
-    if (tertib) toast(tertib + ' perubahan terjadwal diterapkan');
-    let q = '', fst = '';
-    const urut = a => [...a].sort((x, y) => String(x.nama).localeCompare(String(y.nama), 'id'));
-    const gambar = () => {
-      const ada = urut(list).filter(s => (!fst || S.stSiswa(s) === fst) && (!q || (String(s.nama) + ' ' + s.nis + ' ' + s.id).toLowerCase().includes(q)));
-      const hit = {}; list.forEach(s => { const k = S.stSiswa(s); hit[k] = (hit[k] || 0) + 1; });
-      m.innerHTML = `<h1>Status dan Riwayat Siswa</h1><p class="hint">Perubahan status tidak menghapus nilai, presensi, tugas, ujian, maupun rapor. Siswa yang pindah/lulus/keluar dikeluarkan dari kelas aktif.</p>
-        <div class="card"><div class="alat" style="display:flex;flex-wrap:wrap;gap:10px"><input id="cari" placeholder="Cari nama atau NIS" value="${esc(q)}"><select id="fs"><option value="">Semua status</option>${S.ST_SISWA.map(v => `<option value="${v}"${v === fst ? ' selected' : ''}>${v} (${hit[v] || 0})</option>`).join('')}</select></div>
-        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        ${ada.slice(0, 100).map(s => `<tr><td>${esc(s.nis || s.id)}</td><td>${esc(s.nama)}</td><td>${esc(s.kelas || (s.kelasTerakhir ? '(' + s.kelasTerakhir + ')' : '-'))}</td><td>${lenc(S.stSiswa(s))}${s.statusRencana ? ' <span class="hint">dijadwalkan ' + esc(s.statusRencana.status) + ' ' + esc(s.statusRencana.tglEfektif) + '</span>' : ''}</td>
-        <td class="alat"><button class="btn2" data-a="ubah" data-id="${esc(s.id)}">Ubah status</button> <button class="btn2" data-a="riw" data-id="${esc(s.id)}">Riwayat</button></td></tr>`).join('') || '<tr><td colspan="5" class="hint">Tidak ada data.</td></tr>'}</tbody></table></div>
-        ${ada.length > 100 ? `<p class="hint">Menampilkan 100 dari ${ada.length}; persempit dengan pencarian.</p>` : ''}</div><div id="panel"></div>`;
-      Q('cari').oninput = e => { q = e.target.value.toLowerCase(); gambar(); Q('cari').focus(); Q('cari').setSelectionRange(q.length, q.length); };
-      Q('fs').onchange = e => { fst = e.target.value; gambar(); };
+    const m = Q('main'), judul = '<h1>Status dan Riwayat Siswa</h1>';
+    m.innerHTML = judul + '<div class="card">Memuat…</div>';
+    let list, kelasList;
+    const muat = async () => { list = await DB.list('siswa', { all: true, paksa: true }); };
+    try {
+      await S.terapkanJatuhTempo(); await muat();
+      kelasList = (await DB.list('kelas', { all: true })).map(k => k.nama || k.id).sort((a, b) => a.localeCompare(b, 'id'));
+    } catch (e) { m.innerHTML = judul + `<div class="card">Gagal memuat: ${esc(e.message || e)}</div>`; return; }
+
+    let q = '', fk = '', fst = '', proses = false;
+    const pilih = new Set();
+    const opsi = (a, cur) => a.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+    const tampil = () => list.filter(s => (!fk || s.kelas === fk) && (!fst || S.stSiswa(s) === fst) && (!q || `${s.nama} ${s.nis || s.id}`.toLowerCase().includes(q)))
+      .sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+    const terpilih = () => list.filter(s => pilih.has(String(s.id)));
+
+    const hitung = () => {
+      Q('jml').textContent = pilih.size + ' siswa dipilih';
+      Q('massal').hidden = !pilih.size;
+      const a = tampil(); Q('semua').checked = !!a.length && a.every(s => pilih.has(String(s.id)));
+      m.querySelectorAll('[data-massal]').forEach(b => { b.disabled = !pilih.size; });
     };
-    gambar();
+    const baris = () => {
+      Q('isi').innerHTML = tampil().map(s => `<tr><td><input type="checkbox" class="cek" value="${esc(s.id)}"${pilih.has(String(s.id)) ? ' checked' : ''}></td><td>${esc(s.nis || s.id)}</td><td>${esc(s.nama)}</td><td>${esc(s.kelas || (s.kelasTerakhir ? '(' + s.kelasTerakhir + ')' : '-'))}</td><td><span class="lencana ${S.stSiswa(s) === 'AKTIF' ? 'st-aktif' : 'st-ditutup'}">${S.stSiswa(s)}</span>${s.statusRencana ? ` <span class="hint">dijadwalkan ${esc(s.statusRencana.status)} ${esc(s.statusRencana.tglEfektif)}</span>` : ''}</td>
+        <td class="sm-aksi"><button class="btn2" data-satu="${esc(s.id)}">Ubah</button> <button class="btn2" data-riw="${esc(s.id)}">Riwayat</button></td></tr>`).join('') || '<tr><td colspan="6" class="hint">Tidak ada data.</td></tr>';
+      hitung();
+    };
+
+    const css = `<style>
+      .sm-bar{display:grid;grid-template-columns:minmax(0,1fr) 160px 160px;gap:10px}.sm-bar>*{width:100%;min-width:0;margin:0}
+      .sm-pilih{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:14px 0}.sm-pilih label{display:flex;align-items:center;gap:8px}
+      .sm-aksiMassal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;margin:0 0 16px;padding:14px 0;border-block:1px solid rgba(120,135,170,.3)}
+      .sm-aksiMassal[hidden]{display:none}.sm-aksiMassal h3{margin:0 0 8px}
+      .sm-gulir{max-height:62vh;overflow:auto}.sm-tbl{width:100%}.sm-tbl td,.sm-tbl th{padding:7px 10px!important;vertical-align:middle}
+      .sm-tbl thead th{position:sticky;top:0;z-index:1;background:#cfdef3;color:#111827}
+      .sm-tbl input[type=checkbox]{width:18px;height:18px;margin:0}.sm-aksi{white-space:nowrap}.sm-aksi .btn2{padding:5px 12px!important;margin:0 4px 0 0;box-shadow:none;border:1px solid rgba(120,135,170,.4)}
+      @media(max-width:640px){.sm-bar{grid-template-columns:1fr 1fr}.sm-bar input{grid-column:1/-1}}</style>`;
+    m.innerHTML = `${css}${judul}<p class="hint">Centang siswa, lalu pilihan pindah kelas dan ubah status muncul di atas tabel. Data lama tidak dihapus.</p>
+      <div class="card"><div class="sm-bar"><input id="cari" placeholder="Cari nama atau NIS"><select id="fk"><option value="">Semua kelas</option>${opsi(kelasList)}</select><select id="fs"><option value="">Semua status</option>${opsi(S.ST_SISWA)}</select></div>
+        <div class="sm-pilih"><label><input type="checkbox" id="semua"> Pilih semua yang tampil</label><b id="jml"></b></div>
+        <div class="sm-aksiMassal" id="massal" hidden>
+          <form id="fpk" class="fm"><h3>Pindah kelas</h3><label>Kelas tujuan<select name="kelas" required><option value="">— pilih —</option>${opsi(kelasList)}</select></label>
+            <label>Alasan<input name="alasan" required minlength="3" value="Pindah kelas"></label><div class="alat"><button class="btn" data-massal>Pindahkan</button></div></form>
+          <form id="fu" class="fm"><h3>Ubah status</h3><label>Status baru<select name="status">${opsi(S.ST_SISWA)}</select></label>
+            <label>Tanggal efektif<input type="date" name="tgl" value="${S.hariIni()}" required></label><label>Alasan<input name="alasan" required minlength="3"></label>
+            <label style="display:flex;gap:8px"><input type="checkbox" name="akun" checked> Nonaktifkan akun siswa yang lulus</label><div class="alat"><button class="btn" data-massal>Ubah status</button></div></form>
+        </div>
+        <div class="sm-gulir"><table class="tbl sm-tbl"><thead><tr><th></th><th>NIS</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="isi"></tbody></table></div></div><div id="panel"></div>`;
+
+    Q('cari').oninput = e => { q = e.target.value.toLowerCase(); baris(); };
+    Q('fk').onchange = e => { fk = e.target.value; pilih.clear(); baris(); };
+    Q('fs').onchange = e => { fst = e.target.value; pilih.clear(); baris(); };
+    m.onchange = e => {
+      if (e.target.id === 'semua') { tampil().forEach(s => e.target.checked ? pilih.add(String(s.id)) : pilih.delete(String(s.id))); baris(); }
+      else if (e.target.classList.contains('cek')) { e.target.checked ? pilih.add(e.target.value) : pilih.delete(e.target.value); hitung(); }
+    };
     m.onclick = async e => {
-      const b = e.target.closest('button[data-a]'); if (!b) return;
-      const s = list.find(x => String(x.id) === b.dataset.id); if (!s) return;
-      if (b.dataset.a === 'riw') { Q('panel').innerHTML = `<div class="card"><h3>Riwayat ${esc(s.nama)}</h3>${await riwayatTabel(s.id)}</div>`; return; }
-      Q('panel').innerHTML = `<div class="card"><h3>Ubah status: ${esc(s.nama)} (${lenc(S.stSiswa(s))})</h3>
-        <form id="fu" class="fm"><label>Status baru<select name="status">${opsi(S.ST_SISWA, S.stSiswa(s))}</select></label>
-        <label>Tanggal efektif<input type="date" name="tglEfektif" value="${S.hariIni()}" required></label>
-        <label>Alasan<input name="alasan" required minlength="3" placeholder="mis. Pindah ke SMPN 1 ..."></label>
-        <label style="display:flex;gap:8px"><input type="checkbox" name="nonaktifkanAkun" checked> Nonaktifkan akun siswa (berlaku untuk Lulus; Pindah/Keluar/Nonaktif selalu menonaktifkan)</label>
-        <div class="alat"><button class="btn">Simpan perubahan</button></div></form></div>`;
-      Q('fu').onsubmit = async ev => {
-        ev.preventDefault(); const f = new FormData(ev.target), bt = ev.target.querySelector('.btn');
-        const o = { status: f.get('status'), tglEfektif: f.get('tglEfektif'), alasan: f.get('alasan'), nonaktifkanAkun: f.get('nonaktifkanAkun') === 'on' };
-        if (o.status === S.stSiswa(s)) return toast('Status belum berubah.', false);
-        if (!await SAKTIUI.confirm(`Ubah status ${s.nama} menjadi ${o.status} efektif ${o.tglEfektif}?`, { judul: 'Ubah status siswa', ok: 'Ya, simpan', bahaya: o.status !== 'AKTIF' })) return;
-        await sibuk(bt, async () => { const h = await S.ubahStatusSiswa(s, o); list = await DB.list('siswa', { all: true, paksa: true }); gambar(); toast(h === 'dijadwalkan' ? 'Dijadwalkan; diterapkan saat tanggal efektif.' : 'Status diperbarui.'); });
-      };
+      const b = e.target.closest('button[data-satu],button[data-riw]'); if (!b) return;
+      if (b.dataset.satu) { pilih.clear(); pilih.add(b.dataset.satu); baris(); Q('massal').scrollIntoView({ behavior: 'smooth' }); return; }
+      const h = await fs.collection('status_riwayat').where('objekId', '==', b.dataset.riw).get();
+      const r = h.docs.map(d => d.data()).sort((a, c) => c.tglPerubahan - a.tglPerubahan);
+      Q('panel').innerHTML = `<div class="card"><h3>Riwayat</h3>${r.length ? `<table class="tbl"><tbody>${r.map(x => `<tr><td>${esc(x.tglEfektif)}</td><td>${esc(x.statusSebelum)} ke ${esc(x.statusBaru)}</td><td>${esc(x.alasan)}</td><td>${esc(x.olehNama)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">Belum ada riwayat.</p>'}</div>`;
+      Q('panel').scrollIntoView({ behavior: 'smooth' });
     };
+
+    const jalankan = async (form, sasaran, pesan, kerja) => {
+      if (proses) return;
+      if (!sasaran.length) return toast('Tidak ada siswa yang perlu diubah.', false);
+      const nama = sasaran.slice(0, 5).map(s => s.nama).join(', ') + (sasaran.length > 5 ? ', dan lainnya' : '');
+      if (!await SAKTIUI.confirm(`${pesan} untuk ${sasaran.length} siswa (${nama})?`, { judul: 'Konfirmasi', ok: 'Ya, simpan', bahaya: true })) return;
+      const bt = form.querySelector('.btn'), teks = bt.textContent; proses = true; bt.disabled = true; bt.textContent = 'Memproses…';
+      try {
+        const { n, gagal } = await kerja();
+        await muat(); pilih.clear(); baris();
+        toast(n + ' siswa diproses' + (gagal.length ? '; gagal: ' + gagal.slice(0, 3).join(' | ') : ''), !gagal.length);
+      } catch (x) { toast('Gagal: ' + (x.message || x), false); }
+      finally { proses = false; bt.textContent = teks; hitung(); }
+    };
+
+    Q('fpk').onsubmit = ev => {
+      ev.preventDefault(); const f = new FormData(ev.target), kelas = f.get('kelas');
+      const sasaran = terpilih().filter(s => S.stSiswa(s) === 'AKTIF' && s.kelas !== kelas);
+      jalankan(ev.target, sasaran, `Pindahkan ke ${kelas}`, () => pindahKelas(sasaran, kelas, S.hariIni(), f.get('alasan')));
+    };
+    Q('fu').onsubmit = ev => {
+      ev.preventDefault(); const f = new FormData(ev.target), status = f.get('status');
+      const o = { status, tglEfektif: f.get('tgl'), alasan: f.get('alasan'), nonaktifkanAkun: f.get('akun') === 'on' };
+      const sasaran = terpilih().filter(s => S.stSiswa(s) !== status);
+      jalankan(ev.target, sasaran, `Ubah status menjadi ${status}`, async () => {
+        let n = 0; const gagal = [];
+        for (const s of sasaran) { try { await S.ubahStatusSiswa(s, o); n++; } catch (e) { gagal.push(s.nama + ': ' + (e.message || e)); } }
+        return { n, gagal };
+      });
+    };
+    baris();
   }
 
   /* ---------- Status dan Riwayat Guru ---------- */

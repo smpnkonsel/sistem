@@ -23,7 +23,7 @@ async function Dash(){const m=Q('main'),adm=ADM(),L=c=>DB.list(c);
      (mis. habis membuka halaman nilai), selain itu dimuat saat tombol "Muat statistik lengkap" ditekan. */
   const jurTerbaru=async()=>Memo.ambilTTL('dash:jurnal:terbaru',60e3,async()=>(await fs.collection('jurnal').orderBy('tanggal','desc').limit(8).get()).docs.map(d=>({id:d.id,...d.data()})),false,{deps:['jurnal']});
   // PERUBAHAN 1: hasil siswa ditampung di sis0 (semua siswa yang bisa dibaca guru: kelas diampu + siswa binaan)
-  const [sis0,pel,rem,jur,cat,jad,mi,gr]=await Promise.all([...['siswa','pelanggaran','remedial'].map(L),adm?jurTerbaru():L('jurnal'),L('catatan'),adm?[]:L('jadwal'),infoMapel(),adm?L('users'):[]]);
+  const [sis0,pel,rem,jur,cat,jad,mi,gr]=await Promise.all([...['siswa','pelanggaran','remedial'].map(L),adm?jurTerbaru():L('jurnal'),L('catatan'),adm?[]:L('jadwal'),infoMapel(),adm?L('guru'):[]]);
   // PERUBAHAN 2: guru hanya menghitung siswa dari kelas yang diampu (penugasan mapel). Siswa binaan bukan kelas yang diampu.
   const ampu=new Set((ME.pairs||[]).map(x=>kunciKelas(x.split('|')[0])));
   const binaanNis=new Set((ME.binaan||[]).map(b=>String(b.nis)));
@@ -32,7 +32,7 @@ async function Dash(){const m=Q('main'),adm=ADM(),L=c=>DB.list(c);
   const sis=adm?sis0:sis0.filter(dalam);
   const bp=AKTIF.batasPoin||50,hari=hariIni(),pct2=(a,b)=>b?Math.round(a/b*100):0,kelas=[...new Set(sis.map(s=>s.kelas))].sort(urutKelas);
   // PERUBAHAN 3: kartu Siswa/Kelas memakai kelas yang diampu; ada kartu "Siswa binaan" terpisah; Catatan khusus & Remedial disaring
-  const kartu=h=>[...(adm?[['Guru',gr.length]]:[]),['Siswa',sis.length],['Kelas',kelas.length],...(!adm&&ME.binaan.length?[['Siswa binaan',ME.binaan.length]]:[]),['Kehadiran',h?pct2(h.hadir,h.n)+'%':'—'],['Rata-rata nilai',h?avg(h.nil.map(n=>n.nilai)).toFixed(1):'—'],['Tuntas',h?pct2(h.tuntas,h.nil.length)+'%':'—'],['Jurnal terisi',adm?(h?h.jur:'—'):jur.length],['Catatan khusus',new Set(cat.filter(dalam).map(c=>c.nama)).size],['Remedial belum',rem.filter(dalam).filter(r=>r.status!='Selesai').length]];
+  const kartu=h=>[...(adm?[['Guru',gr.filter(g=>!['PENSIUN','PINDAH','NONAKTIF'].includes(String(g.status||'').toUpperCase())).length]]:[]),['Siswa',sis.length],['Kelas',kelas.length],...(!adm&&ME.binaan.length?[['Siswa binaan',ME.binaan.length]]:[]),['Kehadiran',h?pct2(h.hadir,h.n)+'%':'—'],['Rata-rata nilai',h?avg(h.nil.map(n=>n.nilai)).toFixed(1):'—'],['Tuntas',h?pct2(h.tuntas,h.nil.length)+'%':'—'],['Jurnal terisi',adm?(h?h.jur:'—'):jur.length],['Catatan khusus',new Set(cat.filter(dalam).map(c=>c.nama)).size],['Remedial belum',rem.filter(dalam).filter(r=>r.status!='Selesai').length]];
   const gambarKartu=h=>{Q('cards').innerHTML=kartu(h).map(([l,v])=>`<div class="card stat"><span>${l}</span><b>${v}</b></div>`).join('')};
   gambarKartu(null);
   // Kalender pendidikan: hari ini efektif atau libur (cekHari = satu sumber untuk semua halaman).
